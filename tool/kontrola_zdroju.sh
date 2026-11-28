@@ -43,7 +43,7 @@ echo "== NLI WMS: GetFeatureInfo v bodech (obsahuje odpověď tvar honitby?) =="
 BODY="49.30 16.60 Brno-venkov
 49.45 15.60 Vysočina
 48.95 13.60 Šumava"
-FORMATY="application/geo+json application/json application/vnd.ogc.gml text/xml text/plain text/html"
+FORMATY="application/geo+json application/gml+xml;%20version=3.1 text/xml"
 while read -r LAT LON NAZEV; do
   # Malý čtverec kolem bodu, WMS 1.3.0 + EPSG:4326 má pořadí os šířka, délka.
   BBOX=$(python3 -c "print(f'{$LAT-0.005},{$LON-0.005},{$LAT+0.005},{$LON+0.005}')")
@@ -56,6 +56,13 @@ while read -r LAT LON NAZEV; do
     head -c 1200 odpoved.txt | tr '\n' ' '; echo
   done
 done <<< "$BODY"
+
+echo
+echo "== NLI WMS: GetMap jako SVG (vektorové obrysy, šlo by z nich získat tvar?) =="
+curl -s -A "$UA" -m 60 -o hranice.svg -w "%{http_code} %{content_type} %{size_download} B\n" \
+  "$NLI?SERVICE=WMS&VERSION=1.3.0&REQUEST=GetMap&LAYERS=Honitby_hranice&STYLES=&CRS=EPSG:4326&BBOX=49.25,16.55,49.35,16.65&WIDTH=1000&HEIGHT=1000&FORMAT=image/svg%2Bxml"
+echo "počet <path>: $(grep -o '<path' hranice.svg | wc -l), <polygon>: $(grep -o '<polygon' hranice.svg | wc -l), <polyline>: $(grep -o '<polyline' hranice.svg | wc -l)"
+head -c 2500 hranice.svg; echo
 
 echo
 echo "== NLI: existuje WFS (stažení tvarů jako data)? =="
