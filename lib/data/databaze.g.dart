@@ -8,7 +8,9 @@ class $HonitbyTable extends Honitby with TableInfo<$HonitbyTable, Honitba> {
   final GeneratedDatabase attachedDatabase;
   final String? _alias;
   $HonitbyTable(this.attachedDatabase, [this._alias]);
-  static const VerificationMeta _vytvorenoMeta = const VerificationMeta('vytvoreno');
+  static const VerificationMeta _vytvorenoMeta = const VerificationMeta(
+    'vytvoreno',
+  );
   @override
   late final GeneratedColumn<DateTime> vytvoreno = GeneratedColumn<DateTime>(
     'vytvoreno',
@@ -18,7 +20,9 @@ class $HonitbyTable extends Honitby with TableInfo<$HonitbyTable, Honitba> {
     requiredDuringInsert: false,
     defaultValue: currentDateAndTime,
   );
-  static const VerificationMeta _zmenenoMeta = const VerificationMeta('zmeneno');
+  static const VerificationMeta _zmenenoMeta = const VerificationMeta(
+    'zmeneno',
+  );
   @override
   late final GeneratedColumn<DateTime> zmeneno = GeneratedColumn<DateTime>(
     'zmeneno',
@@ -37,7 +41,9 @@ class $HonitbyTable extends Honitby with TableInfo<$HonitbyTable, Honitba> {
     hasAutoIncrement: true,
     type: DriftSqlType.int,
     requiredDuringInsert: false,
-    defaultConstraints: GeneratedColumn.constraintIsAlways('PRIMARY KEY AUTOINCREMENT'),
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'PRIMARY KEY AUTOINCREMENT',
+    ),
   );
   static const VerificationMeta _nazevMeta = const VerificationMeta('nazev');
   @override
@@ -45,7 +51,10 @@ class $HonitbyTable extends Honitby with TableInfo<$HonitbyTable, Honitba> {
     'nazev',
     aliasedName,
     false,
-    additionalChecks: GeneratedColumn.checkTextLength(minTextLength: 1, maxTextLength: 120),
+    additionalChecks: GeneratedColumn.checkTextLength(
+      minTextLength: 1,
+      maxTextLength: 120,
+    ),
     type: DriftSqlType.string,
     requiredDuringInsert: true,
   );
@@ -59,15 +68,18 @@ class $HonitbyTable extends Honitby with TableInfo<$HonitbyTable, Honitba> {
     requiredDuringInsert: false,
   );
   @override
-  late final GeneratedColumnWithTypeConverter<TypHonitby, String> typ = GeneratedColumn<String>(
-    'typ',
-    aliasedName,
-    false,
-    type: DriftSqlType.string,
-    requiredDuringInsert: false,
-    defaultValue: Constant(TypHonitby.honitba.name),
-  ).withConverter<TypHonitby>($HonitbyTable.$convertertyp);
-  static const VerificationMeta _hraniceGeojsonMeta = const VerificationMeta('hraniceGeojson');
+  late final GeneratedColumnWithTypeConverter<TypHonitby, String> typ =
+      GeneratedColumn<String>(
+        'typ',
+        aliasedName,
+        false,
+        type: DriftSqlType.string,
+        requiredDuringInsert: false,
+        defaultValue: Constant(TypHonitby.honitba.name),
+      ).withConverter<TypHonitby>($HonitbyTable.$convertertyp);
+  static const VerificationMeta _hraniceGeojsonMeta = const VerificationMeta(
+    'hraniceGeojson',
+  );
   @override
   late final GeneratedColumn<String> hraniceGeojson = GeneratedColumn<String>(
     'hranice_geojson',
@@ -76,7 +88,9 @@ class $HonitbyTable extends Honitby with TableInfo<$HonitbyTable, Honitba> {
     type: DriftSqlType.string,
     requiredDuringInsert: false,
   );
-  static const VerificationMeta _vymeraHaMeta = const VerificationMeta('vymeraHa');
+  static const VerificationMeta _vymeraHaMeta = const VerificationMeta(
+    'vymeraHa',
+  );
   @override
   late final GeneratedColumn<double> vymeraHa = GeneratedColumn<double>(
     'vymera_ha',
@@ -85,7 +99,9 @@ class $HonitbyTable extends Honitby with TableInfo<$HonitbyTable, Honitba> {
     type: DriftSqlType.double,
     requiredDuringInsert: false,
   );
-  static const VerificationMeta _poznamkaMeta = const VerificationMeta('poznamka');
+  static const VerificationMeta _poznamkaMeta = const VerificationMeta(
+    'poznamka',
+  );
   @override
   late final GeneratedColumn<String> poznamka = GeneratedColumn<String>(
     'poznamka',
@@ -95,44 +111,78 @@ class $HonitbyTable extends Honitby with TableInfo<$HonitbyTable, Honitba> {
     requiredDuringInsert: false,
   );
   @override
-  List<GeneratedColumn> get $columns => [vytvoreno, zmeneno, id, nazev, kod, typ, hraniceGeojson, vymeraHa, poznamka];
+  List<GeneratedColumn> get $columns => [
+    vytvoreno,
+    zmeneno,
+    id,
+    nazev,
+    kod,
+    typ,
+    hraniceGeojson,
+    vymeraHa,
+    poznamka,
+  ];
   @override
   String get aliasedName => _alias ?? actualTableName;
   @override
   String get actualTableName => $name;
   static const String $name = 'honitby';
   @override
-  VerificationContext validateIntegrity(Insertable<Honitba> instance, {bool isInserting = false}) {
+  VerificationContext validateIntegrity(
+    Insertable<Honitba> instance, {
+    bool isInserting = false,
+  }) {
     final context = VerificationContext();
     final data = instance.toColumns(true);
     if (data.containsKey('vytvoreno')) {
-      context.handle(_vytvorenoMeta, vytvoreno.isAcceptableOrUnknown(data['vytvoreno']!, _vytvorenoMeta));
+      context.handle(
+        _vytvorenoMeta,
+        vytvoreno.isAcceptableOrUnknown(data['vytvoreno']!, _vytvorenoMeta),
+      );
     }
     if (data.containsKey('zmeneno')) {
-      context.handle(_zmenenoMeta, zmeneno.isAcceptableOrUnknown(data['zmeneno']!, _zmenenoMeta));
+      context.handle(
+        _zmenenoMeta,
+        zmeneno.isAcceptableOrUnknown(data['zmeneno']!, _zmenenoMeta),
+      );
     }
     if (data.containsKey('id')) {
       context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
     }
     if (data.containsKey('nazev')) {
-      context.handle(_nazevMeta, nazev.isAcceptableOrUnknown(data['nazev']!, _nazevMeta));
+      context.handle(
+        _nazevMeta,
+        nazev.isAcceptableOrUnknown(data['nazev']!, _nazevMeta),
+      );
     } else if (isInserting) {
       context.missing(_nazevMeta);
     }
     if (data.containsKey('kod')) {
-      context.handle(_kodMeta, kod.isAcceptableOrUnknown(data['kod']!, _kodMeta));
+      context.handle(
+        _kodMeta,
+        kod.isAcceptableOrUnknown(data['kod']!, _kodMeta),
+      );
     }
     if (data.containsKey('hranice_geojson')) {
       context.handle(
         _hraniceGeojsonMeta,
-        hraniceGeojson.isAcceptableOrUnknown(data['hranice_geojson']!, _hraniceGeojsonMeta),
+        hraniceGeojson.isAcceptableOrUnknown(
+          data['hranice_geojson']!,
+          _hraniceGeojsonMeta,
+        ),
       );
     }
     if (data.containsKey('vymera_ha')) {
-      context.handle(_vymeraHaMeta, vymeraHa.isAcceptableOrUnknown(data['vymera_ha']!, _vymeraHaMeta));
+      context.handle(
+        _vymeraHaMeta,
+        vymeraHa.isAcceptableOrUnknown(data['vymera_ha']!, _vymeraHaMeta),
+      );
     }
     if (data.containsKey('poznamka')) {
-      context.handle(_poznamkaMeta, poznamka.isAcceptableOrUnknown(data['poznamka']!, _poznamkaMeta));
+      context.handle(
+        _poznamkaMeta,
+        poznamka.isAcceptableOrUnknown(data['poznamka']!, _poznamkaMeta),
+      );
     }
     return context;
   }
@@ -143,17 +193,44 @@ class $HonitbyTable extends Honitby with TableInfo<$HonitbyTable, Honitba> {
   Honitba map(Map<String, dynamic> data, {String? tablePrefix}) {
     final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
     return Honitba(
-      vytvoreno: attachedDatabase.typeMapping.read(DriftSqlType.dateTime, data['${effectivePrefix}vytvoreno'])!,
-      zmeneno: attachedDatabase.typeMapping.read(DriftSqlType.dateTime, data['${effectivePrefix}zmeneno'])!,
-      id: attachedDatabase.typeMapping.read(DriftSqlType.int, data['${effectivePrefix}id'])!,
-      nazev: attachedDatabase.typeMapping.read(DriftSqlType.string, data['${effectivePrefix}nazev'])!,
-      kod: attachedDatabase.typeMapping.read(DriftSqlType.string, data['${effectivePrefix}kod']),
-      typ: $HonitbyTable.$convertertyp.fromSql(
-        attachedDatabase.typeMapping.read(DriftSqlType.string, data['${effectivePrefix}typ'])!,
+      vytvoreno: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}vytvoreno'],
+      )!,
+      zmeneno: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}zmeneno'],
+      )!,
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}id'],
+      )!,
+      nazev: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}nazev'],
+      )!,
+      kod: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}kod'],
       ),
-      hraniceGeojson: attachedDatabase.typeMapping.read(DriftSqlType.string, data['${effectivePrefix}hranice_geojson']),
-      vymeraHa: attachedDatabase.typeMapping.read(DriftSqlType.double, data['${effectivePrefix}vymera_ha']),
-      poznamka: attachedDatabase.typeMapping.read(DriftSqlType.string, data['${effectivePrefix}poznamka']),
+      typ: $HonitbyTable.$convertertyp.fromSql(
+        attachedDatabase.typeMapping.read(
+          DriftSqlType.string,
+          data['${effectivePrefix}typ'],
+        )!,
+      ),
+      hraniceGeojson: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}hranice_geojson'],
+      ),
+      vymeraHa: attachedDatabase.typeMapping.read(
+        DriftSqlType.double,
+        data['${effectivePrefix}vymera_ha'],
+      ),
+      poznamka: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}poznamka'],
+      ),
     );
   }
 
@@ -162,9 +239,8 @@ class $HonitbyTable extends Honitby with TableInfo<$HonitbyTable, Honitba> {
     return $HonitbyTable(attachedDatabase, alias);
   }
 
-  static JsonTypeConverter2<TypHonitby, String, String> $convertertyp = const EnumNameConverter<TypHonitby>(
-    TypHonitby.values,
-  );
+  static JsonTypeConverter2<TypHonitby, String, String> $convertertyp =
+      const EnumNameConverter<TypHonitby>(TypHonitby.values);
 }
 
 class Honitba extends DataClass implements Insertable<Honitba> {
@@ -227,13 +303,22 @@ class Honitba extends DataClass implements Insertable<Honitba> {
       nazev: Value(nazev),
       kod: kod == null && nullToAbsent ? const Value.absent() : Value(kod),
       typ: Value(typ),
-      hraniceGeojson: hraniceGeojson == null && nullToAbsent ? const Value.absent() : Value(hraniceGeojson),
-      vymeraHa: vymeraHa == null && nullToAbsent ? const Value.absent() : Value(vymeraHa),
-      poznamka: poznamka == null && nullToAbsent ? const Value.absent() : Value(poznamka),
+      hraniceGeojson: hraniceGeojson == null && nullToAbsent
+          ? const Value.absent()
+          : Value(hraniceGeojson),
+      vymeraHa: vymeraHa == null && nullToAbsent
+          ? const Value.absent()
+          : Value(vymeraHa),
+      poznamka: poznamka == null && nullToAbsent
+          ? const Value.absent()
+          : Value(poznamka),
     );
   }
 
-  factory Honitba.fromJson(Map<String, dynamic> json, {ValueSerializer? serializer}) {
+  factory Honitba.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
     serializer ??= driftRuntimeOptions.defaultSerializer;
     return Honitba(
       vytvoreno: serializer.fromJson<DateTime>(json['vytvoreno']),
@@ -241,7 +326,9 @@ class Honitba extends DataClass implements Insertable<Honitba> {
       id: serializer.fromJson<int>(json['id']),
       nazev: serializer.fromJson<String>(json['nazev']),
       kod: serializer.fromJson<String?>(json['kod']),
-      typ: $HonitbyTable.$convertertyp.fromJson(serializer.fromJson<String>(json['typ'])),
+      typ: $HonitbyTable.$convertertyp.fromJson(
+        serializer.fromJson<String>(json['typ']),
+      ),
       hraniceGeojson: serializer.fromJson<String?>(json['hraniceGeojson']),
       vymeraHa: serializer.fromJson<double?>(json['vymeraHa']),
       poznamka: serializer.fromJson<String?>(json['poznamka']),
@@ -280,7 +367,9 @@ class Honitba extends DataClass implements Insertable<Honitba> {
     nazev: nazev ?? this.nazev,
     kod: kod.present ? kod.value : this.kod,
     typ: typ ?? this.typ,
-    hraniceGeojson: hraniceGeojson.present ? hraniceGeojson.value : this.hraniceGeojson,
+    hraniceGeojson: hraniceGeojson.present
+        ? hraniceGeojson.value
+        : this.hraniceGeojson,
     vymeraHa: vymeraHa.present ? vymeraHa.value : this.vymeraHa,
     poznamka: poznamka.present ? poznamka.value : this.poznamka,
   );
@@ -292,7 +381,9 @@ class Honitba extends DataClass implements Insertable<Honitba> {
       nazev: data.nazev.present ? data.nazev.value : this.nazev,
       kod: data.kod.present ? data.kod.value : this.kod,
       typ: data.typ.present ? data.typ.value : this.typ,
-      hraniceGeojson: data.hraniceGeojson.present ? data.hraniceGeojson.value : this.hraniceGeojson,
+      hraniceGeojson: data.hraniceGeojson.present
+          ? data.hraniceGeojson.value
+          : this.hraniceGeojson,
       vymeraHa: data.vymeraHa.present ? data.vymeraHa.value : this.vymeraHa,
       poznamka: data.poznamka.present ? data.poznamka.value : this.poznamka,
     );
@@ -315,7 +406,17 @@ class Honitba extends DataClass implements Insertable<Honitba> {
   }
 
   @override
-  int get hashCode => Object.hash(vytvoreno, zmeneno, id, nazev, kod, typ, hraniceGeojson, vymeraHa, poznamka);
+  int get hashCode => Object.hash(
+    vytvoreno,
+    zmeneno,
+    id,
+    nazev,
+    kod,
+    typ,
+    hraniceGeojson,
+    vymeraHa,
+    poznamka,
+  );
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
@@ -430,7 +531,9 @@ class HonitbyCompanion extends UpdateCompanion<Honitba> {
       map['kod'] = Variable<String>(kod.value);
     }
     if (typ.present) {
-      map['typ'] = Variable<String>($HonitbyTable.$convertertyp.toSql(typ.value));
+      map['typ'] = Variable<String>(
+        $HonitbyTable.$convertertyp.toSql(typ.value),
+      );
     }
     if (hraniceGeojson.present) {
       map['hranice_geojson'] = Variable<String>(hraniceGeojson.value);
@@ -466,7 +569,9 @@ class $ZonyTable extends Zony with TableInfo<$ZonyTable, Zona> {
   final GeneratedDatabase attachedDatabase;
   final String? _alias;
   $ZonyTable(this.attachedDatabase, [this._alias]);
-  static const VerificationMeta _vytvorenoMeta = const VerificationMeta('vytvoreno');
+  static const VerificationMeta _vytvorenoMeta = const VerificationMeta(
+    'vytvoreno',
+  );
   @override
   late final GeneratedColumn<DateTime> vytvoreno = GeneratedColumn<DateTime>(
     'vytvoreno',
@@ -476,7 +581,9 @@ class $ZonyTable extends Zony with TableInfo<$ZonyTable, Zona> {
     requiredDuringInsert: false,
     defaultValue: currentDateAndTime,
   );
-  static const VerificationMeta _zmenenoMeta = const VerificationMeta('zmeneno');
+  static const VerificationMeta _zmenenoMeta = const VerificationMeta(
+    'zmeneno',
+  );
   @override
   late final GeneratedColumn<DateTime> zmeneno = GeneratedColumn<DateTime>(
     'zmeneno',
@@ -495,9 +602,13 @@ class $ZonyTable extends Zony with TableInfo<$ZonyTable, Zona> {
     hasAutoIncrement: true,
     type: DriftSqlType.int,
     requiredDuringInsert: false,
-    defaultConstraints: GeneratedColumn.constraintIsAlways('PRIMARY KEY AUTOINCREMENT'),
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'PRIMARY KEY AUTOINCREMENT',
+    ),
   );
-  static const VerificationMeta _honitbaIdMeta = const VerificationMeta('honitbaId');
+  static const VerificationMeta _honitbaIdMeta = const VerificationMeta(
+    'honitbaId',
+  );
   @override
   late final GeneratedColumn<int> honitbaId = GeneratedColumn<int>(
     'honitba_id',
@@ -505,7 +616,9 @@ class $ZonyTable extends Zony with TableInfo<$ZonyTable, Zona> {
     false,
     type: DriftSqlType.int,
     requiredDuringInsert: true,
-    defaultConstraints: GeneratedColumn.constraintIsAlways('REFERENCES honitby (id) ON DELETE CASCADE'),
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES honitby (id) ON DELETE CASCADE',
+    ),
   );
   static const VerificationMeta _nazevMeta = const VerificationMeta('nazev');
   @override
@@ -513,19 +626,25 @@ class $ZonyTable extends Zony with TableInfo<$ZonyTable, Zona> {
     'nazev',
     aliasedName,
     false,
-    additionalChecks: GeneratedColumn.checkTextLength(minTextLength: 1, maxTextLength: 120),
+    additionalChecks: GeneratedColumn.checkTextLength(
+      minTextLength: 1,
+      maxTextLength: 120,
+    ),
     type: DriftSqlType.string,
     requiredDuringInsert: true,
   );
   @override
-  late final GeneratedColumnWithTypeConverter<TypZony, String> typ = GeneratedColumn<String>(
-    'typ',
-    aliasedName,
-    false,
-    type: DriftSqlType.string,
-    requiredDuringInsert: true,
-  ).withConverter<TypZony>($ZonyTable.$convertertyp);
-  static const VerificationMeta _polygonGeojsonMeta = const VerificationMeta('polygonGeojson');
+  late final GeneratedColumnWithTypeConverter<TypZony, String> typ =
+      GeneratedColumn<String>(
+        'typ',
+        aliasedName,
+        false,
+        type: DriftSqlType.string,
+        requiredDuringInsert: true,
+      ).withConverter<TypZony>($ZonyTable.$convertertyp);
+  static const VerificationMeta _polygonGeojsonMeta = const VerificationMeta(
+    'polygonGeojson',
+  );
   @override
   late final GeneratedColumn<String> polygonGeojson = GeneratedColumn<String>(
     'polygon_geojson',
@@ -543,7 +662,9 @@ class $ZonyTable extends Zony with TableInfo<$ZonyTable, Zona> {
     type: DriftSqlType.int,
     requiredDuringInsert: false,
   );
-  static const VerificationMeta _poznamkaMeta = const VerificationMeta('poznamka');
+  static const VerificationMeta _poznamkaMeta = const VerificationMeta(
+    'poznamka',
+  );
   @override
   late final GeneratedColumn<String> poznamka = GeneratedColumn<String>(
     'poznamka',
@@ -570,41 +691,65 @@ class $ZonyTable extends Zony with TableInfo<$ZonyTable, Zona> {
   String get actualTableName => $name;
   static const String $name = 'zony';
   @override
-  VerificationContext validateIntegrity(Insertable<Zona> instance, {bool isInserting = false}) {
+  VerificationContext validateIntegrity(
+    Insertable<Zona> instance, {
+    bool isInserting = false,
+  }) {
     final context = VerificationContext();
     final data = instance.toColumns(true);
     if (data.containsKey('vytvoreno')) {
-      context.handle(_vytvorenoMeta, vytvoreno.isAcceptableOrUnknown(data['vytvoreno']!, _vytvorenoMeta));
+      context.handle(
+        _vytvorenoMeta,
+        vytvoreno.isAcceptableOrUnknown(data['vytvoreno']!, _vytvorenoMeta),
+      );
     }
     if (data.containsKey('zmeneno')) {
-      context.handle(_zmenenoMeta, zmeneno.isAcceptableOrUnknown(data['zmeneno']!, _zmenenoMeta));
+      context.handle(
+        _zmenenoMeta,
+        zmeneno.isAcceptableOrUnknown(data['zmeneno']!, _zmenenoMeta),
+      );
     }
     if (data.containsKey('id')) {
       context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
     }
     if (data.containsKey('honitba_id')) {
-      context.handle(_honitbaIdMeta, honitbaId.isAcceptableOrUnknown(data['honitba_id']!, _honitbaIdMeta));
+      context.handle(
+        _honitbaIdMeta,
+        honitbaId.isAcceptableOrUnknown(data['honitba_id']!, _honitbaIdMeta),
+      );
     } else if (isInserting) {
       context.missing(_honitbaIdMeta);
     }
     if (data.containsKey('nazev')) {
-      context.handle(_nazevMeta, nazev.isAcceptableOrUnknown(data['nazev']!, _nazevMeta));
+      context.handle(
+        _nazevMeta,
+        nazev.isAcceptableOrUnknown(data['nazev']!, _nazevMeta),
+      );
     } else if (isInserting) {
       context.missing(_nazevMeta);
     }
     if (data.containsKey('polygon_geojson')) {
       context.handle(
         _polygonGeojsonMeta,
-        polygonGeojson.isAcceptableOrUnknown(data['polygon_geojson']!, _polygonGeojsonMeta),
+        polygonGeojson.isAcceptableOrUnknown(
+          data['polygon_geojson']!,
+          _polygonGeojsonMeta,
+        ),
       );
     } else if (isInserting) {
       context.missing(_polygonGeojsonMeta);
     }
     if (data.containsKey('barva')) {
-      context.handle(_barvaMeta, barva.isAcceptableOrUnknown(data['barva']!, _barvaMeta));
+      context.handle(
+        _barvaMeta,
+        barva.isAcceptableOrUnknown(data['barva']!, _barvaMeta),
+      );
     }
     if (data.containsKey('poznamka')) {
-      context.handle(_poznamkaMeta, poznamka.isAcceptableOrUnknown(data['poznamka']!, _poznamkaMeta));
+      context.handle(
+        _poznamkaMeta,
+        poznamka.isAcceptableOrUnknown(data['poznamka']!, _poznamkaMeta),
+      );
     }
     return context;
   }
@@ -615,20 +760,44 @@ class $ZonyTable extends Zony with TableInfo<$ZonyTable, Zona> {
   Zona map(Map<String, dynamic> data, {String? tablePrefix}) {
     final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
     return Zona(
-      vytvoreno: attachedDatabase.typeMapping.read(DriftSqlType.dateTime, data['${effectivePrefix}vytvoreno'])!,
-      zmeneno: attachedDatabase.typeMapping.read(DriftSqlType.dateTime, data['${effectivePrefix}zmeneno'])!,
-      id: attachedDatabase.typeMapping.read(DriftSqlType.int, data['${effectivePrefix}id'])!,
-      honitbaId: attachedDatabase.typeMapping.read(DriftSqlType.int, data['${effectivePrefix}honitba_id'])!,
-      nazev: attachedDatabase.typeMapping.read(DriftSqlType.string, data['${effectivePrefix}nazev'])!,
+      vytvoreno: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}vytvoreno'],
+      )!,
+      zmeneno: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}zmeneno'],
+      )!,
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}id'],
+      )!,
+      honitbaId: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}honitba_id'],
+      )!,
+      nazev: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}nazev'],
+      )!,
       typ: $ZonyTable.$convertertyp.fromSql(
-        attachedDatabase.typeMapping.read(DriftSqlType.string, data['${effectivePrefix}typ'])!,
+        attachedDatabase.typeMapping.read(
+          DriftSqlType.string,
+          data['${effectivePrefix}typ'],
+        )!,
       ),
       polygonGeojson: attachedDatabase.typeMapping.read(
         DriftSqlType.string,
         data['${effectivePrefix}polygon_geojson'],
       )!,
-      barva: attachedDatabase.typeMapping.read(DriftSqlType.int, data['${effectivePrefix}barva']),
-      poznamka: attachedDatabase.typeMapping.read(DriftSqlType.string, data['${effectivePrefix}poznamka']),
+      barva: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}barva'],
+      ),
+      poznamka: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}poznamka'],
+      ),
     );
   }
 
@@ -637,7 +806,8 @@ class $ZonyTable extends Zony with TableInfo<$ZonyTable, Zona> {
     return $ZonyTable(attachedDatabase, alias);
   }
 
-  static JsonTypeConverter2<TypZony, String, String> $convertertyp = const EnumNameConverter<TypZony>(TypZony.values);
+  static JsonTypeConverter2<TypZony, String, String> $convertertyp =
+      const EnumNameConverter<TypZony>(TypZony.values);
 }
 
 class Zona extends DataClass implements Insertable<Zona> {
@@ -693,12 +863,19 @@ class Zona extends DataClass implements Insertable<Zona> {
       nazev: Value(nazev),
       typ: Value(typ),
       polygonGeojson: Value(polygonGeojson),
-      barva: barva == null && nullToAbsent ? const Value.absent() : Value(barva),
-      poznamka: poznamka == null && nullToAbsent ? const Value.absent() : Value(poznamka),
+      barva: barva == null && nullToAbsent
+          ? const Value.absent()
+          : Value(barva),
+      poznamka: poznamka == null && nullToAbsent
+          ? const Value.absent()
+          : Value(poznamka),
     );
   }
 
-  factory Zona.fromJson(Map<String, dynamic> json, {ValueSerializer? serializer}) {
+  factory Zona.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
     serializer ??= driftRuntimeOptions.defaultSerializer;
     return Zona(
       vytvoreno: serializer.fromJson<DateTime>(json['vytvoreno']),
@@ -706,7 +883,9 @@ class Zona extends DataClass implements Insertable<Zona> {
       id: serializer.fromJson<int>(json['id']),
       honitbaId: serializer.fromJson<int>(json['honitbaId']),
       nazev: serializer.fromJson<String>(json['nazev']),
-      typ: $ZonyTable.$convertertyp.fromJson(serializer.fromJson<String>(json['typ'])),
+      typ: $ZonyTable.$convertertyp.fromJson(
+        serializer.fromJson<String>(json['typ']),
+      ),
       polygonGeojson: serializer.fromJson<String>(json['polygonGeojson']),
       barva: serializer.fromJson<int?>(json['barva']),
       poznamka: serializer.fromJson<String?>(json['poznamka']),
@@ -757,7 +936,9 @@ class Zona extends DataClass implements Insertable<Zona> {
       honitbaId: data.honitbaId.present ? data.honitbaId.value : this.honitbaId,
       nazev: data.nazev.present ? data.nazev.value : this.nazev,
       typ: data.typ.present ? data.typ.value : this.typ,
-      polygonGeojson: data.polygonGeojson.present ? data.polygonGeojson.value : this.polygonGeojson,
+      polygonGeojson: data.polygonGeojson.present
+          ? data.polygonGeojson.value
+          : this.polygonGeojson,
       barva: data.barva.present ? data.barva.value : this.barva,
       poznamka: data.poznamka.present ? data.poznamka.value : this.poznamka,
     );
@@ -780,7 +961,17 @@ class Zona extends DataClass implements Insertable<Zona> {
   }
 
   @override
-  int get hashCode => Object.hash(vytvoreno, zmeneno, id, honitbaId, nazev, typ, polygonGeojson, barva, poznamka);
+  int get hashCode => Object.hash(
+    vytvoreno,
+    zmeneno,
+    id,
+    honitbaId,
+    nazev,
+    typ,
+    polygonGeojson,
+    barva,
+    poznamka,
+  );
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
@@ -929,12 +1120,15 @@ class ZonyCompanion extends UpdateCompanion<Zona> {
   }
 }
 
-class $ZarizeniTabulkaTable extends ZarizeniTabulka with TableInfo<$ZarizeniTabulkaTable, Zarizeni> {
+class $ZarizeniTabulkaTable extends ZarizeniTabulka
+    with TableInfo<$ZarizeniTabulkaTable, Zarizeni> {
   @override
   final GeneratedDatabase attachedDatabase;
   final String? _alias;
   $ZarizeniTabulkaTable(this.attachedDatabase, [this._alias]);
-  static const VerificationMeta _vytvorenoMeta = const VerificationMeta('vytvoreno');
+  static const VerificationMeta _vytvorenoMeta = const VerificationMeta(
+    'vytvoreno',
+  );
   @override
   late final GeneratedColumn<DateTime> vytvoreno = GeneratedColumn<DateTime>(
     'vytvoreno',
@@ -944,7 +1138,9 @@ class $ZarizeniTabulkaTable extends ZarizeniTabulka with TableInfo<$ZarizeniTabu
     requiredDuringInsert: false,
     defaultValue: currentDateAndTime,
   );
-  static const VerificationMeta _zmenenoMeta = const VerificationMeta('zmeneno');
+  static const VerificationMeta _zmenenoMeta = const VerificationMeta(
+    'zmeneno',
+  );
   @override
   late final GeneratedColumn<DateTime> zmeneno = GeneratedColumn<DateTime>(
     'zmeneno',
@@ -963,9 +1159,13 @@ class $ZarizeniTabulkaTable extends ZarizeniTabulka with TableInfo<$ZarizeniTabu
     hasAutoIncrement: true,
     type: DriftSqlType.int,
     requiredDuringInsert: false,
-    defaultConstraints: GeneratedColumn.constraintIsAlways('PRIMARY KEY AUTOINCREMENT'),
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'PRIMARY KEY AUTOINCREMENT',
+    ),
   );
-  static const VerificationMeta _honitbaIdMeta = const VerificationMeta('honitbaId');
+  static const VerificationMeta _honitbaIdMeta = const VerificationMeta(
+    'honitbaId',
+  );
   @override
   late final GeneratedColumn<int> honitbaId = GeneratedColumn<int>(
     'honitba_id',
@@ -973,23 +1173,29 @@ class $ZarizeniTabulkaTable extends ZarizeniTabulka with TableInfo<$ZarizeniTabu
     true,
     type: DriftSqlType.int,
     requiredDuringInsert: false,
-    defaultConstraints: GeneratedColumn.constraintIsAlways('REFERENCES honitby (id) ON DELETE SET NULL'),
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES honitby (id) ON DELETE SET NULL',
+    ),
   );
   @override
-  late final GeneratedColumnWithTypeConverter<TypZarizeni, String> typ = GeneratedColumn<String>(
-    'typ',
-    aliasedName,
-    false,
-    type: DriftSqlType.string,
-    requiredDuringInsert: true,
-  ).withConverter<TypZarizeni>($ZarizeniTabulkaTable.$convertertyp);
+  late final GeneratedColumnWithTypeConverter<TypZarizeni, String> typ =
+      GeneratedColumn<String>(
+        'typ',
+        aliasedName,
+        false,
+        type: DriftSqlType.string,
+        requiredDuringInsert: true,
+      ).withConverter<TypZarizeni>($ZarizeniTabulkaTable.$convertertyp);
   static const VerificationMeta _nazevMeta = const VerificationMeta('nazev');
   @override
   late final GeneratedColumn<String> nazev = GeneratedColumn<String>(
     'nazev',
     aliasedName,
     false,
-    additionalChecks: GeneratedColumn.checkTextLength(minTextLength: 1, maxTextLength: 120),
+    additionalChecks: GeneratedColumn.checkTextLength(
+      minTextLength: 1,
+      maxTextLength: 120,
+    ),
     type: DriftSqlType.string,
     requiredDuringInsert: true,
   );
@@ -1020,7 +1226,9 @@ class $ZarizeniTabulkaTable extends ZarizeniTabulka with TableInfo<$ZarizeniTabu
     type: DriftSqlType.string,
     requiredDuringInsert: false,
   );
-  static const VerificationMeta _poznamkaMeta = const VerificationMeta('poznamka');
+  static const VerificationMeta _poznamkaMeta = const VerificationMeta(
+    'poznamka',
+  );
   @override
   late final GeneratedColumn<String> poznamka = GeneratedColumn<String>(
     'poznamka',
@@ -1029,7 +1237,9 @@ class $ZarizeniTabulkaTable extends ZarizeniTabulka with TableInfo<$ZarizeniTabu
     type: DriftSqlType.string,
     requiredDuringInsert: false,
   );
-  static const VerificationMeta _denniSpotrebaMeta = const VerificationMeta('denniSpotreba');
+  static const VerificationMeta _denniSpotrebaMeta = const VerificationMeta(
+    'denniSpotreba',
+  );
   @override
   late final GeneratedColumn<double> denniSpotreba = GeneratedColumn<double>(
     'denni_spotreba',
@@ -1038,7 +1248,9 @@ class $ZarizeniTabulkaTable extends ZarizeniTabulka with TableInfo<$ZarizeniTabu
     type: DriftSqlType.double,
     requiredDuringInsert: false,
   );
-  static const VerificationMeta _jednotkaMeta = const VerificationMeta('jednotka');
+  static const VerificationMeta _jednotkaMeta = const VerificationMeta(
+    'jednotka',
+  );
   @override
   late final GeneratedColumn<String> jednotka = GeneratedColumn<String>(
     'jednotka',
@@ -1068,50 +1280,83 @@ class $ZarizeniTabulkaTable extends ZarizeniTabulka with TableInfo<$ZarizeniTabu
   String get actualTableName => $name;
   static const String $name = 'zarizeni';
   @override
-  VerificationContext validateIntegrity(Insertable<Zarizeni> instance, {bool isInserting = false}) {
+  VerificationContext validateIntegrity(
+    Insertable<Zarizeni> instance, {
+    bool isInserting = false,
+  }) {
     final context = VerificationContext();
     final data = instance.toColumns(true);
     if (data.containsKey('vytvoreno')) {
-      context.handle(_vytvorenoMeta, vytvoreno.isAcceptableOrUnknown(data['vytvoreno']!, _vytvorenoMeta));
+      context.handle(
+        _vytvorenoMeta,
+        vytvoreno.isAcceptableOrUnknown(data['vytvoreno']!, _vytvorenoMeta),
+      );
     }
     if (data.containsKey('zmeneno')) {
-      context.handle(_zmenenoMeta, zmeneno.isAcceptableOrUnknown(data['zmeneno']!, _zmenenoMeta));
+      context.handle(
+        _zmenenoMeta,
+        zmeneno.isAcceptableOrUnknown(data['zmeneno']!, _zmenenoMeta),
+      );
     }
     if (data.containsKey('id')) {
       context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
     }
     if (data.containsKey('honitba_id')) {
-      context.handle(_honitbaIdMeta, honitbaId.isAcceptableOrUnknown(data['honitba_id']!, _honitbaIdMeta));
+      context.handle(
+        _honitbaIdMeta,
+        honitbaId.isAcceptableOrUnknown(data['honitba_id']!, _honitbaIdMeta),
+      );
     }
     if (data.containsKey('nazev')) {
-      context.handle(_nazevMeta, nazev.isAcceptableOrUnknown(data['nazev']!, _nazevMeta));
+      context.handle(
+        _nazevMeta,
+        nazev.isAcceptableOrUnknown(data['nazev']!, _nazevMeta),
+      );
     } else if (isInserting) {
       context.missing(_nazevMeta);
     }
     if (data.containsKey('lat')) {
-      context.handle(_latMeta, lat.isAcceptableOrUnknown(data['lat']!, _latMeta));
+      context.handle(
+        _latMeta,
+        lat.isAcceptableOrUnknown(data['lat']!, _latMeta),
+      );
     } else if (isInserting) {
       context.missing(_latMeta);
     }
     if (data.containsKey('lon')) {
-      context.handle(_lonMeta, lon.isAcceptableOrUnknown(data['lon']!, _lonMeta));
+      context.handle(
+        _lonMeta,
+        lon.isAcceptableOrUnknown(data['lon']!, _lonMeta),
+      );
     } else if (isInserting) {
       context.missing(_lonMeta);
     }
     if (data.containsKey('stav')) {
-      context.handle(_stavMeta, stav.isAcceptableOrUnknown(data['stav']!, _stavMeta));
+      context.handle(
+        _stavMeta,
+        stav.isAcceptableOrUnknown(data['stav']!, _stavMeta),
+      );
     }
     if (data.containsKey('poznamka')) {
-      context.handle(_poznamkaMeta, poznamka.isAcceptableOrUnknown(data['poznamka']!, _poznamkaMeta));
+      context.handle(
+        _poznamkaMeta,
+        poznamka.isAcceptableOrUnknown(data['poznamka']!, _poznamkaMeta),
+      );
     }
     if (data.containsKey('denni_spotreba')) {
       context.handle(
         _denniSpotrebaMeta,
-        denniSpotreba.isAcceptableOrUnknown(data['denni_spotreba']!, _denniSpotrebaMeta),
+        denniSpotreba.isAcceptableOrUnknown(
+          data['denni_spotreba']!,
+          _denniSpotrebaMeta,
+        ),
       );
     }
     if (data.containsKey('jednotka')) {
-      context.handle(_jednotkaMeta, jednotka.isAcceptableOrUnknown(data['jednotka']!, _jednotkaMeta));
+      context.handle(
+        _jednotkaMeta,
+        jednotka.isAcceptableOrUnknown(data['jednotka']!, _jednotkaMeta),
+      );
     }
     return context;
   }
@@ -1122,20 +1367,56 @@ class $ZarizeniTabulkaTable extends ZarizeniTabulka with TableInfo<$ZarizeniTabu
   Zarizeni map(Map<String, dynamic> data, {String? tablePrefix}) {
     final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
     return Zarizeni(
-      vytvoreno: attachedDatabase.typeMapping.read(DriftSqlType.dateTime, data['${effectivePrefix}vytvoreno'])!,
-      zmeneno: attachedDatabase.typeMapping.read(DriftSqlType.dateTime, data['${effectivePrefix}zmeneno'])!,
-      id: attachedDatabase.typeMapping.read(DriftSqlType.int, data['${effectivePrefix}id'])!,
-      honitbaId: attachedDatabase.typeMapping.read(DriftSqlType.int, data['${effectivePrefix}honitba_id']),
-      typ: $ZarizeniTabulkaTable.$convertertyp.fromSql(
-        attachedDatabase.typeMapping.read(DriftSqlType.string, data['${effectivePrefix}typ'])!,
+      vytvoreno: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}vytvoreno'],
+      )!,
+      zmeneno: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}zmeneno'],
+      )!,
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}id'],
+      )!,
+      honitbaId: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}honitba_id'],
       ),
-      nazev: attachedDatabase.typeMapping.read(DriftSqlType.string, data['${effectivePrefix}nazev'])!,
-      lat: attachedDatabase.typeMapping.read(DriftSqlType.double, data['${effectivePrefix}lat'])!,
-      lon: attachedDatabase.typeMapping.read(DriftSqlType.double, data['${effectivePrefix}lon'])!,
-      stav: attachedDatabase.typeMapping.read(DriftSqlType.string, data['${effectivePrefix}stav']),
-      poznamka: attachedDatabase.typeMapping.read(DriftSqlType.string, data['${effectivePrefix}poznamka']),
-      denniSpotreba: attachedDatabase.typeMapping.read(DriftSqlType.double, data['${effectivePrefix}denni_spotreba']),
-      jednotka: attachedDatabase.typeMapping.read(DriftSqlType.string, data['${effectivePrefix}jednotka']),
+      typ: $ZarizeniTabulkaTable.$convertertyp.fromSql(
+        attachedDatabase.typeMapping.read(
+          DriftSqlType.string,
+          data['${effectivePrefix}typ'],
+        )!,
+      ),
+      nazev: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}nazev'],
+      )!,
+      lat: attachedDatabase.typeMapping.read(
+        DriftSqlType.double,
+        data['${effectivePrefix}lat'],
+      )!,
+      lon: attachedDatabase.typeMapping.read(
+        DriftSqlType.double,
+        data['${effectivePrefix}lon'],
+      )!,
+      stav: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}stav'],
+      ),
+      poznamka: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}poznamka'],
+      ),
+      denniSpotreba: attachedDatabase.typeMapping.read(
+        DriftSqlType.double,
+        data['${effectivePrefix}denni_spotreba'],
+      ),
+      jednotka: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}jednotka'],
+      ),
     );
   }
 
@@ -1144,9 +1425,8 @@ class $ZarizeniTabulkaTable extends ZarizeniTabulka with TableInfo<$ZarizeniTabu
     return $ZarizeniTabulkaTable(attachedDatabase, alias);
   }
 
-  static JsonTypeConverter2<TypZarizeni, String, String> $convertertyp = const EnumNameConverter<TypZarizeni>(
-    TypZarizeni.values,
-  );
+  static JsonTypeConverter2<TypZarizeni, String, String> $convertertyp =
+      const EnumNameConverter<TypZarizeni>(TypZarizeni.values);
 }
 
 class Zarizeni extends DataClass implements Insertable<Zarizeni> {
@@ -1188,7 +1468,9 @@ class Zarizeni extends DataClass implements Insertable<Zarizeni> {
       map['honitba_id'] = Variable<int>(honitbaId);
     }
     {
-      map['typ'] = Variable<String>($ZarizeniTabulkaTable.$convertertyp.toSql(typ));
+      map['typ'] = Variable<String>(
+        $ZarizeniTabulkaTable.$convertertyp.toSql(typ),
+      );
     }
     map['nazev'] = Variable<String>(nazev);
     map['lat'] = Variable<double>(lat);
@@ -1213,26 +1495,39 @@ class Zarizeni extends DataClass implements Insertable<Zarizeni> {
       vytvoreno: Value(vytvoreno),
       zmeneno: Value(zmeneno),
       id: Value(id),
-      honitbaId: honitbaId == null && nullToAbsent ? const Value.absent() : Value(honitbaId),
+      honitbaId: honitbaId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(honitbaId),
       typ: Value(typ),
       nazev: Value(nazev),
       lat: Value(lat),
       lon: Value(lon),
       stav: stav == null && nullToAbsent ? const Value.absent() : Value(stav),
-      poznamka: poznamka == null && nullToAbsent ? const Value.absent() : Value(poznamka),
-      denniSpotreba: denniSpotreba == null && nullToAbsent ? const Value.absent() : Value(denniSpotreba),
-      jednotka: jednotka == null && nullToAbsent ? const Value.absent() : Value(jednotka),
+      poznamka: poznamka == null && nullToAbsent
+          ? const Value.absent()
+          : Value(poznamka),
+      denniSpotreba: denniSpotreba == null && nullToAbsent
+          ? const Value.absent()
+          : Value(denniSpotreba),
+      jednotka: jednotka == null && nullToAbsent
+          ? const Value.absent()
+          : Value(jednotka),
     );
   }
 
-  factory Zarizeni.fromJson(Map<String, dynamic> json, {ValueSerializer? serializer}) {
+  factory Zarizeni.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
     serializer ??= driftRuntimeOptions.defaultSerializer;
     return Zarizeni(
       vytvoreno: serializer.fromJson<DateTime>(json['vytvoreno']),
       zmeneno: serializer.fromJson<DateTime>(json['zmeneno']),
       id: serializer.fromJson<int>(json['id']),
       honitbaId: serializer.fromJson<int?>(json['honitbaId']),
-      typ: $ZarizeniTabulkaTable.$convertertyp.fromJson(serializer.fromJson<String>(json['typ'])),
+      typ: $ZarizeniTabulkaTable.$convertertyp.fromJson(
+        serializer.fromJson<String>(json['typ']),
+      ),
       nazev: serializer.fromJson<String>(json['nazev']),
       lat: serializer.fromJson<double>(json['lat']),
       lon: serializer.fromJson<double>(json['lon']),
@@ -1250,7 +1545,9 @@ class Zarizeni extends DataClass implements Insertable<Zarizeni> {
       'zmeneno': serializer.toJson<DateTime>(zmeneno),
       'id': serializer.toJson<int>(id),
       'honitbaId': serializer.toJson<int?>(honitbaId),
-      'typ': serializer.toJson<String>($ZarizeniTabulkaTable.$convertertyp.toJson(typ)),
+      'typ': serializer.toJson<String>(
+        $ZarizeniTabulkaTable.$convertertyp.toJson(typ),
+      ),
       'nazev': serializer.toJson<String>(nazev),
       'lat': serializer.toJson<double>(lat),
       'lon': serializer.toJson<double>(lon),
@@ -1285,7 +1582,9 @@ class Zarizeni extends DataClass implements Insertable<Zarizeni> {
     lon: lon ?? this.lon,
     stav: stav.present ? stav.value : this.stav,
     poznamka: poznamka.present ? poznamka.value : this.poznamka,
-    denniSpotreba: denniSpotreba.present ? denniSpotreba.value : this.denniSpotreba,
+    denniSpotreba: denniSpotreba.present
+        ? denniSpotreba.value
+        : this.denniSpotreba,
     jednotka: jednotka.present ? jednotka.value : this.jednotka,
   );
   Zarizeni copyWithCompanion(ZarizeniTabulkaCompanion data) {
@@ -1300,7 +1599,9 @@ class Zarizeni extends DataClass implements Insertable<Zarizeni> {
       lon: data.lon.present ? data.lon.value : this.lon,
       stav: data.stav.present ? data.stav.value : this.stav,
       poznamka: data.poznamka.present ? data.poznamka.value : this.poznamka,
-      denniSpotreba: data.denniSpotreba.present ? data.denniSpotreba.value : this.denniSpotreba,
+      denniSpotreba: data.denniSpotreba.present
+          ? data.denniSpotreba.value
+          : this.denniSpotreba,
       jednotka: data.jednotka.present ? data.jednotka.value : this.jednotka,
     );
   }
@@ -1325,8 +1626,20 @@ class Zarizeni extends DataClass implements Insertable<Zarizeni> {
   }
 
   @override
-  int get hashCode =>
-      Object.hash(vytvoreno, zmeneno, id, honitbaId, typ, nazev, lat, lon, stav, poznamka, denniSpotreba, jednotka);
+  int get hashCode => Object.hash(
+    vytvoreno,
+    zmeneno,
+    id,
+    honitbaId,
+    typ,
+    nazev,
+    lat,
+    lon,
+    stav,
+    poznamka,
+    denniSpotreba,
+    jednotka,
+  );
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
@@ -1465,7 +1778,9 @@ class ZarizeniTabulkaCompanion extends UpdateCompanion<Zarizeni> {
       map['honitba_id'] = Variable<int>(honitbaId.value);
     }
     if (typ.present) {
-      map['typ'] = Variable<String>($ZarizeniTabulkaTable.$convertertyp.toSql(typ.value));
+      map['typ'] = Variable<String>(
+        $ZarizeniTabulkaTable.$convertertyp.toSql(typ.value),
+      );
     }
     if (nazev.present) {
       map['nazev'] = Variable<String>(nazev.value);
@@ -1511,12 +1826,15 @@ class ZarizeniTabulkaCompanion extends UpdateCompanion<Zarizeni> {
   }
 }
 
-class $DoplneniTabulkaTable extends DoplneniTabulka with TableInfo<$DoplneniTabulkaTable, Doplneni> {
+class $DoplneniTabulkaTable extends DoplneniTabulka
+    with TableInfo<$DoplneniTabulkaTable, Doplneni> {
   @override
   final GeneratedDatabase attachedDatabase;
   final String? _alias;
   $DoplneniTabulkaTable(this.attachedDatabase, [this._alias]);
-  static const VerificationMeta _vytvorenoMeta = const VerificationMeta('vytvoreno');
+  static const VerificationMeta _vytvorenoMeta = const VerificationMeta(
+    'vytvoreno',
+  );
   @override
   late final GeneratedColumn<DateTime> vytvoreno = GeneratedColumn<DateTime>(
     'vytvoreno',
@@ -1526,7 +1844,9 @@ class $DoplneniTabulkaTable extends DoplneniTabulka with TableInfo<$DoplneniTabu
     requiredDuringInsert: false,
     defaultValue: currentDateAndTime,
   );
-  static const VerificationMeta _zmenenoMeta = const VerificationMeta('zmeneno');
+  static const VerificationMeta _zmenenoMeta = const VerificationMeta(
+    'zmeneno',
+  );
   @override
   late final GeneratedColumn<DateTime> zmeneno = GeneratedColumn<DateTime>(
     'zmeneno',
@@ -1545,9 +1865,13 @@ class $DoplneniTabulkaTable extends DoplneniTabulka with TableInfo<$DoplneniTabu
     hasAutoIncrement: true,
     type: DriftSqlType.int,
     requiredDuringInsert: false,
-    defaultConstraints: GeneratedColumn.constraintIsAlways('PRIMARY KEY AUTOINCREMENT'),
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'PRIMARY KEY AUTOINCREMENT',
+    ),
   );
-  static const VerificationMeta _zarizeniIdMeta = const VerificationMeta('zarizeniId');
+  static const VerificationMeta _zarizeniIdMeta = const VerificationMeta(
+    'zarizeniId',
+  );
   @override
   late final GeneratedColumn<int> zarizeniId = GeneratedColumn<int>(
     'zarizeni_id',
@@ -1555,7 +1879,9 @@ class $DoplneniTabulkaTable extends DoplneniTabulka with TableInfo<$DoplneniTabu
     false,
     type: DriftSqlType.int,
     requiredDuringInsert: true,
-    defaultConstraints: GeneratedColumn.constraintIsAlways('REFERENCES zarizeni (id) ON DELETE CASCADE'),
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES zarizeni (id) ON DELETE CASCADE',
+    ),
   );
   static const VerificationMeta _datumMeta = const VerificationMeta('datum');
   @override
@@ -1566,7 +1892,9 @@ class $DoplneniTabulkaTable extends DoplneniTabulka with TableInfo<$DoplneniTabu
     type: DriftSqlType.dateTime,
     requiredDuringInsert: true,
   );
-  static const VerificationMeta _materialMeta = const VerificationMeta('material');
+  static const VerificationMeta _materialMeta = const VerificationMeta(
+    'material',
+  );
   @override
   late final GeneratedColumn<String> material = GeneratedColumn<String>(
     'material',
@@ -1575,7 +1903,9 @@ class $DoplneniTabulkaTable extends DoplneniTabulka with TableInfo<$DoplneniTabu
     type: DriftSqlType.string,
     requiredDuringInsert: true,
   );
-  static const VerificationMeta _mnozstviMeta = const VerificationMeta('mnozstvi');
+  static const VerificationMeta _mnozstviMeta = const VerificationMeta(
+    'mnozstvi',
+  );
   @override
   late final GeneratedColumn<double> mnozstvi = GeneratedColumn<double>(
     'mnozstvi',
@@ -1584,7 +1914,9 @@ class $DoplneniTabulkaTable extends DoplneniTabulka with TableInfo<$DoplneniTabu
     type: DriftSqlType.double,
     requiredDuringInsert: true,
   );
-  static const VerificationMeta _jednotkaMeta = const VerificationMeta('jednotka');
+  static const VerificationMeta _jednotkaMeta = const VerificationMeta(
+    'jednotka',
+  );
   @override
   late final GeneratedColumn<String> jednotka = GeneratedColumn<String>(
     'jednotka',
@@ -1603,7 +1935,9 @@ class $DoplneniTabulkaTable extends DoplneniTabulka with TableInfo<$DoplneniTabu
     type: DriftSqlType.double,
     requiredDuringInsert: false,
   );
-  static const VerificationMeta _poznamkaMeta = const VerificationMeta('poznamka');
+  static const VerificationMeta _poznamkaMeta = const VerificationMeta(
+    'poznamka',
+  );
   @override
   late final GeneratedColumn<String> poznamka = GeneratedColumn<String>(
     'poznamka',
@@ -1631,46 +1965,76 @@ class $DoplneniTabulkaTable extends DoplneniTabulka with TableInfo<$DoplneniTabu
   String get actualTableName => $name;
   static const String $name = 'doplneni';
   @override
-  VerificationContext validateIntegrity(Insertable<Doplneni> instance, {bool isInserting = false}) {
+  VerificationContext validateIntegrity(
+    Insertable<Doplneni> instance, {
+    bool isInserting = false,
+  }) {
     final context = VerificationContext();
     final data = instance.toColumns(true);
     if (data.containsKey('vytvoreno')) {
-      context.handle(_vytvorenoMeta, vytvoreno.isAcceptableOrUnknown(data['vytvoreno']!, _vytvorenoMeta));
+      context.handle(
+        _vytvorenoMeta,
+        vytvoreno.isAcceptableOrUnknown(data['vytvoreno']!, _vytvorenoMeta),
+      );
     }
     if (data.containsKey('zmeneno')) {
-      context.handle(_zmenenoMeta, zmeneno.isAcceptableOrUnknown(data['zmeneno']!, _zmenenoMeta));
+      context.handle(
+        _zmenenoMeta,
+        zmeneno.isAcceptableOrUnknown(data['zmeneno']!, _zmenenoMeta),
+      );
     }
     if (data.containsKey('id')) {
       context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
     }
     if (data.containsKey('zarizeni_id')) {
-      context.handle(_zarizeniIdMeta, zarizeniId.isAcceptableOrUnknown(data['zarizeni_id']!, _zarizeniIdMeta));
+      context.handle(
+        _zarizeniIdMeta,
+        zarizeniId.isAcceptableOrUnknown(data['zarizeni_id']!, _zarizeniIdMeta),
+      );
     } else if (isInserting) {
       context.missing(_zarizeniIdMeta);
     }
     if (data.containsKey('datum')) {
-      context.handle(_datumMeta, datum.isAcceptableOrUnknown(data['datum']!, _datumMeta));
+      context.handle(
+        _datumMeta,
+        datum.isAcceptableOrUnknown(data['datum']!, _datumMeta),
+      );
     } else if (isInserting) {
       context.missing(_datumMeta);
     }
     if (data.containsKey('material')) {
-      context.handle(_materialMeta, material.isAcceptableOrUnknown(data['material']!, _materialMeta));
+      context.handle(
+        _materialMeta,
+        material.isAcceptableOrUnknown(data['material']!, _materialMeta),
+      );
     } else if (isInserting) {
       context.missing(_materialMeta);
     }
     if (data.containsKey('mnozstvi')) {
-      context.handle(_mnozstviMeta, mnozstvi.isAcceptableOrUnknown(data['mnozstvi']!, _mnozstviMeta));
+      context.handle(
+        _mnozstviMeta,
+        mnozstvi.isAcceptableOrUnknown(data['mnozstvi']!, _mnozstviMeta),
+      );
     } else if (isInserting) {
       context.missing(_mnozstviMeta);
     }
     if (data.containsKey('jednotka')) {
-      context.handle(_jednotkaMeta, jednotka.isAcceptableOrUnknown(data['jednotka']!, _jednotkaMeta));
+      context.handle(
+        _jednotkaMeta,
+        jednotka.isAcceptableOrUnknown(data['jednotka']!, _jednotkaMeta),
+      );
     }
     if (data.containsKey('zbytek')) {
-      context.handle(_zbytekMeta, zbytek.isAcceptableOrUnknown(data['zbytek']!, _zbytekMeta));
+      context.handle(
+        _zbytekMeta,
+        zbytek.isAcceptableOrUnknown(data['zbytek']!, _zbytekMeta),
+      );
     }
     if (data.containsKey('poznamka')) {
-      context.handle(_poznamkaMeta, poznamka.isAcceptableOrUnknown(data['poznamka']!, _poznamkaMeta));
+      context.handle(
+        _poznamkaMeta,
+        poznamka.isAcceptableOrUnknown(data['poznamka']!, _poznamkaMeta),
+      );
     }
     return context;
   }
@@ -1681,16 +2045,46 @@ class $DoplneniTabulkaTable extends DoplneniTabulka with TableInfo<$DoplneniTabu
   Doplneni map(Map<String, dynamic> data, {String? tablePrefix}) {
     final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
     return Doplneni(
-      vytvoreno: attachedDatabase.typeMapping.read(DriftSqlType.dateTime, data['${effectivePrefix}vytvoreno'])!,
-      zmeneno: attachedDatabase.typeMapping.read(DriftSqlType.dateTime, data['${effectivePrefix}zmeneno'])!,
-      id: attachedDatabase.typeMapping.read(DriftSqlType.int, data['${effectivePrefix}id'])!,
-      zarizeniId: attachedDatabase.typeMapping.read(DriftSqlType.int, data['${effectivePrefix}zarizeni_id'])!,
-      datum: attachedDatabase.typeMapping.read(DriftSqlType.dateTime, data['${effectivePrefix}datum'])!,
-      material: attachedDatabase.typeMapping.read(DriftSqlType.string, data['${effectivePrefix}material'])!,
-      mnozstvi: attachedDatabase.typeMapping.read(DriftSqlType.double, data['${effectivePrefix}mnozstvi'])!,
-      jednotka: attachedDatabase.typeMapping.read(DriftSqlType.string, data['${effectivePrefix}jednotka'])!,
-      zbytek: attachedDatabase.typeMapping.read(DriftSqlType.double, data['${effectivePrefix}zbytek']),
-      poznamka: attachedDatabase.typeMapping.read(DriftSqlType.string, data['${effectivePrefix}poznamka']),
+      vytvoreno: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}vytvoreno'],
+      )!,
+      zmeneno: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}zmeneno'],
+      )!,
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}id'],
+      )!,
+      zarizeniId: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}zarizeni_id'],
+      )!,
+      datum: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}datum'],
+      )!,
+      material: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}material'],
+      )!,
+      mnozstvi: attachedDatabase.typeMapping.read(
+        DriftSqlType.double,
+        data['${effectivePrefix}mnozstvi'],
+      )!,
+      jednotka: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}jednotka'],
+      )!,
+      zbytek: attachedDatabase.typeMapping.read(
+        DriftSqlType.double,
+        data['${effectivePrefix}zbytek'],
+      ),
+      poznamka: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}poznamka'],
+      ),
     );
   }
 
@@ -1755,12 +2149,19 @@ class Doplneni extends DataClass implements Insertable<Doplneni> {
       material: Value(material),
       mnozstvi: Value(mnozstvi),
       jednotka: Value(jednotka),
-      zbytek: zbytek == null && nullToAbsent ? const Value.absent() : Value(zbytek),
-      poznamka: poznamka == null && nullToAbsent ? const Value.absent() : Value(poznamka),
+      zbytek: zbytek == null && nullToAbsent
+          ? const Value.absent()
+          : Value(zbytek),
+      poznamka: poznamka == null && nullToAbsent
+          ? const Value.absent()
+          : Value(poznamka),
     );
   }
 
-  factory Doplneni.fromJson(Map<String, dynamic> json, {ValueSerializer? serializer}) {
+  factory Doplneni.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
     serializer ??= driftRuntimeOptions.defaultSerializer;
     return Doplneni(
       vytvoreno: serializer.fromJson<DateTime>(json['vytvoreno']),
@@ -1820,7 +2221,9 @@ class Doplneni extends DataClass implements Insertable<Doplneni> {
       vytvoreno: data.vytvoreno.present ? data.vytvoreno.value : this.vytvoreno,
       zmeneno: data.zmeneno.present ? data.zmeneno.value : this.zmeneno,
       id: data.id.present ? data.id.value : this.id,
-      zarizeniId: data.zarizeniId.present ? data.zarizeniId.value : this.zarizeniId,
+      zarizeniId: data.zarizeniId.present
+          ? data.zarizeniId.value
+          : this.zarizeniId,
       datum: data.datum.present ? data.datum.value : this.datum,
       material: data.material.present ? data.material.value : this.material,
       mnozstvi: data.mnozstvi.present ? data.mnozstvi.value : this.mnozstvi,
@@ -1848,8 +2251,18 @@ class Doplneni extends DataClass implements Insertable<Doplneni> {
   }
 
   @override
-  int get hashCode =>
-      Object.hash(vytvoreno, zmeneno, id, zarizeniId, datum, material, mnozstvi, jednotka, zbytek, poznamka);
+  int get hashCode => Object.hash(
+    vytvoreno,
+    zmeneno,
+    id,
+    zarizeniId,
+    datum,
+    material,
+    mnozstvi,
+    jednotka,
+    zbytek,
+    poznamka,
+  );
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
@@ -2015,24 +2428,43 @@ abstract class _$Databaze extends GeneratedDatabase {
   $DatabazeManager get managers => $DatabazeManager(this);
   late final $HonitbyTable honitby = $HonitbyTable(this);
   late final $ZonyTable zony = $ZonyTable(this);
-  late final $ZarizeniTabulkaTable zarizeniTabulka = $ZarizeniTabulkaTable(this);
-  late final $DoplneniTabulkaTable doplneniTabulka = $DoplneniTabulkaTable(this);
+  late final $ZarizeniTabulkaTable zarizeniTabulka = $ZarizeniTabulkaTable(
+    this,
+  );
+  late final $DoplneniTabulkaTable doplneniTabulka = $DoplneniTabulkaTable(
+    this,
+  );
   @override
-  Iterable<TableInfo<Table, Object?>> get allTables => allSchemaEntities.whereType<TableInfo<Table, Object?>>();
+  Iterable<TableInfo<Table, Object?>> get allTables =>
+      allSchemaEntities.whereType<TableInfo<Table, Object?>>();
   @override
-  List<DatabaseSchemaEntity> get allSchemaEntities => [honitby, zony, zarizeniTabulka, doplneniTabulka];
+  List<DatabaseSchemaEntity> get allSchemaEntities => [
+    honitby,
+    zony,
+    zarizeniTabulka,
+    doplneniTabulka,
+  ];
   @override
   StreamQueryUpdateRules get streamUpdateRules => const StreamQueryUpdateRules([
     WritePropagation(
-      on: TableUpdateQuery.onTableName('honitby', limitUpdateKind: UpdateKind.delete),
+      on: TableUpdateQuery.onTableName(
+        'honitby',
+        limitUpdateKind: UpdateKind.delete,
+      ),
       result: [TableUpdate('zony', kind: UpdateKind.delete)],
     ),
     WritePropagation(
-      on: TableUpdateQuery.onTableName('honitby', limitUpdateKind: UpdateKind.delete),
+      on: TableUpdateQuery.onTableName(
+        'honitby',
+        limitUpdateKind: UpdateKind.delete,
+      ),
       result: [TableUpdate('zarizeni', kind: UpdateKind.update)],
     ),
     WritePropagation(
-      on: TableUpdateQuery.onTableName('zarizeni', limitUpdateKind: UpdateKind.delete),
+      on: TableUpdateQuery.onTableName(
+        'zarizeni',
+        limitUpdateKind: UpdateKind.delete,
+      ),
       result: [TableUpdate('doplneni', kind: UpdateKind.delete)],
     ),
   ]);
@@ -2061,11 +2493,16 @@ typedef $$HonitbyTableUpdateCompanionBuilder = HonitbyCompanion Function({
   Value<String?> poznamka,
 });
 
-final class $$HonitbyTableReferences extends BaseReferences<_$Databaze, $HonitbyTable, Honitba> {
+final class $$HonitbyTableReferences
+    extends BaseReferences<_$Databaze, $HonitbyTable, Honitba> {
   $$HonitbyTableReferences(super.$_db, super.$_table, super.$_typedResult);
 
-  static MultiTypedResultKey<$ZonyTable, List<Zona>> _zonyRefsTable(_$Databaze db) =>
-      MultiTypedResultKey.fromTable(db.zony, aliasName: 'honitby__id__zony__honitba_id');
+  static MultiTypedResultKey<$ZonyTable, List<Zona>> _zonyRefsTable(
+    _$Databaze db,
+  ) => MultiTypedResultKey.fromTable(
+    db.zony,
+    aliasName: 'honitby__id__zony__honitba_id',
+  );
 
   $$ZonyTableProcessedTableManager get zonyRefs {
     final manager = $$ZonyTableTableManager(
@@ -2074,11 +2511,16 @@ final class $$HonitbyTableReferences extends BaseReferences<_$Databaze, $Honitby
     ).filter((f) => f.honitbaId.id.sqlEquals($_itemColumn<int>('id')!));
 
     final cache = $_typedResult.readTableOrNull(_zonyRefsTable($_db));
-    return ProcessedTableManager(manager.$state.copyWith(prefetchedData: cache));
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: cache),
+    );
   }
 
-  static MultiTypedResultKey<$ZarizeniTabulkaTable, List<Zarizeni>> _zarizeniTabulkaRefsTable(_$Databaze db) =>
-      MultiTypedResultKey.fromTable(db.zarizeniTabulka, aliasName: 'honitby__id__zarizeni__honitba_id');
+  static MultiTypedResultKey<$ZarizeniTabulkaTable, List<Zarizeni>>
+  _zarizeniTabulkaRefsTable(_$Databaze db) => MultiTypedResultKey.fromTable(
+    db.zarizeniTabulka,
+    aliasName: 'honitby__id__zarizeni__honitba_id',
+  );
 
   $$ZarizeniTabulkaTableProcessedTableManager get zarizeniTabulkaRefs {
     final manager = $$ZarizeniTabulkaTableTableManager(
@@ -2086,8 +2528,12 @@ final class $$HonitbyTableReferences extends BaseReferences<_$Databaze, $Honitby
       $_db.zarizeniTabulka,
     ).filter((f) => f.honitbaId.id.sqlEquals($_itemColumn<int>('id')!));
 
-    final cache = $_typedResult.readTableOrNull(_zarizeniTabulkaRefsTable($_db));
-    return ProcessedTableManager(manager.$state.copyWith(prefetchedData: cache));
+    final cache = $_typedResult.readTableOrNull(
+      _zarizeniTabulkaRefsTable($_db),
+    );
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: cache),
+    );
   }
 }
 
@@ -2099,69 +2545,105 @@ class $$HonitbyTableFilterComposer extends Composer<_$Databaze, $HonitbyTable> {
     super.$addJoinBuilderToRootComposer,
     super.$removeJoinBuilderFromRootComposer,
   });
-  ColumnFilters<DateTime> get vytvoreno =>
-      $composableBuilder(column: $table.vytvoreno, builder: (column) => ColumnFilters(column));
+  ColumnFilters<DateTime> get vytvoreno => $composableBuilder(
+    column: $table.vytvoreno,
+    builder: (column) => ColumnFilters(column),
+  );
 
-  ColumnFilters<DateTime> get zmeneno =>
-      $composableBuilder(column: $table.zmeneno, builder: (column) => ColumnFilters(column));
+  ColumnFilters<DateTime> get zmeneno => $composableBuilder(
+    column: $table.zmeneno,
+    builder: (column) => ColumnFilters(column),
+  );
 
-  ColumnFilters<int> get id => $composableBuilder(column: $table.id, builder: (column) => ColumnFilters(column));
+  ColumnFilters<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
 
-  ColumnFilters<String> get nazev =>
-      $composableBuilder(column: $table.nazev, builder: (column) => ColumnFilters(column));
+  ColumnFilters<String> get nazev => $composableBuilder(
+    column: $table.nazev,
+    builder: (column) => ColumnFilters(column),
+  );
 
-  ColumnFilters<String> get kod => $composableBuilder(column: $table.kod, builder: (column) => ColumnFilters(column));
+  ColumnFilters<String> get kod => $composableBuilder(
+    column: $table.kod,
+    builder: (column) => ColumnFilters(column),
+  );
 
   ColumnWithTypeConverterFilters<TypHonitby, TypHonitby, String> get typ =>
-      $composableBuilder(column: $table.typ, builder: (column) => ColumnWithTypeConverterFilters(column));
+      $composableBuilder(
+        column: $table.typ,
+        builder: (column) => ColumnWithTypeConverterFilters(column),
+      );
 
-  ColumnFilters<String> get hraniceGeojson =>
-      $composableBuilder(column: $table.hraniceGeojson, builder: (column) => ColumnFilters(column));
+  ColumnFilters<String> get hraniceGeojson => $composableBuilder(
+    column: $table.hraniceGeojson,
+    builder: (column) => ColumnFilters(column),
+  );
 
-  ColumnFilters<double> get vymeraHa =>
-      $composableBuilder(column: $table.vymeraHa, builder: (column) => ColumnFilters(column));
+  ColumnFilters<double> get vymeraHa => $composableBuilder(
+    column: $table.vymeraHa,
+    builder: (column) => ColumnFilters(column),
+  );
 
-  ColumnFilters<String> get poznamka =>
-      $composableBuilder(column: $table.poznamka, builder: (column) => ColumnFilters(column));
+  ColumnFilters<String> get poznamka => $composableBuilder(
+    column: $table.poznamka,
+    builder: (column) => ColumnFilters(column),
+  );
 
-  Expression<bool> zonyRefs(Expression<bool> Function($$ZonyTableFilterComposer f) f) {
+  Expression<bool> zonyRefs(
+    Expression<bool> Function($$ZonyTableFilterComposer f) f,
+  ) {
     final $$ZonyTableFilterComposer composer = $composerBuilder(
       composer: this,
       getCurrentColumn: (t) => t.id,
       referencedTable: $db.zony,
       getReferencedColumn: (t) => t.honitbaId,
-      builder: (joinBuilder, {$addJoinBuilderToRootComposer, $removeJoinBuilderFromRootComposer}) =>
-          $$ZonyTableFilterComposer(
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$ZonyTableFilterComposer(
             $db: $db,
             $table: $db.zony,
             $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
             joinBuilder: joinBuilder,
-            $removeJoinBuilderFromRootComposer: $removeJoinBuilderFromRootComposer,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
           ),
     );
     return f(composer);
   }
 
-  Expression<bool> zarizeniTabulkaRefs(Expression<bool> Function($$ZarizeniTabulkaTableFilterComposer f) f) {
+  Expression<bool> zarizeniTabulkaRefs(
+    Expression<bool> Function($$ZarizeniTabulkaTableFilterComposer f) f,
+  ) {
     final $$ZarizeniTabulkaTableFilterComposer composer = $composerBuilder(
       composer: this,
       getCurrentColumn: (t) => t.id,
       referencedTable: $db.zarizeniTabulka,
       getReferencedColumn: (t) => t.honitbaId,
-      builder: (joinBuilder, {$addJoinBuilderToRootComposer, $removeJoinBuilderFromRootComposer}) =>
-          $$ZarizeniTabulkaTableFilterComposer(
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$ZarizeniTabulkaTableFilterComposer(
             $db: $db,
             $table: $db.zarizeniTabulka,
             $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
             joinBuilder: joinBuilder,
-            $removeJoinBuilderFromRootComposer: $removeJoinBuilderFromRootComposer,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
           ),
     );
     return f(composer);
   }
 }
 
-class $$HonitbyTableOrderingComposer extends Composer<_$Databaze, $HonitbyTable> {
+class $$HonitbyTableOrderingComposer
+    extends Composer<_$Databaze, $HonitbyTable> {
   $$HonitbyTableOrderingComposer({
     required super.$db,
     required super.$table,
@@ -2169,34 +2651,54 @@ class $$HonitbyTableOrderingComposer extends Composer<_$Databaze, $HonitbyTable>
     super.$addJoinBuilderToRootComposer,
     super.$removeJoinBuilderFromRootComposer,
   });
-  ColumnOrderings<DateTime> get vytvoreno =>
-      $composableBuilder(column: $table.vytvoreno, builder: (column) => ColumnOrderings(column));
+  ColumnOrderings<DateTime> get vytvoreno => $composableBuilder(
+    column: $table.vytvoreno,
+    builder: (column) => ColumnOrderings(column),
+  );
 
-  ColumnOrderings<DateTime> get zmeneno =>
-      $composableBuilder(column: $table.zmeneno, builder: (column) => ColumnOrderings(column));
+  ColumnOrderings<DateTime> get zmeneno => $composableBuilder(
+    column: $table.zmeneno,
+    builder: (column) => ColumnOrderings(column),
+  );
 
-  ColumnOrderings<int> get id => $composableBuilder(column: $table.id, builder: (column) => ColumnOrderings(column));
+  ColumnOrderings<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
 
-  ColumnOrderings<String> get nazev =>
-      $composableBuilder(column: $table.nazev, builder: (column) => ColumnOrderings(column));
+  ColumnOrderings<String> get nazev => $composableBuilder(
+    column: $table.nazev,
+    builder: (column) => ColumnOrderings(column),
+  );
 
-  ColumnOrderings<String> get kod =>
-      $composableBuilder(column: $table.kod, builder: (column) => ColumnOrderings(column));
+  ColumnOrderings<String> get kod => $composableBuilder(
+    column: $table.kod,
+    builder: (column) => ColumnOrderings(column),
+  );
 
-  ColumnOrderings<String> get typ =>
-      $composableBuilder(column: $table.typ, builder: (column) => ColumnOrderings(column));
+  ColumnOrderings<String> get typ => $composableBuilder(
+    column: $table.typ,
+    builder: (column) => ColumnOrderings(column),
+  );
 
-  ColumnOrderings<String> get hraniceGeojson =>
-      $composableBuilder(column: $table.hraniceGeojson, builder: (column) => ColumnOrderings(column));
+  ColumnOrderings<String> get hraniceGeojson => $composableBuilder(
+    column: $table.hraniceGeojson,
+    builder: (column) => ColumnOrderings(column),
+  );
 
-  ColumnOrderings<double> get vymeraHa =>
-      $composableBuilder(column: $table.vymeraHa, builder: (column) => ColumnOrderings(column));
+  ColumnOrderings<double> get vymeraHa => $composableBuilder(
+    column: $table.vymeraHa,
+    builder: (column) => ColumnOrderings(column),
+  );
 
-  ColumnOrderings<String> get poznamka =>
-      $composableBuilder(column: $table.poznamka, builder: (column) => ColumnOrderings(column));
+  ColumnOrderings<String> get poznamka => $composableBuilder(
+    column: $table.poznamka,
+    builder: (column) => ColumnOrderings(column),
+  );
 }
 
-class $$HonitbyTableAnnotationComposer extends Composer<_$Databaze, $HonitbyTable> {
+class $$HonitbyTableAnnotationComposer
+    extends Composer<_$Databaze, $HonitbyTable> {
   $$HonitbyTableAnnotationComposer({
     required super.$db,
     required super.$table,
@@ -2204,39 +2706,55 @@ class $$HonitbyTableAnnotationComposer extends Composer<_$Databaze, $HonitbyTabl
     super.$addJoinBuilderToRootComposer,
     super.$removeJoinBuilderFromRootComposer,
   });
-  GeneratedColumn<DateTime> get vytvoreno => $composableBuilder(column: $table.vytvoreno, builder: (column) => column);
+  GeneratedColumn<DateTime> get vytvoreno =>
+      $composableBuilder(column: $table.vytvoreno, builder: (column) => column);
 
-  GeneratedColumn<DateTime> get zmeneno => $composableBuilder(column: $table.zmeneno, builder: (column) => column);
+  GeneratedColumn<DateTime> get zmeneno =>
+      $composableBuilder(column: $table.zmeneno, builder: (column) => column);
 
-  GeneratedColumn<int> get id => $composableBuilder(column: $table.id, builder: (column) => column);
+  GeneratedColumn<int> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
 
-  GeneratedColumn<String> get nazev => $composableBuilder(column: $table.nazev, builder: (column) => column);
+  GeneratedColumn<String> get nazev =>
+      $composableBuilder(column: $table.nazev, builder: (column) => column);
 
-  GeneratedColumn<String> get kod => $composableBuilder(column: $table.kod, builder: (column) => column);
+  GeneratedColumn<String> get kod =>
+      $composableBuilder(column: $table.kod, builder: (column) => column);
 
   GeneratedColumnWithTypeConverter<TypHonitby, String> get typ =>
       $composableBuilder(column: $table.typ, builder: (column) => column);
 
-  GeneratedColumn<String> get hraniceGeojson =>
-      $composableBuilder(column: $table.hraniceGeojson, builder: (column) => column);
+  GeneratedColumn<String> get hraniceGeojson => $composableBuilder(
+    column: $table.hraniceGeojson,
+    builder: (column) => column,
+  );
 
-  GeneratedColumn<double> get vymeraHa => $composableBuilder(column: $table.vymeraHa, builder: (column) => column);
+  GeneratedColumn<double> get vymeraHa =>
+      $composableBuilder(column: $table.vymeraHa, builder: (column) => column);
 
-  GeneratedColumn<String> get poznamka => $composableBuilder(column: $table.poznamka, builder: (column) => column);
+  GeneratedColumn<String> get poznamka =>
+      $composableBuilder(column: $table.poznamka, builder: (column) => column);
 
-  Expression<T> zonyRefs<T extends Object>(Expression<T> Function($$ZonyTableAnnotationComposer a) f) {
+  Expression<T> zonyRefs<T extends Object>(
+    Expression<T> Function($$ZonyTableAnnotationComposer a) f,
+  ) {
     final $$ZonyTableAnnotationComposer composer = $composerBuilder(
       composer: this,
       getCurrentColumn: (t) => t.id,
       referencedTable: $db.zony,
       getReferencedColumn: (t) => t.honitbaId,
-      builder: (joinBuilder, {$addJoinBuilderToRootComposer, $removeJoinBuilderFromRootComposer}) =>
-          $$ZonyTableAnnotationComposer(
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$ZonyTableAnnotationComposer(
             $db: $db,
             $table: $db.zony,
             $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
             joinBuilder: joinBuilder,
-            $removeJoinBuilderFromRootComposer: $removeJoinBuilderFromRootComposer,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
           ),
     );
     return f(composer);
@@ -2250,13 +2768,18 @@ class $$HonitbyTableAnnotationComposer extends Composer<_$Databaze, $HonitbyTabl
       getCurrentColumn: (t) => t.id,
       referencedTable: $db.zarizeniTabulka,
       getReferencedColumn: (t) => t.honitbaId,
-      builder: (joinBuilder, {$addJoinBuilderToRootComposer, $removeJoinBuilderFromRootComposer}) =>
-          $$ZarizeniTabulkaTableAnnotationComposer(
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$ZarizeniTabulkaTableAnnotationComposer(
             $db: $db,
             $table: $db.zarizeniTabulka,
             $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
             joinBuilder: joinBuilder,
-            $removeJoinBuilderFromRootComposer: $removeJoinBuilderFromRootComposer,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
           ),
     );
     return f(composer);
@@ -2283,9 +2806,12 @@ class $$HonitbyTableTableManager
         TableManagerState(
           db: db,
           table: table,
-          createFilteringComposer: () => $$HonitbyTableFilterComposer($db: db, $table: table),
-          createOrderingComposer: () => $$HonitbyTableOrderingComposer($db: db, $table: table),
-          createComputedFieldComposer: () => $$HonitbyTableAnnotationComposer($db: db, $table: table),
+          createFilteringComposer: () =>
+              $$HonitbyTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$HonitbyTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$HonitbyTableAnnotationComposer($db: db, $table: table),
           updateCompanionCallback:
               ({
                 Value<DateTime> vytvoreno = const Value.absent(),
@@ -2331,37 +2857,64 @@ class $$HonitbyTableTableManager
                 poznamka: poznamka,
               ),
           withReferenceMapper: (p0) => p0
-              .map((e) => (e.readTable<$HonitbyTable, Honitba>(table), $$HonitbyTableReferences(db, table, e)))
+              .map(
+                (e) => (
+                  e.readTable<$HonitbyTable, Honitba>(table),
+                  $$HonitbyTableReferences(db, table, e),
+                ),
+              )
               .toList(),
-          prefetchHooksCallback: ({zonyRefs = false, zarizeniTabulkaRefs = false}) {
-            return PrefetchHooks(
-              db: db,
-              explicitlyWatchedTables: [if (zonyRefs) db.zony, if (zarizeniTabulkaRefs) db.zarizeniTabulka],
-              addJoins: null,
-              getPrefetchedDataCallback: (items) async {
-                return [
-                  if (zonyRefs)
-                    await $_getPrefetchedDataByColumns<Honitba, $HonitbyTable, Zona, $ZonyTable>(
-                      currentTable: table,
-                      referencedTable: $$HonitbyTableReferences._zonyRefsTable(db),
-                      managerFromTypedResult: (p0) => $$HonitbyTableReferences(db, table, p0).zonyRefs,
-                      currentColumn: 'id',
-                      referencedColumn: 'honitba_id',
-                      typedResults: items,
-                    ),
-                  if (zarizeniTabulkaRefs)
-                    await $_getPrefetchedDataByColumns<Honitba, $HonitbyTable, Zarizeni, $ZarizeniTabulkaTable>(
-                      currentTable: table,
-                      referencedTable: $$HonitbyTableReferences._zarizeniTabulkaRefsTable(db),
-                      managerFromTypedResult: (p0) => $$HonitbyTableReferences(db, table, p0).zarizeniTabulkaRefs,
-                      currentColumn: 'id',
-                      referencedColumn: 'honitba_id',
-                      typedResults: items,
-                    ),
-                ];
+          prefetchHooksCallback:
+              ({zonyRefs = false, zarizeniTabulkaRefs = false}) {
+                return PrefetchHooks(
+                  db: db,
+                  explicitlyWatchedTables: [
+                    if (zonyRefs) db.zony,
+                    if (zarizeniTabulkaRefs) db.zarizeniTabulka,
+                  ],
+                  addJoins: null,
+                  getPrefetchedDataCallback: (items) async {
+                    return [
+                      if (zonyRefs)
+                        await $_getPrefetchedDataByColumns<
+                          Honitba,
+                          $HonitbyTable,
+                          Zona,
+                          $ZonyTable
+                        >(
+                          currentTable: table,
+                          referencedTable: $$HonitbyTableReferences
+                              ._zonyRefsTable(db),
+                          managerFromTypedResult: (p0) =>
+                              $$HonitbyTableReferences(db, table, p0).zonyRefs,
+                          currentColumn: 'id',
+                          referencedColumn: 'honitba_id',
+                          typedResults: items,
+                        ),
+                      if (zarizeniTabulkaRefs)
+                        await $_getPrefetchedDataByColumns<
+                          Honitba,
+                          $HonitbyTable,
+                          Zarizeni,
+                          $ZarizeniTabulkaTable
+                        >(
+                          currentTable: table,
+                          referencedTable: $$HonitbyTableReferences
+                              ._zarizeniTabulkaRefsTable(db),
+                          managerFromTypedResult: (p0) =>
+                              $$HonitbyTableReferences(
+                                db,
+                                table,
+                                p0,
+                              ).zarizeniTabulkaRefs,
+                          currentColumn: 'id',
+                          referencedColumn: 'honitba_id',
+                          typedResults: items,
+                        ),
+                    ];
+                  },
+                );
               },
-            );
-          },
         ),
       );
 }
@@ -2403,18 +2956,25 @@ typedef $$ZonyTableUpdateCompanionBuilder = ZonyCompanion Function({
   Value<String?> poznamka,
 });
 
-final class $$ZonyTableReferences extends BaseReferences<_$Databaze, $ZonyTable, Zona> {
+final class $$ZonyTableReferences
+    extends BaseReferences<_$Databaze, $ZonyTable, Zona> {
   $$ZonyTableReferences(super.$_db, super.$_table, super.$_typedResult);
 
-  static $HonitbyTable _honitbaIdTable(_$Databaze db) => db.honitby.createAlias('zony__honitba_id__honitby__id');
+  static $HonitbyTable _honitbaIdTable(_$Databaze db) =>
+      db.honitby.createAlias('zony__honitba_id__honitby__id');
 
   $$HonitbyTableProcessedTableManager get honitbaId {
     final $_column = $_itemColumn<int>('honitba_id')!;
 
-    final manager = $$HonitbyTableTableManager($_db, $_db.honitby).filter((f) => f.id.sqlEquals($_column));
+    final manager = $$HonitbyTableTableManager(
+      $_db,
+      $_db.honitby,
+    ).filter((f) => f.id.sqlEquals($_column));
     final item = $_typedResult.readTableOrNull(_honitbaIdTable($_db));
     if (item == null) return manager;
-    return ProcessedTableManager(manager.$state.copyWith(prefetchedData: [item]));
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
   }
 }
 
@@ -2426,27 +2986,46 @@ class $$ZonyTableFilterComposer extends Composer<_$Databaze, $ZonyTable> {
     super.$addJoinBuilderToRootComposer,
     super.$removeJoinBuilderFromRootComposer,
   });
-  ColumnFilters<DateTime> get vytvoreno =>
-      $composableBuilder(column: $table.vytvoreno, builder: (column) => ColumnFilters(column));
+  ColumnFilters<DateTime> get vytvoreno => $composableBuilder(
+    column: $table.vytvoreno,
+    builder: (column) => ColumnFilters(column),
+  );
 
-  ColumnFilters<DateTime> get zmeneno =>
-      $composableBuilder(column: $table.zmeneno, builder: (column) => ColumnFilters(column));
+  ColumnFilters<DateTime> get zmeneno => $composableBuilder(
+    column: $table.zmeneno,
+    builder: (column) => ColumnFilters(column),
+  );
 
-  ColumnFilters<int> get id => $composableBuilder(column: $table.id, builder: (column) => ColumnFilters(column));
+  ColumnFilters<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
 
-  ColumnFilters<String> get nazev =>
-      $composableBuilder(column: $table.nazev, builder: (column) => ColumnFilters(column));
+  ColumnFilters<String> get nazev => $composableBuilder(
+    column: $table.nazev,
+    builder: (column) => ColumnFilters(column),
+  );
 
   ColumnWithTypeConverterFilters<TypZony, TypZony, String> get typ =>
-      $composableBuilder(column: $table.typ, builder: (column) => ColumnWithTypeConverterFilters(column));
+      $composableBuilder(
+        column: $table.typ,
+        builder: (column) => ColumnWithTypeConverterFilters(column),
+      );
 
-  ColumnFilters<String> get polygonGeojson =>
-      $composableBuilder(column: $table.polygonGeojson, builder: (column) => ColumnFilters(column));
+  ColumnFilters<String> get polygonGeojson => $composableBuilder(
+    column: $table.polygonGeojson,
+    builder: (column) => ColumnFilters(column),
+  );
 
-  ColumnFilters<int> get barva => $composableBuilder(column: $table.barva, builder: (column) => ColumnFilters(column));
+  ColumnFilters<int> get barva => $composableBuilder(
+    column: $table.barva,
+    builder: (column) => ColumnFilters(column),
+  );
 
-  ColumnFilters<String> get poznamka =>
-      $composableBuilder(column: $table.poznamka, builder: (column) => ColumnFilters(column));
+  ColumnFilters<String> get poznamka => $composableBuilder(
+    column: $table.poznamka,
+    builder: (column) => ColumnFilters(column),
+  );
 
   $$HonitbyTableFilterComposer get honitbaId {
     final $$HonitbyTableFilterComposer composer = $composerBuilder(
@@ -2454,13 +3033,18 @@ class $$ZonyTableFilterComposer extends Composer<_$Databaze, $ZonyTable> {
       getCurrentColumn: (t) => t.honitbaId,
       referencedTable: $db.honitby,
       getReferencedColumn: (t) => t.id,
-      builder: (joinBuilder, {$addJoinBuilderToRootComposer, $removeJoinBuilderFromRootComposer}) =>
-          $$HonitbyTableFilterComposer(
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$HonitbyTableFilterComposer(
             $db: $db,
             $table: $db.honitby,
             $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
             joinBuilder: joinBuilder,
-            $removeJoinBuilderFromRootComposer: $removeJoinBuilderFromRootComposer,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
           ),
     );
     return composer;
@@ -2475,28 +3059,45 @@ class $$ZonyTableOrderingComposer extends Composer<_$Databaze, $ZonyTable> {
     super.$addJoinBuilderToRootComposer,
     super.$removeJoinBuilderFromRootComposer,
   });
-  ColumnOrderings<DateTime> get vytvoreno =>
-      $composableBuilder(column: $table.vytvoreno, builder: (column) => ColumnOrderings(column));
+  ColumnOrderings<DateTime> get vytvoreno => $composableBuilder(
+    column: $table.vytvoreno,
+    builder: (column) => ColumnOrderings(column),
+  );
 
-  ColumnOrderings<DateTime> get zmeneno =>
-      $composableBuilder(column: $table.zmeneno, builder: (column) => ColumnOrderings(column));
+  ColumnOrderings<DateTime> get zmeneno => $composableBuilder(
+    column: $table.zmeneno,
+    builder: (column) => ColumnOrderings(column),
+  );
 
-  ColumnOrderings<int> get id => $composableBuilder(column: $table.id, builder: (column) => ColumnOrderings(column));
+  ColumnOrderings<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
 
-  ColumnOrderings<String> get nazev =>
-      $composableBuilder(column: $table.nazev, builder: (column) => ColumnOrderings(column));
+  ColumnOrderings<String> get nazev => $composableBuilder(
+    column: $table.nazev,
+    builder: (column) => ColumnOrderings(column),
+  );
 
-  ColumnOrderings<String> get typ =>
-      $composableBuilder(column: $table.typ, builder: (column) => ColumnOrderings(column));
+  ColumnOrderings<String> get typ => $composableBuilder(
+    column: $table.typ,
+    builder: (column) => ColumnOrderings(column),
+  );
 
-  ColumnOrderings<String> get polygonGeojson =>
-      $composableBuilder(column: $table.polygonGeojson, builder: (column) => ColumnOrderings(column));
+  ColumnOrderings<String> get polygonGeojson => $composableBuilder(
+    column: $table.polygonGeojson,
+    builder: (column) => ColumnOrderings(column),
+  );
 
-  ColumnOrderings<int> get barva =>
-      $composableBuilder(column: $table.barva, builder: (column) => ColumnOrderings(column));
+  ColumnOrderings<int> get barva => $composableBuilder(
+    column: $table.barva,
+    builder: (column) => ColumnOrderings(column),
+  );
 
-  ColumnOrderings<String> get poznamka =>
-      $composableBuilder(column: $table.poznamka, builder: (column) => ColumnOrderings(column));
+  ColumnOrderings<String> get poznamka => $composableBuilder(
+    column: $table.poznamka,
+    builder: (column) => ColumnOrderings(column),
+  );
 
   $$HonitbyTableOrderingComposer get honitbaId {
     final $$HonitbyTableOrderingComposer composer = $composerBuilder(
@@ -2504,13 +3105,18 @@ class $$ZonyTableOrderingComposer extends Composer<_$Databaze, $ZonyTable> {
       getCurrentColumn: (t) => t.honitbaId,
       referencedTable: $db.honitby,
       getReferencedColumn: (t) => t.id,
-      builder: (joinBuilder, {$addJoinBuilderToRootComposer, $removeJoinBuilderFromRootComposer}) =>
-          $$HonitbyTableOrderingComposer(
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$HonitbyTableOrderingComposer(
             $db: $db,
             $table: $db.honitby,
             $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
             joinBuilder: joinBuilder,
-            $removeJoinBuilderFromRootComposer: $removeJoinBuilderFromRootComposer,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
           ),
     );
     return composer;
@@ -2525,23 +3131,31 @@ class $$ZonyTableAnnotationComposer extends Composer<_$Databaze, $ZonyTable> {
     super.$addJoinBuilderToRootComposer,
     super.$removeJoinBuilderFromRootComposer,
   });
-  GeneratedColumn<DateTime> get vytvoreno => $composableBuilder(column: $table.vytvoreno, builder: (column) => column);
+  GeneratedColumn<DateTime> get vytvoreno =>
+      $composableBuilder(column: $table.vytvoreno, builder: (column) => column);
 
-  GeneratedColumn<DateTime> get zmeneno => $composableBuilder(column: $table.zmeneno, builder: (column) => column);
+  GeneratedColumn<DateTime> get zmeneno =>
+      $composableBuilder(column: $table.zmeneno, builder: (column) => column);
 
-  GeneratedColumn<int> get id => $composableBuilder(column: $table.id, builder: (column) => column);
+  GeneratedColumn<int> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
 
-  GeneratedColumn<String> get nazev => $composableBuilder(column: $table.nazev, builder: (column) => column);
+  GeneratedColumn<String> get nazev =>
+      $composableBuilder(column: $table.nazev, builder: (column) => column);
 
   GeneratedColumnWithTypeConverter<TypZony, String> get typ =>
       $composableBuilder(column: $table.typ, builder: (column) => column);
 
-  GeneratedColumn<String> get polygonGeojson =>
-      $composableBuilder(column: $table.polygonGeojson, builder: (column) => column);
+  GeneratedColumn<String> get polygonGeojson => $composableBuilder(
+    column: $table.polygonGeojson,
+    builder: (column) => column,
+  );
 
-  GeneratedColumn<int> get barva => $composableBuilder(column: $table.barva, builder: (column) => column);
+  GeneratedColumn<int> get barva =>
+      $composableBuilder(column: $table.barva, builder: (column) => column);
 
-  GeneratedColumn<String> get poznamka => $composableBuilder(column: $table.poznamka, builder: (column) => column);
+  GeneratedColumn<String> get poznamka =>
+      $composableBuilder(column: $table.poznamka, builder: (column) => column);
 
   $$HonitbyTableAnnotationComposer get honitbaId {
     final $$HonitbyTableAnnotationComposer composer = $composerBuilder(
@@ -2549,13 +3163,18 @@ class $$ZonyTableAnnotationComposer extends Composer<_$Databaze, $ZonyTable> {
       getCurrentColumn: (t) => t.honitbaId,
       referencedTable: $db.honitby,
       getReferencedColumn: (t) => t.id,
-      builder: (joinBuilder, {$addJoinBuilderToRootComposer, $removeJoinBuilderFromRootComposer}) =>
-          $$HonitbyTableAnnotationComposer(
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$HonitbyTableAnnotationComposer(
             $db: $db,
             $table: $db.honitby,
             $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
             joinBuilder: joinBuilder,
-            $removeJoinBuilderFromRootComposer: $removeJoinBuilderFromRootComposer,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
           ),
     );
     return composer;
@@ -2582,9 +3201,12 @@ class $$ZonyTableTableManager
         TableManagerState(
           db: db,
           table: table,
-          createFilteringComposer: () => $$ZonyTableFilterComposer($db: db, $table: table),
-          createOrderingComposer: () => $$ZonyTableOrderingComposer($db: db, $table: table),
-          createComputedFieldComposer: () => $$ZonyTableAnnotationComposer($db: db, $table: table),
+          createFilteringComposer: () =>
+              $$ZonyTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$ZonyTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$ZonyTableAnnotationComposer($db: db, $table: table),
           updateCompanionCallback:
               ({
                 Value<DateTime> vytvoreno = const Value.absent(),
@@ -2629,8 +3251,14 @@ class $$ZonyTableTableManager
                 barva: barva,
                 poznamka: poznamka,
               ),
-          withReferenceMapper: (p0) =>
-              p0.map((e) => (e.readTable<$ZonyTable, Zona>(table), $$ZonyTableReferences(db, table, e))).toList(),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$ZonyTable, Zona>(table),
+                  $$ZonyTableReferences(db, table, e),
+                ),
+              )
+              .toList(),
           prefetchHooksCallback: ({honitbaId = false}) {
             return PrefetchHooks(
               db: db,
@@ -2655,8 +3283,12 @@ class $$ZonyTableTableManager
                       state = state.withJoin(
                         currentTable: table,
                         currentColumn: table.honitbaId,
-                        referencedTable: $$ZonyTableReferences._honitbaIdTable(db),
-                        referencedColumn: $$ZonyTableReferences._honitbaIdTable(db).id,
+                        referencedTable: $$ZonyTableReferences._honitbaIdTable(
+                          db,
+                        ),
+                        referencedColumn: $$ZonyTableReferences
+                            ._honitbaIdTable(db)
+                            .id,
                       ) as T;
                     }
 
@@ -2685,51 +3317,67 @@ typedef $$ZonyTableProcessedTableManager =
       Zona,
       PrefetchHooks Function({bool honitbaId})
     >;
-typedef $$ZarizeniTabulkaTableCreateCompanionBuilder = ZarizeniTabulkaCompanion Function({
-  Value<DateTime> vytvoreno,
-  Value<DateTime> zmeneno,
-  Value<int> id,
-  Value<int?> honitbaId,
-  required TypZarizeni typ,
-  required String nazev,
-  required double lat,
-  required double lon,
-  Value<String?> stav,
-  Value<String?> poznamka,
-  Value<double?> denniSpotreba,
-  Value<String?> jednotka,
-});
-typedef $$ZarizeniTabulkaTableUpdateCompanionBuilder = ZarizeniTabulkaCompanion Function({
-  Value<DateTime> vytvoreno,
-  Value<DateTime> zmeneno,
-  Value<int> id,
-  Value<int?> honitbaId,
-  Value<TypZarizeni> typ,
-  Value<String> nazev,
-  Value<double> lat,
-  Value<double> lon,
-  Value<String?> stav,
-  Value<String?> poznamka,
-  Value<double?> denniSpotreba,
-  Value<String?> jednotka,
-});
+typedef $$ZarizeniTabulkaTableCreateCompanionBuilder =
+    ZarizeniTabulkaCompanion Function({
+      Value<DateTime> vytvoreno,
+      Value<DateTime> zmeneno,
+      Value<int> id,
+      Value<int?> honitbaId,
+      required TypZarizeni typ,
+      required String nazev,
+      required double lat,
+      required double lon,
+      Value<String?> stav,
+      Value<String?> poznamka,
+      Value<double?> denniSpotreba,
+      Value<String?> jednotka,
+    });
+typedef $$ZarizeniTabulkaTableUpdateCompanionBuilder =
+    ZarizeniTabulkaCompanion Function({
+      Value<DateTime> vytvoreno,
+      Value<DateTime> zmeneno,
+      Value<int> id,
+      Value<int?> honitbaId,
+      Value<TypZarizeni> typ,
+      Value<String> nazev,
+      Value<double> lat,
+      Value<double> lon,
+      Value<String?> stav,
+      Value<String?> poznamka,
+      Value<double?> denniSpotreba,
+      Value<String?> jednotka,
+    });
 
-final class $$ZarizeniTabulkaTableReferences extends BaseReferences<_$Databaze, $ZarizeniTabulkaTable, Zarizeni> {
-  $$ZarizeniTabulkaTableReferences(super.$_db, super.$_table, super.$_typedResult);
+final class $$ZarizeniTabulkaTableReferences
+    extends BaseReferences<_$Databaze, $ZarizeniTabulkaTable, Zarizeni> {
+  $$ZarizeniTabulkaTableReferences(
+    super.$_db,
+    super.$_table,
+    super.$_typedResult,
+  );
 
-  static $HonitbyTable _honitbaIdTable(_$Databaze db) => db.honitby.createAlias('zarizeni__honitba_id__honitby__id');
+  static $HonitbyTable _honitbaIdTable(_$Databaze db) =>
+      db.honitby.createAlias('zarizeni__honitba_id__honitby__id');
 
   $$HonitbyTableProcessedTableManager? get honitbaId {
     final $_column = $_itemColumn<int>('honitba_id');
     if ($_column == null) return null;
-    final manager = $$HonitbyTableTableManager($_db, $_db.honitby).filter((f) => f.id.sqlEquals($_column));
+    final manager = $$HonitbyTableTableManager(
+      $_db,
+      $_db.honitby,
+    ).filter((f) => f.id.sqlEquals($_column));
     final item = $_typedResult.readTableOrNull(_honitbaIdTable($_db));
     if (item == null) return manager;
-    return ProcessedTableManager(manager.$state.copyWith(prefetchedData: [item]));
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
   }
 
-  static MultiTypedResultKey<$DoplneniTabulkaTable, List<Doplneni>> _doplneniTabulkaRefsTable(_$Databaze db) =>
-      MultiTypedResultKey.fromTable(db.doplneniTabulka, aliasName: 'zarizeni__id__doplneni__zarizeni_id');
+  static MultiTypedResultKey<$DoplneniTabulkaTable, List<Doplneni>>
+  _doplneniTabulkaRefsTable(_$Databaze db) => MultiTypedResultKey.fromTable(
+    db.doplneniTabulka,
+    aliasName: 'zarizeni__id__doplneni__zarizeni_id',
+  );
 
   $$DoplneniTabulkaTableProcessedTableManager get doplneniTabulkaRefs {
     final manager = $$DoplneniTabulkaTableTableManager(
@@ -2737,12 +3385,17 @@ final class $$ZarizeniTabulkaTableReferences extends BaseReferences<_$Databaze, 
       $_db.doplneniTabulka,
     ).filter((f) => f.zarizeniId.id.sqlEquals($_itemColumn<int>('id')!));
 
-    final cache = $_typedResult.readTableOrNull(_doplneniTabulkaRefsTable($_db));
-    return ProcessedTableManager(manager.$state.copyWith(prefetchedData: cache));
+    final cache = $_typedResult.readTableOrNull(
+      _doplneniTabulkaRefsTable($_db),
+    );
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: cache),
+    );
   }
 }
 
-class $$ZarizeniTabulkaTableFilterComposer extends Composer<_$Databaze, $ZarizeniTabulkaTable> {
+class $$ZarizeniTabulkaTableFilterComposer
+    extends Composer<_$Databaze, $ZarizeniTabulkaTable> {
   $$ZarizeniTabulkaTableFilterComposer({
     required super.$db,
     required super.$table,
@@ -2750,34 +3403,61 @@ class $$ZarizeniTabulkaTableFilterComposer extends Composer<_$Databaze, $Zarizen
     super.$addJoinBuilderToRootComposer,
     super.$removeJoinBuilderFromRootComposer,
   });
-  ColumnFilters<DateTime> get vytvoreno =>
-      $composableBuilder(column: $table.vytvoreno, builder: (column) => ColumnFilters(column));
+  ColumnFilters<DateTime> get vytvoreno => $composableBuilder(
+    column: $table.vytvoreno,
+    builder: (column) => ColumnFilters(column),
+  );
 
-  ColumnFilters<DateTime> get zmeneno =>
-      $composableBuilder(column: $table.zmeneno, builder: (column) => ColumnFilters(column));
+  ColumnFilters<DateTime> get zmeneno => $composableBuilder(
+    column: $table.zmeneno,
+    builder: (column) => ColumnFilters(column),
+  );
 
-  ColumnFilters<int> get id => $composableBuilder(column: $table.id, builder: (column) => ColumnFilters(column));
+  ColumnFilters<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
 
   ColumnWithTypeConverterFilters<TypZarizeni, TypZarizeni, String> get typ =>
-      $composableBuilder(column: $table.typ, builder: (column) => ColumnWithTypeConverterFilters(column));
+      $composableBuilder(
+        column: $table.typ,
+        builder: (column) => ColumnWithTypeConverterFilters(column),
+      );
 
-  ColumnFilters<String> get nazev =>
-      $composableBuilder(column: $table.nazev, builder: (column) => ColumnFilters(column));
+  ColumnFilters<String> get nazev => $composableBuilder(
+    column: $table.nazev,
+    builder: (column) => ColumnFilters(column),
+  );
 
-  ColumnFilters<double> get lat => $composableBuilder(column: $table.lat, builder: (column) => ColumnFilters(column));
+  ColumnFilters<double> get lat => $composableBuilder(
+    column: $table.lat,
+    builder: (column) => ColumnFilters(column),
+  );
 
-  ColumnFilters<double> get lon => $composableBuilder(column: $table.lon, builder: (column) => ColumnFilters(column));
+  ColumnFilters<double> get lon => $composableBuilder(
+    column: $table.lon,
+    builder: (column) => ColumnFilters(column),
+  );
 
-  ColumnFilters<String> get stav => $composableBuilder(column: $table.stav, builder: (column) => ColumnFilters(column));
+  ColumnFilters<String> get stav => $composableBuilder(
+    column: $table.stav,
+    builder: (column) => ColumnFilters(column),
+  );
 
-  ColumnFilters<String> get poznamka =>
-      $composableBuilder(column: $table.poznamka, builder: (column) => ColumnFilters(column));
+  ColumnFilters<String> get poznamka => $composableBuilder(
+    column: $table.poznamka,
+    builder: (column) => ColumnFilters(column),
+  );
 
-  ColumnFilters<double> get denniSpotreba =>
-      $composableBuilder(column: $table.denniSpotreba, builder: (column) => ColumnFilters(column));
+  ColumnFilters<double> get denniSpotreba => $composableBuilder(
+    column: $table.denniSpotreba,
+    builder: (column) => ColumnFilters(column),
+  );
 
-  ColumnFilters<String> get jednotka =>
-      $composableBuilder(column: $table.jednotka, builder: (column) => ColumnFilters(column));
+  ColumnFilters<String> get jednotka => $composableBuilder(
+    column: $table.jednotka,
+    builder: (column) => ColumnFilters(column),
+  );
 
   $$HonitbyTableFilterComposer get honitbaId {
     final $$HonitbyTableFilterComposer composer = $composerBuilder(
@@ -2785,38 +3465,51 @@ class $$ZarizeniTabulkaTableFilterComposer extends Composer<_$Databaze, $Zarizen
       getCurrentColumn: (t) => t.honitbaId,
       referencedTable: $db.honitby,
       getReferencedColumn: (t) => t.id,
-      builder: (joinBuilder, {$addJoinBuilderToRootComposer, $removeJoinBuilderFromRootComposer}) =>
-          $$HonitbyTableFilterComposer(
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$HonitbyTableFilterComposer(
             $db: $db,
             $table: $db.honitby,
             $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
             joinBuilder: joinBuilder,
-            $removeJoinBuilderFromRootComposer: $removeJoinBuilderFromRootComposer,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
           ),
     );
     return composer;
   }
 
-  Expression<bool> doplneniTabulkaRefs(Expression<bool> Function($$DoplneniTabulkaTableFilterComposer f) f) {
+  Expression<bool> doplneniTabulkaRefs(
+    Expression<bool> Function($$DoplneniTabulkaTableFilterComposer f) f,
+  ) {
     final $$DoplneniTabulkaTableFilterComposer composer = $composerBuilder(
       composer: this,
       getCurrentColumn: (t) => t.id,
       referencedTable: $db.doplneniTabulka,
       getReferencedColumn: (t) => t.zarizeniId,
-      builder: (joinBuilder, {$addJoinBuilderToRootComposer, $removeJoinBuilderFromRootComposer}) =>
-          $$DoplneniTabulkaTableFilterComposer(
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$DoplneniTabulkaTableFilterComposer(
             $db: $db,
             $table: $db.doplneniTabulka,
             $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
             joinBuilder: joinBuilder,
-            $removeJoinBuilderFromRootComposer: $removeJoinBuilderFromRootComposer,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
           ),
     );
     return f(composer);
   }
 }
 
-class $$ZarizeniTabulkaTableOrderingComposer extends Composer<_$Databaze, $ZarizeniTabulkaTable> {
+class $$ZarizeniTabulkaTableOrderingComposer
+    extends Composer<_$Databaze, $ZarizeniTabulkaTable> {
   $$ZarizeniTabulkaTableOrderingComposer({
     required super.$db,
     required super.$table,
@@ -2824,37 +3517,60 @@ class $$ZarizeniTabulkaTableOrderingComposer extends Composer<_$Databaze, $Zariz
     super.$addJoinBuilderToRootComposer,
     super.$removeJoinBuilderFromRootComposer,
   });
-  ColumnOrderings<DateTime> get vytvoreno =>
-      $composableBuilder(column: $table.vytvoreno, builder: (column) => ColumnOrderings(column));
+  ColumnOrderings<DateTime> get vytvoreno => $composableBuilder(
+    column: $table.vytvoreno,
+    builder: (column) => ColumnOrderings(column),
+  );
 
-  ColumnOrderings<DateTime> get zmeneno =>
-      $composableBuilder(column: $table.zmeneno, builder: (column) => ColumnOrderings(column));
+  ColumnOrderings<DateTime> get zmeneno => $composableBuilder(
+    column: $table.zmeneno,
+    builder: (column) => ColumnOrderings(column),
+  );
 
-  ColumnOrderings<int> get id => $composableBuilder(column: $table.id, builder: (column) => ColumnOrderings(column));
+  ColumnOrderings<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
 
-  ColumnOrderings<String> get typ =>
-      $composableBuilder(column: $table.typ, builder: (column) => ColumnOrderings(column));
+  ColumnOrderings<String> get typ => $composableBuilder(
+    column: $table.typ,
+    builder: (column) => ColumnOrderings(column),
+  );
 
-  ColumnOrderings<String> get nazev =>
-      $composableBuilder(column: $table.nazev, builder: (column) => ColumnOrderings(column));
+  ColumnOrderings<String> get nazev => $composableBuilder(
+    column: $table.nazev,
+    builder: (column) => ColumnOrderings(column),
+  );
 
-  ColumnOrderings<double> get lat =>
-      $composableBuilder(column: $table.lat, builder: (column) => ColumnOrderings(column));
+  ColumnOrderings<double> get lat => $composableBuilder(
+    column: $table.lat,
+    builder: (column) => ColumnOrderings(column),
+  );
 
-  ColumnOrderings<double> get lon =>
-      $composableBuilder(column: $table.lon, builder: (column) => ColumnOrderings(column));
+  ColumnOrderings<double> get lon => $composableBuilder(
+    column: $table.lon,
+    builder: (column) => ColumnOrderings(column),
+  );
 
-  ColumnOrderings<String> get stav =>
-      $composableBuilder(column: $table.stav, builder: (column) => ColumnOrderings(column));
+  ColumnOrderings<String> get stav => $composableBuilder(
+    column: $table.stav,
+    builder: (column) => ColumnOrderings(column),
+  );
 
-  ColumnOrderings<String> get poznamka =>
-      $composableBuilder(column: $table.poznamka, builder: (column) => ColumnOrderings(column));
+  ColumnOrderings<String> get poznamka => $composableBuilder(
+    column: $table.poznamka,
+    builder: (column) => ColumnOrderings(column),
+  );
 
-  ColumnOrderings<double> get denniSpotreba =>
-      $composableBuilder(column: $table.denniSpotreba, builder: (column) => ColumnOrderings(column));
+  ColumnOrderings<double> get denniSpotreba => $composableBuilder(
+    column: $table.denniSpotreba,
+    builder: (column) => ColumnOrderings(column),
+  );
 
-  ColumnOrderings<String> get jednotka =>
-      $composableBuilder(column: $table.jednotka, builder: (column) => ColumnOrderings(column));
+  ColumnOrderings<String> get jednotka => $composableBuilder(
+    column: $table.jednotka,
+    builder: (column) => ColumnOrderings(column),
+  );
 
   $$HonitbyTableOrderingComposer get honitbaId {
     final $$HonitbyTableOrderingComposer composer = $composerBuilder(
@@ -2862,20 +3578,26 @@ class $$ZarizeniTabulkaTableOrderingComposer extends Composer<_$Databaze, $Zariz
       getCurrentColumn: (t) => t.honitbaId,
       referencedTable: $db.honitby,
       getReferencedColumn: (t) => t.id,
-      builder: (joinBuilder, {$addJoinBuilderToRootComposer, $removeJoinBuilderFromRootComposer}) =>
-          $$HonitbyTableOrderingComposer(
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$HonitbyTableOrderingComposer(
             $db: $db,
             $table: $db.honitby,
             $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
             joinBuilder: joinBuilder,
-            $removeJoinBuilderFromRootComposer: $removeJoinBuilderFromRootComposer,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
           ),
     );
     return composer;
   }
 }
 
-class $$ZarizeniTabulkaTableAnnotationComposer extends Composer<_$Databaze, $ZarizeniTabulkaTable> {
+class $$ZarizeniTabulkaTableAnnotationComposer
+    extends Composer<_$Databaze, $ZarizeniTabulkaTable> {
   $$ZarizeniTabulkaTableAnnotationComposer({
     required super.$db,
     required super.$table,
@@ -2883,29 +3605,40 @@ class $$ZarizeniTabulkaTableAnnotationComposer extends Composer<_$Databaze, $Zar
     super.$addJoinBuilderToRootComposer,
     super.$removeJoinBuilderFromRootComposer,
   });
-  GeneratedColumn<DateTime> get vytvoreno => $composableBuilder(column: $table.vytvoreno, builder: (column) => column);
+  GeneratedColumn<DateTime> get vytvoreno =>
+      $composableBuilder(column: $table.vytvoreno, builder: (column) => column);
 
-  GeneratedColumn<DateTime> get zmeneno => $composableBuilder(column: $table.zmeneno, builder: (column) => column);
+  GeneratedColumn<DateTime> get zmeneno =>
+      $composableBuilder(column: $table.zmeneno, builder: (column) => column);
 
-  GeneratedColumn<int> get id => $composableBuilder(column: $table.id, builder: (column) => column);
+  GeneratedColumn<int> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
 
   GeneratedColumnWithTypeConverter<TypZarizeni, String> get typ =>
       $composableBuilder(column: $table.typ, builder: (column) => column);
 
-  GeneratedColumn<String> get nazev => $composableBuilder(column: $table.nazev, builder: (column) => column);
+  GeneratedColumn<String> get nazev =>
+      $composableBuilder(column: $table.nazev, builder: (column) => column);
 
-  GeneratedColumn<double> get lat => $composableBuilder(column: $table.lat, builder: (column) => column);
+  GeneratedColumn<double> get lat =>
+      $composableBuilder(column: $table.lat, builder: (column) => column);
 
-  GeneratedColumn<double> get lon => $composableBuilder(column: $table.lon, builder: (column) => column);
+  GeneratedColumn<double> get lon =>
+      $composableBuilder(column: $table.lon, builder: (column) => column);
 
-  GeneratedColumn<String> get stav => $composableBuilder(column: $table.stav, builder: (column) => column);
+  GeneratedColumn<String> get stav =>
+      $composableBuilder(column: $table.stav, builder: (column) => column);
 
-  GeneratedColumn<String> get poznamka => $composableBuilder(column: $table.poznamka, builder: (column) => column);
+  GeneratedColumn<String> get poznamka =>
+      $composableBuilder(column: $table.poznamka, builder: (column) => column);
 
-  GeneratedColumn<double> get denniSpotreba =>
-      $composableBuilder(column: $table.denniSpotreba, builder: (column) => column);
+  GeneratedColumn<double> get denniSpotreba => $composableBuilder(
+    column: $table.denniSpotreba,
+    builder: (column) => column,
+  );
 
-  GeneratedColumn<String> get jednotka => $composableBuilder(column: $table.jednotka, builder: (column) => column);
+  GeneratedColumn<String> get jednotka =>
+      $composableBuilder(column: $table.jednotka, builder: (column) => column);
 
   $$HonitbyTableAnnotationComposer get honitbaId {
     final $$HonitbyTableAnnotationComposer composer = $composerBuilder(
@@ -2913,13 +3646,18 @@ class $$ZarizeniTabulkaTableAnnotationComposer extends Composer<_$Databaze, $Zar
       getCurrentColumn: (t) => t.honitbaId,
       referencedTable: $db.honitby,
       getReferencedColumn: (t) => t.id,
-      builder: (joinBuilder, {$addJoinBuilderToRootComposer, $removeJoinBuilderFromRootComposer}) =>
-          $$HonitbyTableAnnotationComposer(
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$HonitbyTableAnnotationComposer(
             $db: $db,
             $table: $db.honitby,
             $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
             joinBuilder: joinBuilder,
-            $removeJoinBuilderFromRootComposer: $removeJoinBuilderFromRootComposer,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
           ),
     );
     return composer;
@@ -2933,13 +3671,18 @@ class $$ZarizeniTabulkaTableAnnotationComposer extends Composer<_$Databaze, $Zar
       getCurrentColumn: (t) => t.id,
       referencedTable: $db.doplneniTabulka,
       getReferencedColumn: (t) => t.zarizeniId,
-      builder: (joinBuilder, {$addJoinBuilderToRootComposer, $removeJoinBuilderFromRootComposer}) =>
-          $$DoplneniTabulkaTableAnnotationComposer(
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$DoplneniTabulkaTableAnnotationComposer(
             $db: $db,
             $table: $db.doplneniTabulka,
             $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
             joinBuilder: joinBuilder,
-            $removeJoinBuilderFromRootComposer: $removeJoinBuilderFromRootComposer,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
           ),
     );
     return f(composer);
@@ -2966,9 +3709,12 @@ class $$ZarizeniTabulkaTableTableManager
         TableManagerState(
           db: db,
           table: table,
-          createFilteringComposer: () => $$ZarizeniTabulkaTableFilterComposer($db: db, $table: table),
-          createOrderingComposer: () => $$ZarizeniTabulkaTableOrderingComposer($db: db, $table: table),
-          createComputedFieldComposer: () => $$ZarizeniTabulkaTableAnnotationComposer($db: db, $table: table),
+          createFilteringComposer: () =>
+              $$ZarizeniTabulkaTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$ZarizeniTabulkaTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$ZarizeniTabulkaTableAnnotationComposer($db: db, $table: table),
           updateCompanionCallback:
               ({
                 Value<DateTime> vytvoreno = const Value.absent(),
@@ -3033,58 +3779,69 @@ class $$ZarizeniTabulkaTableTableManager
                 ),
               )
               .toList(),
-          prefetchHooksCallback: ({honitbaId = false, doplneniTabulkaRefs = false}) {
-            return PrefetchHooks(
-              db: db,
-              explicitlyWatchedTables: [if (doplneniTabulkaRefs) db.doplneniTabulka],
-              addJoins:
-                  <
-                    T extends TableManagerState<
-                      dynamic,
-                      dynamic,
-                      dynamic,
-                      dynamic,
-                      dynamic,
-                      dynamic,
-                      dynamic,
-                      dynamic,
-                      dynamic,
-                      dynamic,
-                      dynamic
-                    >
-                  >(state) {
-                    if (honitbaId) {
-                      state = state.withJoin(
-                        currentTable: table,
-                        currentColumn: table.honitbaId,
-                        referencedTable: $$ZarizeniTabulkaTableReferences._honitbaIdTable(db),
-                        referencedColumn: $$ZarizeniTabulkaTableReferences._honitbaIdTable(db).id,
-                      ) as T;
-                    }
+          prefetchHooksCallback:
+              ({honitbaId = false, doplneniTabulkaRefs = false}) {
+                return PrefetchHooks(
+                  db: db,
+                  explicitlyWatchedTables: [
+                    if (doplneniTabulkaRefs) db.doplneniTabulka,
+                  ],
+                  addJoins:
+                      <
+                        T extends TableManagerState<
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic
+                        >
+                      >(state) {
+                        if (honitbaId) {
+                          state = state.withJoin(
+                            currentTable: table,
+                            currentColumn: table.honitbaId,
+                            referencedTable: $$ZarizeniTabulkaTableReferences
+                                ._honitbaIdTable(db),
+                            referencedColumn: $$ZarizeniTabulkaTableReferences
+                                ._honitbaIdTable(db)
+                                .id,
+                          ) as T;
+                        }
 
-                    return state;
+                        return state;
+                      },
+                  getPrefetchedDataCallback: (items) async {
+                    return [
+                      if (doplneniTabulkaRefs)
+                        await $_getPrefetchedDataByColumns<
+                          Zarizeni,
+                          $ZarizeniTabulkaTable,
+                          Doplneni,
+                          $DoplneniTabulkaTable
+                        >(
+                          currentTable: table,
+                          referencedTable: $$ZarizeniTabulkaTableReferences
+                              ._doplneniTabulkaRefsTable(db),
+                          managerFromTypedResult: (p0) =>
+                              $$ZarizeniTabulkaTableReferences(
+                                db,
+                                table,
+                                p0,
+                              ).doplneniTabulkaRefs,
+                          currentColumn: 'id',
+                          referencedColumn: 'zarizeni_id',
+                          typedResults: items,
+                        ),
+                    ];
                   },
-              getPrefetchedDataCallback: (items) async {
-                return [
-                  if (doplneniTabulkaRefs)
-                    await $_getPrefetchedDataByColumns<
-                      Zarizeni,
-                      $ZarizeniTabulkaTable,
-                      Doplneni,
-                      $DoplneniTabulkaTable
-                    >(
-                      currentTable: table,
-                      referencedTable: $$ZarizeniTabulkaTableReferences._doplneniTabulkaRefsTable(db),
-                      managerFromTypedResult: (p0) =>
-                          $$ZarizeniTabulkaTableReferences(db, table, p0).doplneniTabulkaRefs,
-                      currentColumn: 'id',
-                      referencedColumn: 'zarizeni_id',
-                      typedResults: items,
-                    ),
-                ];
+                );
               },
-            );
-          },
         ),
       );
 }
@@ -3103,33 +3860,40 @@ typedef $$ZarizeniTabulkaTableProcessedTableManager =
       Zarizeni,
       PrefetchHooks Function({bool honitbaId, bool doplneniTabulkaRefs})
     >;
-typedef $$DoplneniTabulkaTableCreateCompanionBuilder = DoplneniTabulkaCompanion Function({
-  Value<DateTime> vytvoreno,
-  Value<DateTime> zmeneno,
-  Value<int> id,
-  required int zarizeniId,
-  required DateTime datum,
-  required String material,
-  required double mnozstvi,
-  Value<String> jednotka,
-  Value<double?> zbytek,
-  Value<String?> poznamka,
-});
-typedef $$DoplneniTabulkaTableUpdateCompanionBuilder = DoplneniTabulkaCompanion Function({
-  Value<DateTime> vytvoreno,
-  Value<DateTime> zmeneno,
-  Value<int> id,
-  Value<int> zarizeniId,
-  Value<DateTime> datum,
-  Value<String> material,
-  Value<double> mnozstvi,
-  Value<String> jednotka,
-  Value<double?> zbytek,
-  Value<String?> poznamka,
-});
+typedef $$DoplneniTabulkaTableCreateCompanionBuilder =
+    DoplneniTabulkaCompanion Function({
+      Value<DateTime> vytvoreno,
+      Value<DateTime> zmeneno,
+      Value<int> id,
+      required int zarizeniId,
+      required DateTime datum,
+      required String material,
+      required double mnozstvi,
+      Value<String> jednotka,
+      Value<double?> zbytek,
+      Value<String?> poznamka,
+    });
+typedef $$DoplneniTabulkaTableUpdateCompanionBuilder =
+    DoplneniTabulkaCompanion Function({
+      Value<DateTime> vytvoreno,
+      Value<DateTime> zmeneno,
+      Value<int> id,
+      Value<int> zarizeniId,
+      Value<DateTime> datum,
+      Value<String> material,
+      Value<double> mnozstvi,
+      Value<String> jednotka,
+      Value<double?> zbytek,
+      Value<String?> poznamka,
+    });
 
-final class $$DoplneniTabulkaTableReferences extends BaseReferences<_$Databaze, $DoplneniTabulkaTable, Doplneni> {
-  $$DoplneniTabulkaTableReferences(super.$_db, super.$_table, super.$_typedResult);
+final class $$DoplneniTabulkaTableReferences
+    extends BaseReferences<_$Databaze, $DoplneniTabulkaTable, Doplneni> {
+  $$DoplneniTabulkaTableReferences(
+    super.$_db,
+    super.$_table,
+    super.$_typedResult,
+  );
 
   static $ZarizeniTabulkaTable _zarizeniIdTable(_$Databaze db) =>
       db.zarizeniTabulka.createAlias('doplneni__zarizeni_id__zarizeni__id');
@@ -3143,11 +3907,14 @@ final class $$DoplneniTabulkaTableReferences extends BaseReferences<_$Databaze, 
     ).filter((f) => f.id.sqlEquals($_column));
     final item = $_typedResult.readTableOrNull(_zarizeniIdTable($_db));
     if (item == null) return manager;
-    return ProcessedTableManager(manager.$state.copyWith(prefetchedData: [item]));
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
   }
 }
 
-class $$DoplneniTabulkaTableFilterComposer extends Composer<_$Databaze, $DoplneniTabulkaTable> {
+class $$DoplneniTabulkaTableFilterComposer
+    extends Composer<_$Databaze, $DoplneniTabulkaTable> {
   $$DoplneniTabulkaTableFilterComposer({
     required super.$db,
     required super.$table,
@@ -3155,31 +3922,50 @@ class $$DoplneniTabulkaTableFilterComposer extends Composer<_$Databaze, $Doplnen
     super.$addJoinBuilderToRootComposer,
     super.$removeJoinBuilderFromRootComposer,
   });
-  ColumnFilters<DateTime> get vytvoreno =>
-      $composableBuilder(column: $table.vytvoreno, builder: (column) => ColumnFilters(column));
+  ColumnFilters<DateTime> get vytvoreno => $composableBuilder(
+    column: $table.vytvoreno,
+    builder: (column) => ColumnFilters(column),
+  );
 
-  ColumnFilters<DateTime> get zmeneno =>
-      $composableBuilder(column: $table.zmeneno, builder: (column) => ColumnFilters(column));
+  ColumnFilters<DateTime> get zmeneno => $composableBuilder(
+    column: $table.zmeneno,
+    builder: (column) => ColumnFilters(column),
+  );
 
-  ColumnFilters<int> get id => $composableBuilder(column: $table.id, builder: (column) => ColumnFilters(column));
+  ColumnFilters<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
 
-  ColumnFilters<DateTime> get datum =>
-      $composableBuilder(column: $table.datum, builder: (column) => ColumnFilters(column));
+  ColumnFilters<DateTime> get datum => $composableBuilder(
+    column: $table.datum,
+    builder: (column) => ColumnFilters(column),
+  );
 
-  ColumnFilters<String> get material =>
-      $composableBuilder(column: $table.material, builder: (column) => ColumnFilters(column));
+  ColumnFilters<String> get material => $composableBuilder(
+    column: $table.material,
+    builder: (column) => ColumnFilters(column),
+  );
 
-  ColumnFilters<double> get mnozstvi =>
-      $composableBuilder(column: $table.mnozstvi, builder: (column) => ColumnFilters(column));
+  ColumnFilters<double> get mnozstvi => $composableBuilder(
+    column: $table.mnozstvi,
+    builder: (column) => ColumnFilters(column),
+  );
 
-  ColumnFilters<String> get jednotka =>
-      $composableBuilder(column: $table.jednotka, builder: (column) => ColumnFilters(column));
+  ColumnFilters<String> get jednotka => $composableBuilder(
+    column: $table.jednotka,
+    builder: (column) => ColumnFilters(column),
+  );
 
-  ColumnFilters<double> get zbytek =>
-      $composableBuilder(column: $table.zbytek, builder: (column) => ColumnFilters(column));
+  ColumnFilters<double> get zbytek => $composableBuilder(
+    column: $table.zbytek,
+    builder: (column) => ColumnFilters(column),
+  );
 
-  ColumnFilters<String> get poznamka =>
-      $composableBuilder(column: $table.poznamka, builder: (column) => ColumnFilters(column));
+  ColumnFilters<String> get poznamka => $composableBuilder(
+    column: $table.poznamka,
+    builder: (column) => ColumnFilters(column),
+  );
 
   $$ZarizeniTabulkaTableFilterComposer get zarizeniId {
     final $$ZarizeniTabulkaTableFilterComposer composer = $composerBuilder(
@@ -3187,20 +3973,26 @@ class $$DoplneniTabulkaTableFilterComposer extends Composer<_$Databaze, $Doplnen
       getCurrentColumn: (t) => t.zarizeniId,
       referencedTable: $db.zarizeniTabulka,
       getReferencedColumn: (t) => t.id,
-      builder: (joinBuilder, {$addJoinBuilderToRootComposer, $removeJoinBuilderFromRootComposer}) =>
-          $$ZarizeniTabulkaTableFilterComposer(
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$ZarizeniTabulkaTableFilterComposer(
             $db: $db,
             $table: $db.zarizeniTabulka,
             $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
             joinBuilder: joinBuilder,
-            $removeJoinBuilderFromRootComposer: $removeJoinBuilderFromRootComposer,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
           ),
     );
     return composer;
   }
 }
 
-class $$DoplneniTabulkaTableOrderingComposer extends Composer<_$Databaze, $DoplneniTabulkaTable> {
+class $$DoplneniTabulkaTableOrderingComposer
+    extends Composer<_$Databaze, $DoplneniTabulkaTable> {
   $$DoplneniTabulkaTableOrderingComposer({
     required super.$db,
     required super.$table,
@@ -3208,31 +4000,50 @@ class $$DoplneniTabulkaTableOrderingComposer extends Composer<_$Databaze, $Dopln
     super.$addJoinBuilderToRootComposer,
     super.$removeJoinBuilderFromRootComposer,
   });
-  ColumnOrderings<DateTime> get vytvoreno =>
-      $composableBuilder(column: $table.vytvoreno, builder: (column) => ColumnOrderings(column));
+  ColumnOrderings<DateTime> get vytvoreno => $composableBuilder(
+    column: $table.vytvoreno,
+    builder: (column) => ColumnOrderings(column),
+  );
 
-  ColumnOrderings<DateTime> get zmeneno =>
-      $composableBuilder(column: $table.zmeneno, builder: (column) => ColumnOrderings(column));
+  ColumnOrderings<DateTime> get zmeneno => $composableBuilder(
+    column: $table.zmeneno,
+    builder: (column) => ColumnOrderings(column),
+  );
 
-  ColumnOrderings<int> get id => $composableBuilder(column: $table.id, builder: (column) => ColumnOrderings(column));
+  ColumnOrderings<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
 
-  ColumnOrderings<DateTime> get datum =>
-      $composableBuilder(column: $table.datum, builder: (column) => ColumnOrderings(column));
+  ColumnOrderings<DateTime> get datum => $composableBuilder(
+    column: $table.datum,
+    builder: (column) => ColumnOrderings(column),
+  );
 
-  ColumnOrderings<String> get material =>
-      $composableBuilder(column: $table.material, builder: (column) => ColumnOrderings(column));
+  ColumnOrderings<String> get material => $composableBuilder(
+    column: $table.material,
+    builder: (column) => ColumnOrderings(column),
+  );
 
-  ColumnOrderings<double> get mnozstvi =>
-      $composableBuilder(column: $table.mnozstvi, builder: (column) => ColumnOrderings(column));
+  ColumnOrderings<double> get mnozstvi => $composableBuilder(
+    column: $table.mnozstvi,
+    builder: (column) => ColumnOrderings(column),
+  );
 
-  ColumnOrderings<String> get jednotka =>
-      $composableBuilder(column: $table.jednotka, builder: (column) => ColumnOrderings(column));
+  ColumnOrderings<String> get jednotka => $composableBuilder(
+    column: $table.jednotka,
+    builder: (column) => ColumnOrderings(column),
+  );
 
-  ColumnOrderings<double> get zbytek =>
-      $composableBuilder(column: $table.zbytek, builder: (column) => ColumnOrderings(column));
+  ColumnOrderings<double> get zbytek => $composableBuilder(
+    column: $table.zbytek,
+    builder: (column) => ColumnOrderings(column),
+  );
 
-  ColumnOrderings<String> get poznamka =>
-      $composableBuilder(column: $table.poznamka, builder: (column) => ColumnOrderings(column));
+  ColumnOrderings<String> get poznamka => $composableBuilder(
+    column: $table.poznamka,
+    builder: (column) => ColumnOrderings(column),
+  );
 
   $$ZarizeniTabulkaTableOrderingComposer get zarizeniId {
     final $$ZarizeniTabulkaTableOrderingComposer composer = $composerBuilder(
@@ -3240,20 +4051,26 @@ class $$DoplneniTabulkaTableOrderingComposer extends Composer<_$Databaze, $Dopln
       getCurrentColumn: (t) => t.zarizeniId,
       referencedTable: $db.zarizeniTabulka,
       getReferencedColumn: (t) => t.id,
-      builder: (joinBuilder, {$addJoinBuilderToRootComposer, $removeJoinBuilderFromRootComposer}) =>
-          $$ZarizeniTabulkaTableOrderingComposer(
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$ZarizeniTabulkaTableOrderingComposer(
             $db: $db,
             $table: $db.zarizeniTabulka,
             $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
             joinBuilder: joinBuilder,
-            $removeJoinBuilderFromRootComposer: $removeJoinBuilderFromRootComposer,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
           ),
     );
     return composer;
   }
 }
 
-class $$DoplneniTabulkaTableAnnotationComposer extends Composer<_$Databaze, $DoplneniTabulkaTable> {
+class $$DoplneniTabulkaTableAnnotationComposer
+    extends Composer<_$Databaze, $DoplneniTabulkaTable> {
   $$DoplneniTabulkaTableAnnotationComposer({
     required super.$db,
     required super.$table,
@@ -3261,23 +4078,32 @@ class $$DoplneniTabulkaTableAnnotationComposer extends Composer<_$Databaze, $Dop
     super.$addJoinBuilderToRootComposer,
     super.$removeJoinBuilderFromRootComposer,
   });
-  GeneratedColumn<DateTime> get vytvoreno => $composableBuilder(column: $table.vytvoreno, builder: (column) => column);
+  GeneratedColumn<DateTime> get vytvoreno =>
+      $composableBuilder(column: $table.vytvoreno, builder: (column) => column);
 
-  GeneratedColumn<DateTime> get zmeneno => $composableBuilder(column: $table.zmeneno, builder: (column) => column);
+  GeneratedColumn<DateTime> get zmeneno =>
+      $composableBuilder(column: $table.zmeneno, builder: (column) => column);
 
-  GeneratedColumn<int> get id => $composableBuilder(column: $table.id, builder: (column) => column);
+  GeneratedColumn<int> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
 
-  GeneratedColumn<DateTime> get datum => $composableBuilder(column: $table.datum, builder: (column) => column);
+  GeneratedColumn<DateTime> get datum =>
+      $composableBuilder(column: $table.datum, builder: (column) => column);
 
-  GeneratedColumn<String> get material => $composableBuilder(column: $table.material, builder: (column) => column);
+  GeneratedColumn<String> get material =>
+      $composableBuilder(column: $table.material, builder: (column) => column);
 
-  GeneratedColumn<double> get mnozstvi => $composableBuilder(column: $table.mnozstvi, builder: (column) => column);
+  GeneratedColumn<double> get mnozstvi =>
+      $composableBuilder(column: $table.mnozstvi, builder: (column) => column);
 
-  GeneratedColumn<String> get jednotka => $composableBuilder(column: $table.jednotka, builder: (column) => column);
+  GeneratedColumn<String> get jednotka =>
+      $composableBuilder(column: $table.jednotka, builder: (column) => column);
 
-  GeneratedColumn<double> get zbytek => $composableBuilder(column: $table.zbytek, builder: (column) => column);
+  GeneratedColumn<double> get zbytek =>
+      $composableBuilder(column: $table.zbytek, builder: (column) => column);
 
-  GeneratedColumn<String> get poznamka => $composableBuilder(column: $table.poznamka, builder: (column) => column);
+  GeneratedColumn<String> get poznamka =>
+      $composableBuilder(column: $table.poznamka, builder: (column) => column);
 
   $$ZarizeniTabulkaTableAnnotationComposer get zarizeniId {
     final $$ZarizeniTabulkaTableAnnotationComposer composer = $composerBuilder(
@@ -3285,13 +4111,18 @@ class $$DoplneniTabulkaTableAnnotationComposer extends Composer<_$Databaze, $Dop
       getCurrentColumn: (t) => t.zarizeniId,
       referencedTable: $db.zarizeniTabulka,
       getReferencedColumn: (t) => t.id,
-      builder: (joinBuilder, {$addJoinBuilderToRootComposer, $removeJoinBuilderFromRootComposer}) =>
-          $$ZarizeniTabulkaTableAnnotationComposer(
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$ZarizeniTabulkaTableAnnotationComposer(
             $db: $db,
             $table: $db.zarizeniTabulka,
             $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
             joinBuilder: joinBuilder,
-            $removeJoinBuilderFromRootComposer: $removeJoinBuilderFromRootComposer,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
           ),
     );
     return composer;
@@ -3318,9 +4149,12 @@ class $$DoplneniTabulkaTableTableManager
         TableManagerState(
           db: db,
           table: table,
-          createFilteringComposer: () => $$DoplneniTabulkaTableFilterComposer($db: db, $table: table),
-          createOrderingComposer: () => $$DoplneniTabulkaTableOrderingComposer($db: db, $table: table),
-          createComputedFieldComposer: () => $$DoplneniTabulkaTableAnnotationComposer($db: db, $table: table),
+          createFilteringComposer: () =>
+              $$DoplneniTabulkaTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$DoplneniTabulkaTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$DoplneniTabulkaTableAnnotationComposer($db: db, $table: table),
           updateCompanionCallback:
               ({
                 Value<DateTime> vytvoreno = const Value.absent(),
@@ -3401,8 +4235,11 @@ class $$DoplneniTabulkaTableTableManager
                       state = state.withJoin(
                         currentTable: table,
                         currentColumn: table.zarizeniId,
-                        referencedTable: $$DoplneniTabulkaTableReferences._zarizeniIdTable(db),
-                        referencedColumn: $$DoplneniTabulkaTableReferences._zarizeniIdTable(db).id,
+                        referencedTable: $$DoplneniTabulkaTableReferences
+                            ._zarizeniIdTable(db),
+                        referencedColumn: $$DoplneniTabulkaTableReferences
+                            ._zarizeniIdTable(db)
+                            .id,
                       ) as T;
                     }
 
@@ -3435,7 +4272,8 @@ typedef $$DoplneniTabulkaTableProcessedTableManager =
 class $DatabazeManager {
   final _$Databaze _db;
   $DatabazeManager(this._db);
-  $$HonitbyTableTableManager get honitby => $$HonitbyTableTableManager(_db, _db.honitby);
+  $$HonitbyTableTableManager get honitby =>
+      $$HonitbyTableTableManager(_db, _db.honitby);
   $$ZonyTableTableManager get zony => $$ZonyTableTableManager(_db, _db.zony);
   $$ZarizeniTabulkaTableTableManager get zarizeniTabulka =>
       $$ZarizeniTabulkaTableTableManager(_db, _db.zarizeniTabulka);
