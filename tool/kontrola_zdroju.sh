@@ -62,7 +62,10 @@ echo "== NLI WMS: GetMap jako SVG (vektorové obrysy, šlo by z nich získat tva
 curl -s -A "$UA" -m 60 -o hranice.svg -w "%{http_code} %{content_type} %{size_download} B\n" \
   "$NLI?SERVICE=WMS&VERSION=1.3.0&REQUEST=GetMap&LAYERS=Honitby_hranice&STYLES=&CRS=EPSG:4326&BBOX=49.25,16.55,49.35,16.65&WIDTH=1000&HEIGHT=1000&FORMAT=image/svg%2Bxml"
 echo "počet <path>: $(grep -o '<path' hranice.svg | wc -l), <polygon>: $(grep -o '<polygon' hranice.svg | wc -l), <polyline>: $(grep -o '<polyline' hranice.svg | wc -l)"
-head -c 2500 hranice.svg; echo
+echo "-- prvky mimo <path> (text, image, use, g):"
+grep -o '<\(text\|image\|use\|g\)[^>]*>' hranice.svg | sort | uniq -c | sort -rn | head -30
+echo "-- celé SVG pro malý výřez (0,02°):"
+curl -s -A "$UA" -m 60 "$NLI?SERVICE=WMS&VERSION=1.3.0&REQUEST=GetMap&LAYERS=Honitby_hranice&STYLES=&CRS=EPSG:4326&BBOX=49.29,16.59,49.31,16.61&WIDTH=500&HEIGHT=500&FORMAT=image/svg%2Bxml" | tr '\n' ' ' | fold -w 3000
 
 echo
 echo "== NLI: existuje WFS (stažení tvarů jako data)? =="
