@@ -39,7 +39,7 @@ class _LoveckaAppkaState extends ConsumerState<LoveckaAppka> {
     );
 
     return MaterialApp.router(
-      title: 'Lovecká appka',
+      title: 'HuntXP',
       debugShowCheckedModeBanner: false,
       theme: tema,
       routerConfig: _router,

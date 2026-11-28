@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:intl/date_symbol_data_local.dart';
 import 'package:lovecka_appka/features/dnes/dnes_screen.dart';
+import 'package:lovecka_appka/features/doby_lovu/doby_lovu_screen.dart';
 import 'package:lovecka_appka/features/vice/vzhled_screen.dart';
 import 'package:lovecka_appka/theme/motiv_controller.dart';
 import 'package:lovecka_appka/theme/motivy.dart';
@@ -30,6 +31,20 @@ void main() {
     expect(find.text('Východ slunce'), findsWidgets);
     expect(find.text('Západ slunce'), findsWidgets);
     expect(find.text('Konec občanského soumraku'), findsWidgets);
+    await tester.scrollUntilVisible(find.text('Dnes lze lovit'), 300);
+    expect(find.text('Měsíc'), findsOneWidget);
+    expect(find.text('Dnes lze lovit'), findsOneWidget);
+  });
+
+  testWidgets('doby lovu: dnes a přepnutí na celý přehled', (tester) async {
+    await tester.pumpWidget(aplikace(DobyLovuScreen(den: DateTime(2026, 11, 28))));
+    await tester.scrollUntilVisible(find.text('Kachna divoká'), 300);
+    expect(find.text('Holub hřivnáč'), findsNothing);
+    await tester.scrollUntilVisible(find.text('Celý přehled'), -300);
+    await tester.tap(find.text('Celý přehled'));
+    await tester.pumpAndSettle();
+    await tester.scrollUntilVisible(find.text('Holub hřivnáč'), 300);
+    expect(find.text('Holub hřivnáč'), findsOneWidget);
   });
 
   testWidgets('výchozí vzhled je tmavý a volba nočního režimu se uloží', (tester) async {

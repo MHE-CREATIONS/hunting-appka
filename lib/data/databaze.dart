@@ -30,8 +30,11 @@ class Honitby extends Table with _Casy {
   TextColumn get kod => text().nullable()();
   TextColumn get typ => textEnum<TypHonitby>().withDefault(Constant(TypHonitby.honitba.name))();
 
-  /// Hranice jako GeoJSON (Polygon nebo MultiPolygon, WGS 84).
+  /// Hranice jako GeoJSON (Polygon, WGS 84).
   TextColumn get hraniceGeojson => text().nullable()();
+
+  /// Výměra v hektarech podle NLI (od verze schématu 2).
+  RealColumn get vymeraHa => real().nullable()();
   TextColumn get poznamka => text().nullable()();
 }
 
@@ -92,10 +95,14 @@ class Databaze extends _$Databaze {
   Databaze([QueryExecutor? executor]) : super(executor ?? driftDatabase(name: 'lovecka_appka'));
 
   @override
-  int get schemaVersion => 1;
+  int get schemaVersion => 2;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
+    onCreate: (m) => m.createAll(),
+    onUpgrade: (m, z, na) async {
+      if (z < 2) await m.addColumn(honitby, honitby.vymeraHa);
+    },
     beforeOpen: (details) async {
       await customStatement('PRAGMA foreign_keys = ON');
     },
@@ -129,4 +136,36 @@ class Databaze extends _$Databaze {
   // Honitby
 
   Stream<List<Honitba>> sledujHonitby() => (select(honitby)..orderBy([(t) => OrderingTerm.asc(t.nazev)])).watch();
+
+  /// Uloží honitbu z NLI. Když už honitba se stejným kódem existuje, přepíše
+  /// její hranice (např. po změně zakreslení).
+  Future<int> ulozHonitbu({
+    required String nazev,
+    required String kod,
+    required String hraniceGeojson,
+    double? vymeraHa,
+  }) async {
+    final existujici = await (select(honitby)..where((t) => t.kod.equals(kod))).getSingleOrNull();
+    if (existujici != null) {
+      await (update(honitby)..where((t) => t.id.equals(existujici.id))).write(
+        HonitbyCompanion(
+          nazev: Value(nazev),
+          hraniceGeojson: Value(hraniceGeojson),
+          vymeraHa: Value(vymeraHa),
+          zmeneno: Value(DateTime.now()),
+        ),
+      );
+      return existujici.id;
+    }
+    return into(honitby).insert(
+      HonitbyCompanion.insert(
+        nazev: nazev,
+        kod: Value(kod),
+        hraniceGeojson: Value(hraniceGeojson),
+        vymeraHa: Value(vymeraHa),
+      ),
+    );
+  }
+
+  Future<void> smazHonitbu(int id) => (delete(honitby)..where((t) => t.id.equals(id))).go();
 }

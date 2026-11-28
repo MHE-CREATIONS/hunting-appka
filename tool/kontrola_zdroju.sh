@@ -4,12 +4,16 @@
 set -u
 
 NLI="https://geoportal.nli.gov.cz/wms_mysl/WMService.aspx"
-UA="lovecka-appka-kontrola/1.0"
+UA="huntxp-kontrola/1.0"
 
 stav() { curl -s -o /dev/null -A "$UA" -m 30 -w "%{http_code} %{content_type} %{size_download} B" "$1"; }
 
 echo "== Základní mapa OpenFreeMap =="
 for s in liberty dark; do echo "styl $s: $(stav "https://tiles.openfreemap.org/styles/$s")"; done
+
+echo
+echo "== Turistická mapa OpenTopoMap (dlaždice z=13, Praha) =="
+for sub in a b c; do echo "$sub: $(stav "https://$sub.tile.opentopomap.org/13/4422/2776.png")"; done
 
 echo
 echo "== Ortofoto ČÚZK (dlaždice z=12) =="

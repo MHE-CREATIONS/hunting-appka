@@ -1,5 +1,3 @@
-import 'dart:math' as math;
-
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:maplibre_gl/maplibre_gl.dart';
 import 'package:material_ui/material_ui.dart';
@@ -7,12 +5,12 @@ import 'package:material_ui/material_ui.dart';
 import '../../theme/motiv_controller.dart';
 import '../../widgets/spolecne.dart';
 import '../mapa/mapa_stav.dart';
-import '../mapa/mapove_zdroje.dart';
+import '../../core/geo.dart';
 
-/// Stažení základní mapy pro použití bez signálu.
+/// Stažení mapy pro použití bez signálu.
 ///
-/// Stahuje se aktuální výřez z obrazovky Mapa, v přiblížení 8 až 15,
-/// pro tmavý i světlý styl.
+/// Stahuje se aktuální výřez z obrazovky Mapa ve zvoleném podkladu,
+/// v přiblížení 8 až 15 (rastrové podklady do 16).
 class OfflineMapyScreen extends ConsumerStatefulWidget {
   const OfflineMapyScreen({super.key});
 
@@ -22,8 +20,8 @@ class OfflineMapyScreen extends ConsumerStatefulWidget {
 
 class _OfflineMapyScreenState extends ConsumerState<OfflineMapyScreen> {
   /// Delší strana výřezu, nad kterou stahování nedovolíme (balík by byl
-  /// zbytečně velký a trval by dlouho).
-  static const _maxKm = 40.0;
+  /// zbytečně velký a trval by dlouho). Rastrové dlaždice jsou mnohem větší.
+  static double _maxKm(Podklad p) => p.rastrovy ? 15 : 40;
 
   List<OfflineRegion> _oblasti = const [];
   double? _prubeh;
@@ -44,27 +42,34 @@ class _OfflineMapyScreenState extends ConsumerState<OfflineMapyScreen> {
     }
   }
 
-  static double _sirkaKm(LatLngBounds b) {
-    const kmNaStupen = 111.32;
-    final vyska = (b.northeast.latitude - b.southwest.latitude) * kmNaStupen;
-    final stredLat = (b.northeast.latitude + b.southwest.latitude) / 2;
-    final sirka = (b.northeast.longitude - b.southwest.longitude) * kmNaStupen * math.cos(stredLat * math.pi / 180);
-    return math.max(vyska.abs(), sirka.abs());
-  }
+  Podklad? _podklad;
 
-  Future<void> _stahni(LatLngBounds vyrez, String nazev) async {
+  static LatLngBounds _hranice(Vyrez v) =>
+      LatLngBounds(southwest: LatLng(v.jih, v.zapad), northeast: LatLng(v.sever, v.vychod));
+
+  Future<void> _stahni(Vyrez vyrez, Podklad podklad, String nazev) async {
     setState(() {
       _prubeh = 0;
       _chyba = null;
     });
     await setOfflineTileCountLimit(100000);
     try {
-      // Stáhneme oba styly, aby offline fungoval tmavý i denní režim.
-      final styly = [MapoveZdroje.stylTmavy, MapoveZdroje.stylSvetly];
+      // Základní mapa má tmavý a světlý styl, stáhnou se oba.
+      final styly = podklad.stylyOffline;
       for (var i = 0; i < styly.length; i++) {
         await downloadOfflineRegion(
-          OfflineRegionDefinition(bounds: vyrez, mapStyleUrl: styly[i], minZoom: 8, maxZoom: 15),
-          metadata: {'nazev': nazev, 'styl': styly[i], 'stazeno': DateTime.now().toIso8601String()},
+          OfflineRegionDefinition(
+            bounds: _hranice(vyrez),
+            mapStyleUrl: styly[i],
+            minZoom: 8,
+            maxZoom: podklad.maxZoomOffline,
+          ),
+          metadata: {
+            'nazev': nazev,
+            'podklad': podklad.name,
+            'styl': styly[i],
+            'stazeno': DateTime.now().toIso8601String(),
+          },
           onEvent: (udalost) {
             if (!mounted) return;
             if (udalost is InProgress) {
@@ -90,7 +95,7 @@ class _OfflineMapyScreenState extends ConsumerState<OfflineMapyScreen> {
     await _nactiOblasti();
   }
 
-  Future<void> _zeptejNazevAStahni(LatLngBounds vyrez) async {
+  Future<void> _zeptejNazevAStahni(Vyrez vyrez, Podklad podklad) async {
     final ovladac = TextEditingController(text: 'Moje honitba');
     final nazev = await showDialog<String>(
       context: context,
@@ -104,7 +109,7 @@ class _OfflineMapyScreenState extends ConsumerState<OfflineMapyScreen> {
       ),
     );
     ovladac.dispose();
-    if (nazev != null && nazev.isNotEmpty) await _stahni(vyrez, nazev);
+    if (nazev != null && nazev.isNotEmpty) await _stahni(vyrez, podklad, nazev);
   }
 
   @override
@@ -113,13 +118,15 @@ class _OfflineMapyScreenState extends ConsumerState<OfflineMapyScreen> {
     final vyrez = ref.watch(vyrezMapyProvider);
     final text = Theme.of(context).textTheme;
     final barvy = Theme.of(context).colorScheme;
-    final km = vyrez == null ? null : _sirkaKm(vyrez);
-    final prilisVelky = km != null && km > _maxKm;
+    final podklad = _podklad ?? ref.watch(nastaveniMapyProvider).podklad;
+    final km = vyrez == null ? null : (vyrez.sirkaKm > vyrez.vyskaKm ? vyrez.sirkaKm : vyrez.vyskaKm);
+    final prilisVelky = km != null && km > _maxKm(podklad);
 
-    // Každá oblast je stažená dvakrát (tmavý a světlý styl), ukážeme ji jednou.
-    final podleNazvu = <String, List<OfflineRegion>>{};
+    // Základní mapa je stažená dvakrát (tmavý a světlý styl), ukážeme ji jednou.
+    final podleNazvu = <(String, Podklad), List<OfflineRegion>>{};
     for (final o in _oblasti) {
-      podleNazvu.putIfAbsent(o.metadata['nazev']?.toString() ?? 'Oblast ${o.id}', () => []).add(o);
+      final p = Podklad.values.where((p) => p.name == o.metadata['podklad']).firstOrNull ?? Podklad.zakladni;
+      podleNazvu.putIfAbsent((o.metadata['nazev']?.toString() ?? 'Oblast ${o.id}', p), () => []).add(o);
     }
 
     return Scaffold(
@@ -137,10 +144,20 @@ class _OfflineMapyScreenState extends ConsumerState<OfflineMapyScreen> {
                   vyrez == null
                       ? 'Nejdřív otevřete Mapu a nastavte výřez, který chcete mít bez signálu.'
                       : prilisVelky
-                      ? 'Výřez je široký ${km.round()} km. Na mapě si přibližte oblast honitby (nejvýš $_maxKm km).'
-                      : 'Stáhne se to, co je teď vidět na obrazovce Mapa (${km!.toStringAsFixed(1)} km), '
-                            'pro tmavý i denní vzhled. Hodí se to udělat doma přes Wi-Fi.',
+                      ? 'Výřez je široký ${km.round()} km. Na mapě si přibližte oblast honitby (pro tento podklad nejvýš ${_maxKm(podklad).round()} km).'
+                      : 'Stáhne se to, co je teď vidět na obrazovce Mapa (${km!.toStringAsFixed(1)} km). '
+                            'Hodí se to udělat doma přes Wi-Fi.',
                   style: text.bodyLarge,
+                ),
+                const SizedBox(height: 16),
+                Text('Podklad', style: text.labelLarge),
+                const SizedBox(height: 8),
+                SegmentedButton<Podklad>(
+                  showSelectedIcon: false,
+                  segments: [for (final p in Podklad.values) ButtonSegment(value: p, label: Text(p.nazev))],
+                  selected: {podklad},
+                  onSelectionChanged: _prubeh != null ? null : (v) => setState(() => _podklad = v.first),
+                  style: const ButtonStyle(minimumSize: WidgetStatePropertyAll(Size(0, 52))),
                 ),
                 const SizedBox(height: 16),
                 if (_prubeh != null) ...[
@@ -151,7 +168,7 @@ class _OfflineMapyScreenState extends ConsumerState<OfflineMapyScreen> {
                   SizedBox(
                     width: double.infinity,
                     child: FilledButton.icon(
-                      onPressed: vyrez == null || prilisVelky ? null : () => _zeptejNazevAStahni(vyrez),
+                      onPressed: vyrez == null || prilisVelky ? null : () => _zeptejNazevAStahni(vyrez, podklad),
                       icon: const Icon(Icons.download),
                       label: const Text('Stáhnout tuto oblast'),
                     ),
@@ -167,12 +184,12 @@ class _OfflineMapyScreenState extends ConsumerState<OfflineMapyScreen> {
           Text('Stažené oblasti', style: text.titleMedium),
           const SizedBox(height: 8),
           if (podleNazvu.isEmpty) Text('Zatím žádné.', style: TextStyle(color: barvy.onSurfaceVariant, fontSize: 16)),
-          for (final MapEntry(key: nazev, value: oblasti) in podleNazvu.entries)
+          for (final MapEntry(key: (nazev, p), value: oblasti) in podleNazvu.entries)
             ListTile(
               contentPadding: const EdgeInsets.symmetric(horizontal: 4),
               leading: const Icon(Icons.map_outlined),
               title: Text(nazev),
-              subtitle: const Text('Základní mapa, přiblížení 8–15'),
+              subtitle: Text('${p.nazev} mapa, přiblížení 8–${p.maxZoomOffline.round()}'),
               trailing: IconButton(
                 icon: const Icon(Icons.delete_outline),
                 tooltip: 'Smazat oblast',
@@ -185,8 +202,8 @@ class _OfflineMapyScreenState extends ConsumerState<OfflineMapyScreen> {
             ),
           const SizedBox(height: 20),
           const Pripravujeme(
-            'Ortofoto a hranice honiteb se zatím offline neukládají. Hranice vaší honitby se uloží do telefonu '
-            'v modulu Honitby.',
+            'Hranice honiteb NLI se offline neukládají celé. Svou honitbu si uložte klepnutím do mapy, pak je vidět '
+            'i bez signálu.',
           ),
         ],
       ),

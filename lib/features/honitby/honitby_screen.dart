@@ -1,0 +1,114 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../../core/geo.dart';
+import '../../data/databaze.dart';
+import '../../data/providers.dart';
+import '../../widgets/spolecne.dart';
+import '../mapa/honitba_sheet.dart';
+import '../mapa/mapa_stav.dart';
+
+/// Moje honitby uložené v telefonu (hranice z NLI, dostupné i offline).
+class HonitbyScreen extends ConsumerWidget {
+  const HonitbyScreen({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final honitby = ref.watch(honitbyProvider);
+    final text = Theme.of(context).textTheme;
+    final barvy = Theme.of(context).colorScheme;
+
+    return Scaffold(
+      appBar: AppBar(title: const Text('Honitby')),
+      body: ListView(
+        padding: const EdgeInsets.all(16),
+        children: [
+          for (final h in honitby.value ?? const <Honitba>[]) _HonitbaKarta(h),
+          if (honitby.value?.isEmpty ?? false) Text('Zatím nemáte uloženou žádnou honitbu.', style: text.bodyLarge),
+          const SizedBox(height: 16),
+          Karta(
+            nadpis: 'Jak přidat honitbu',
+            ikona: Icons.add_location_alt_outlined,
+            child: Text(
+              '1. Na Mapě zapněte ve Vrstvách hranice honiteb.\n'
+              '2. Přibližte svou honitbu, až se ukážou hranice.\n'
+              '3. Klepněte dovnitř honitby a zvolte Uložit jako moji honitbu.\n\n'
+              'Hranice, název, kód a výměra se stáhnou z NLI a uloží do telefonu.',
+              style: text.bodyLarge,
+            ),
+          ),
+          const SizedBox(height: 12),
+          Text(
+            'Zdroj: Národní lesnický institut. Zakreslení předávají obce s rozšířenou působností, NLI neručí za '
+            'úplnost a zobrazení není právně závazné.',
+            style: text.bodyMedium?.copyWith(color: barvy.onSurfaceVariant),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _HonitbaKarta extends ConsumerWidget {
+  const _HonitbaKarta(this.h);
+
+  final Honitba h;
+
+  Future<void> _smaz(BuildContext context, WidgetRef ref) async {
+    final ano = await showDialog<bool>(
+      context: context,
+      builder: (c) => AlertDialog(
+        title: Text('Smazat honitbu ${h.nazev}?'),
+        content: const Text('Zmizí z mapy. Zařízení a místa v ní zůstanou.'),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('Zrušit')),
+          TextButton(onPressed: () => Navigator.pop(c, true), child: const Text('Smazat')),
+        ],
+      ),
+    );
+    if (ano ?? false) await ref.read(databazeProvider).smazHonitbu(h.id);
+  }
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final text = Theme.of(context).textTheme;
+    final tvar = h.hraniceGeojson == null ? null : Polygon.zGeojson(h.hraniceGeojson!);
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 12),
+      child: Karta(
+        nadpis: h.nazev,
+        ikona: Icons.forest_outlined,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              [if (h.kod != null) 'Kód ${h.kod}', if (h.vymeraHa != null) formatHa(h.vymeraHa)].join(' · '),
+              style: text.bodyLarge,
+            ),
+            const SizedBox(height: 12),
+            Row(
+              children: [
+                if (tvar != null)
+                  FilledButton.tonalIcon(
+                    onPressed: () {
+                      ref.read(cilMapyProvider.notifier).ukaz(tvar.obalka);
+                      context.go('/mapa');
+                    },
+                    icon: const Icon(Icons.map_outlined),
+                    label: const Text('Ukázat na mapě'),
+                  ),
+                const Spacer(),
+                IconButton(
+                  tooltip: 'Smazat honitbu',
+                  icon: const Icon(Icons.delete_outline),
+                  onPressed: () => _smaz(context, ref),
+                ),
+              ],
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}

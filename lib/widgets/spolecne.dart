@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../theme/mhe_barvy.dart';
 import '../theme/motivy.dart';
 
 /// Karta s nadpisem, jednotný blok obsahu na obrazovkách.
@@ -98,53 +99,27 @@ class PripravujemeScreen extends StatelessWidget {
 
 /// Zástupný prvek za logo MHE, dokud nedorazí SVG soubory z finálního balíku.
 /// Záměrně nenapodobuje skutečné logo: je to jen kruh slunce nad obzorem.
-class ZastupneLogo extends StatelessWidget {
-  const ZastupneLogo({super.key, this.velikost = 240});
+/// Symbol MHE (jelen se sluncem). V nočním režimu se kreslí jen červeně.
+class LogoMhe extends StatelessWidget {
+  const LogoMhe({super.key, this.velikost = 160});
 
   final double velikost;
 
   @override
   Widget build(BuildContext context) {
     final barvy = Theme.of(context).colorScheme;
+    final nocni = barvy.primary == NocniBarvy.akcent;
     return Semantics(
-      label: 'Místo pro logo',
-      child: SizedBox(
-        width: velikost,
-        height: velikost * 0.6,
-        child: CustomPaint(painter: _LogoMalir(barvy.primary, barvy.onSurfaceVariant)),
+      label: 'Logo MHE',
+      image: true,
+      child: Image.asset(
+        'assets/brand/symbol.png',
+        height: velikost,
+        color: nocni ? NocniBarvy.akcent : null,
+        colorBlendMode: nocni ? BlendMode.srcIn : null,
       ),
     );
   }
-}
-
-class _LogoMalir extends CustomPainter {
-  _LogoMalir(this.akcent, this.okraj);
-
-  final Color akcent;
-  final Color okraj;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final slunce = Paint()
-      ..color = akcent
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = size.width * 0.02;
-    final r = size.height * 0.32;
-    canvas.drawCircle(Offset(size.width / 2, size.height * 0.48), r, slunce);
-    final obzor = Paint()
-      ..color = akcent
-      ..strokeWidth = size.width * 0.012;
-    final y = size.height * 0.78;
-    canvas.drawLine(Offset(size.width * 0.12, y), Offset(size.width * 0.88, y), obzor);
-    final ramecek = Paint()
-      ..color = okraj.withValues(alpha: 0.5)
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 1;
-    canvas.drawRRect(RRect.fromRectAndRadius(Offset.zero & size, const Radius.circular(12)), ramecek);
-  }
-
-  @override
-  bool shouldRepaint(_LogoMalir old) => old.akcent != akcent || old.okraj != okraj;
 }
 
 /// Velké číslo písmem Inter Thin (jen od 48 px, jednou na obrazovce).

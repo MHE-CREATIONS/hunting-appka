@@ -1,27 +1,49 @@
+import 'dart:io' show Platform;
+
 import '../../theme/motivy.dart';
 
-/// Mapové podklady a vrstvy. Všechny jsou bez licenčních poplatků.
+/// Mapové podklady. Každý podklad je samostatný styl mapy, takže jde stáhnout
+/// pro offline použití.
+enum Podklad {
+  turisticka('Turistická', 'Vrstevnice, lesní cesty a stezky'),
+  zakladni('Základní', 'Jednoduchá mapa, tmavá v nočním režimu'),
+  ortofoto('Ortofoto', 'Letecké snímky ČÚZK');
+
+  const Podklad(this.nazev, this.popis);
+
+  final String nazev;
+  final String popis;
+
+  /// Styl pro zobrazení v aplikaci (adresa nebo cesta k assetu).
+  String styl(Motiv motiv) => switch (this) {
+    turisticka => 'assets/mapy/turisticka.json',
+    ortofoto => 'assets/mapy/ortofoto.json',
+    zakladni => motiv == Motiv.denni ? MapoveZdroje.stylSvetly : MapoveZdroje.stylTmavy,
+  };
+
+  /// Styly ke stažení pro offline použití (adresy, kterým rozumí MapLibre).
+  List<String> get stylyOffline => switch (this) {
+    turisticka => [MapoveZdroje.assetUrl('assets/mapy/turisticka.json')],
+    ortofoto => [MapoveZdroje.assetUrl('assets/mapy/ortofoto.json')],
+    zakladni => [MapoveZdroje.stylTmavy, MapoveZdroje.stylSvetly],
+  };
+
+  /// Nejvyšší stažené přiblížení. Mapa se dál umí přiblížit, jen zvětšuje.
+  double get maxZoomOffline => 15;
+
+  bool get rastrovy => this != zakladni;
+}
+
 abstract final class MapoveZdroje {
   /// Vektorová mapa OpenStreetMap od OpenFreeMap (licence ODbL).
-  /// Tuto mapu lze stáhnout pro offline použití.
   static const stylSvetly = 'https://tiles.openfreemap.org/styles/liberty';
   static const stylTmavy = 'https://tiles.openfreemap.org/styles/dark';
 
-  static String stylPro(Motiv motiv) => motiv == Motiv.denni ? stylSvetly : stylTmavy;
-
-  /// Ortofoto ČÚZK (otevřená data). Zatím jen online.
-  static const ortofotoDlazdice =
-      'https://ags.cuzk.gov.cz/arcgis1/rest/services/ORTOFOTO_WM/MapServer/tile/{z}/{y}/{x}';
-  static const ortofotoAtribuce = 'Ortofoto © ČÚZK';
+  /// Adresa stylu přibaleného v aplikaci, jak ji čte MapLibre na Androidu.
+  static String assetUrl(String cesta) => Platform.isAndroid ? 'asset://flutter_assets/$cesta' : 'asset://$cesta';
 
   /// Hranice honiteb, webová mapová služba NLI (Národní lesnický institut).
   /// Zakreslení není právně závazné a NLI neručí za úplnost.
   static const nliWms = 'https://geoportal.nli.gov.cz/wms_mysl/WMService.aspx';
   static const nliVrstvaHranic = 'Honitby_hranice';
-  static const nliAtribuce = 'Hranice honiteb © NLI';
-
-  static const nliDlazdice =
-      '$nliWms?SERVICE=WMS&VERSION=1.3.0&REQUEST=GetMap&LAYERS=$nliVrstvaHranic'
-      '&STYLES=&CRS=EPSG:3857&BBOX={bbox-epsg-3857}&WIDTH=512&HEIGHT=512'
-      '&FORMAT=image/png&TRANSPARENT=true';
 }

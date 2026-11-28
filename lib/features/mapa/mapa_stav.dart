@@ -1,11 +1,14 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:maplibre_gl/maplibre_gl.dart';
 
-enum Podklad { mapa, ortofoto }
+import '../../core/geo.dart';
+import '../../theme/motiv_controller.dart';
+import 'mapove_zdroje.dart';
 
-/// Co je na mapě zapnuté. Drží se mimo obrazovku, aby přežilo přepnutí záložek.
+export 'mapove_zdroje.dart' show Podklad;
+
+/// Co je na mapě zapnuté. Podklad se pamatuje i po zavření aplikace.
 class NastaveniMapy {
-  const NastaveniMapy({this.podklad = Podklad.mapa, this.hraniceHoniteb = true, this.zarizeni = true});
+  const NastaveniMapy({this.podklad = Podklad.turisticka, this.hraniceHoniteb = true, this.zarizeni = true});
 
   final Podklad podklad;
   final bool hraniceHoniteb;
@@ -21,18 +24,43 @@ class NastaveniMapy {
 final nastaveniMapyProvider = NotifierProvider<NastaveniMapyController, NastaveniMapy>(NastaveniMapyController.new);
 
 class NastaveniMapyController extends Notifier<NastaveniMapy> {
-  @override
-  NastaveniMapy build() => const NastaveniMapy();
+  static const _klicPodklad = 'mapa.podklad';
+  static const _klicHranice = 'mapa.hranice';
 
-  void nastav(NastaveniMapy n) => state = n;
+  @override
+  NastaveniMapy build() {
+    final p = ref.read(nastaveniProvider);
+    return NastaveniMapy(
+      podklad: Podklad.values.where((v) => v.name == p.getString(_klicPodklad)).firstOrNull ?? Podklad.turisticka,
+      hraniceHoniteb: p.getBool(_klicHranice) ?? true,
+    );
+  }
+
+  void nastav(NastaveniMapy n) {
+    state = n;
+    final p = ref.read(nastaveniProvider);
+    p.setString(_klicPodklad, n.podklad.name);
+    p.setBool(_klicHranice, n.hraniceHoniteb);
+  }
 }
 
 /// Naposledy viditelný výřez mapy. Používá ho stažení offline mapy.
-final vyrezMapyProvider = NotifierProvider<VyrezMapyController, LatLngBounds?>(VyrezMapyController.new);
+final vyrezMapyProvider = NotifierProvider<VyrezMapyController, Vyrez?>(VyrezMapyController.new);
 
-class VyrezMapyController extends Notifier<LatLngBounds?> {
+class VyrezMapyController extends Notifier<Vyrez?> {
   @override
-  LatLngBounds? build() => null;
+  Vyrez? build() => null;
 
-  void nastav(LatLngBounds vyrez) => state = vyrez;
+  void nastav(Vyrez vyrez) => state = vyrez;
+}
+
+/// Požadavek jiné obrazovky, aby mapa ukázala daný výřez (např. honitbu).
+final cilMapyProvider = NotifierProvider<CilMapyController, Vyrez?>(CilMapyController.new);
+
+class CilMapyController extends Notifier<Vyrez?> {
+  @override
+  Vyrez? build() => null;
+
+  void ukaz(Vyrez vyrez) => state = vyrez;
+  void hotovo() => state = null;
 }

@@ -1,11 +1,11 @@
-# Lovecká appka
+# HuntXP
 
 Mobilní aplikace pro lovce: mapa honitby s offline podkladem, myslivecká zařízení a místa, úlovky, nástřely a dosled, doby lovu podle české legislativy a počasí. Vyvíjí se podle schváleného [návrhu v0.1](https://claude.ai/artifact/RwZyKLviXgNboxHUEUz4NR), nejdřív pro Android.
 
 ## Instalace do telefonu (Android)
 
 1. V telefonu otevřete [nejnovější vydání](https://github.com/mhe-creations/hunting-appka/releases/latest) (musíte být přihlášení na GitHubu, repozitář je soukromý).
-2. Klepněte na soubor `lovecka-appka-….apk` a stáhněte ho.
+2. Klepněte na soubor `huntxp-….apk` a stáhněte ho.
 3. Otevřete stažený soubor. Při první instalaci se telefon zeptá, jestli smí prohlížeč instalovat aplikace z neznámých zdrojů: povolte to (Samsung: *Nastavení → Aplikace → Chrome/Internet → Instalace neznámých aplikací*).
 4. Potvrďte **Instalovat**. Google Play Protect může upozornit, že aplikaci nezná. Zvolte *Podrobnosti → Přesto nainstalovat*.
 

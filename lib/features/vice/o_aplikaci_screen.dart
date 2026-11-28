@@ -21,18 +21,17 @@ class OAplikaciScreen extends StatelessWidget {
       body: ListView(
         padding: const EdgeInsets.all(20),
         children: [
-          const Center(child: ZastupneLogo()),
-          const SizedBox(height: 8),
-          Center(
-            child: Text('Místo pro logo MHE', style: text.bodyMedium?.copyWith(color: barvy.onSurfaceVariant)),
-          ),
+          const Center(child: LogoMhe()),
           const SizedBox(height: 24),
-          Text('Lovecká appka', style: text.headlineSmall),
+          Text('HuntXP', style: text.headlineSmall),
           Text('Verze: $verze', style: text.bodyLarge?.copyWith(color: barvy.onSurfaceVariant)),
           const SizedBox(height: 24),
           Text('Zdroje dat', style: text.titleMedium),
           const SizedBox(height: 8),
-          odstavec('Mapa © přispěvatelé OpenStreetMap (licence ODbL), dlaždice OpenFreeMap.'),
+          odstavec(
+            'Mapa © přispěvatelé OpenStreetMap (licence ODbL), dlaždice OpenFreeMap. '
+            'Turistická mapa © OpenTopoMap (CC-BY-SA).',
+          ),
           odstavec('Ortofoto © ČÚZK.'),
           odstavec(
             'Hranice honiteb © Národní lesnický institut. Zakreslení předávají obce s rozšířenou působností, '
@@ -44,7 +43,7 @@ class OAplikaciScreen extends StatelessWidget {
           odstavec('Noto Sans, Noto Serif Display a Inter, licence SIL Open Font License 1.1.'),
           const SizedBox(height: 8),
           OutlinedButton(
-            onPressed: () => showLicensePage(context: context, applicationName: 'Lovecká appka'),
+            onPressed: () => showLicensePage(context: context, applicationName: 'HuntXP'),
             child: const Text('Licence použitých knihoven'),
           ),
         ],

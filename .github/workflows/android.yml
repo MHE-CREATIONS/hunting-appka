@@ -70,13 +70,13 @@ jobs:
             --dart-define=VERZE_APLIKACE="${{ steps.verze.outputs.jmeno }} (sestavení ${{ steps.verze.outputs.cislo }})"
           mkdir -p vystup
           cp build/app/outputs/flutter-apk/app-release.apk \
-            "vystup/lovecka-appka-${{ steps.verze.outputs.jmeno }}-${{ steps.verze.outputs.cislo }}.apk"
+            "vystup/huntxp-${{ steps.verze.outputs.jmeno }}-${{ steps.verze.outputs.cislo }}.apk"
           ls -lh vystup
 
       - name: Uložení APK k běhu
         uses: actions/upload-artifact@v4
         with:
-          name: lovecka-appka-apk
+          name: huntxp-apk
           path: vystup/*.apk
           retention-days: 30
 
