@@ -1,0 +1,25 @@
+name: Kontrola mapových zdrojů
+
+# Ověří, že mapové služby (OpenFreeMap, ČÚZK, NLI) odpovídají, a vypíše,
+# co vrací služba hranic honiteb. Spouští se ručně a jednou týdně.
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "17 5 * * 1"
+  pull_request:
+    paths:
+      - tool/kontrola_zdroju.sh
+      - .github/workflows/kontrola-zdroju.yml
+
+permissions:
+  contents: read
+
+jobs:
+  kontrola:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Kontrola zdrojů
+        run: tool/kontrola_zdroju.sh

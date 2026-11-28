@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Úvodní obrazovka je tmavá, aby aplikace v noci při startu neoslnila. -->
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:drawable="@color/pozadi_tmave" />
+</layer-list>

@@ -1,0 +1,108 @@
+name: Sestavení pro Android
+
+# Po každé změně sestaví instalační soubor APK.
+# - Změna v hlavní větvi (main): nové vydání „Verze …“, odkaz
+#   https://github.com/mhe-creations/hunting-appka/releases/latest vede vždy na nejnovější.
+# - Pull request: testovací předběžné vydání „Test PR #…“, které se při
+#   každé další změně v PR přepíše.
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: android-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+env:
+  FLUTTER_VERSION: "3.50.1"
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          channel: stable
+          cache: true
+
+      - name: Stažení knihoven
+        run: flutter pub get
+
+      - name: Kontrola, že vygenerovaný kód databáze odpovídá
+        run: |
+          dart run build_runner build --delete-conflicting-outputs
+          git diff --exit-code -- lib/ || (echo "::error::Spusťte 'dart run build_runner build' a změny přidejte do commitu." && exit 1)
+
+      - name: Kontrola kódu
+        run: flutter analyze
+
+      - name: Testy
+        run: flutter test
+
+      - name: Číslo verze
+        id: verze
+        run: |
+          JMENO=$(grep '^version:' pubspec.yaml | sed 's/version: *//; s/+.*//')
+          echo "jmeno=$JMENO" >> "$GITHUB_OUTPUT"
+          echo "cislo=${{ github.run_number }}" >> "$GITHUB_OUTPUT"
+
+      - name: Sestavení APK (Android, 64bitový ARM)
+        run: |
+          flutter build apk --release \
+            --target-platform android-arm64 \
+            --build-name=${{ steps.verze.outputs.jmeno }} \
+            --build-number=${{ steps.verze.outputs.cislo }} \
+            --dart-define=VERZE_APLIKACE="${{ steps.verze.outputs.jmeno }} (sestavení ${{ steps.verze.outputs.cislo }})"
+          mkdir -p vystup
+          cp build/app/outputs/flutter-apk/app-release.apk \
+            "vystup/lovecka-appka-${{ steps.verze.outputs.jmeno }}-${{ steps.verze.outputs.cislo }}.apk"
+          ls -lh vystup
+
+      - name: Uložení APK k běhu
+        uses: actions/upload-artifact@v4
+        with:
+          name: lovecka-appka-apk
+          path: vystup/*.apk
+          retention-days: 30
+
+      - name: Vydání pro instalaci do telefonu (main)
+        if: github.event_name != 'pull_request'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ZPRAVA: ${{ github.event.head_commit.message || 'ruční sestavení' }}
+        run: |
+          gh release create "build-${{ steps.verze.outputs.cislo }}" vystup/*.apk \
+            --target "${{ github.sha }}" \
+            --title "Verze ${{ steps.verze.outputs.jmeno }} (sestavení ${{ steps.verze.outputs.cislo }})" \
+            --notes "Instalace: otevřete tuto stránku v telefonu, klepněte na soubor .apk a potvrďte instalaci. Změny: ${ZPRAVA%%$'\n'*}" \
+            --latest
+
+      - name: Testovací vydání pro pull request
+        if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR: ${{ github.event.pull_request.number }}
+          NAZEV_PR: ${{ github.event.pull_request.title }}
+        run: |
+          TAG="test-pr-$PR"
+          gh release delete "$TAG" --cleanup-tag --yes || true
+          gh release create "$TAG" vystup/*.apk \
+            --target "${{ github.event.pull_request.head.sha }}" \
+            --title "Test PR #$PR (sestavení ${{ steps.verze.outputs.cislo }})" \
+            --notes "Testovací verze z návrhu změn #$PR: $NAZEV_PR. Otevřete v telefonu, klepněte na soubor .apk a potvrďte instalaci." \
+            --prerelease
