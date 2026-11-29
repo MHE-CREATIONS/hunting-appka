@@ -1,3 +1,4 @@
+import 'package:drift/drift.dart' show Value;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
@@ -100,6 +101,11 @@ class _HonitbaKarta extends ConsumerWidget {
                   ),
                 const Spacer(),
                 IconButton(
+                  tooltip: 'Údaje uživatele honitby',
+                  icon: const Icon(Icons.badge_outlined),
+                  onPressed: () => upravUzivateleHonitby(context, ref, h),
+                ),
+                IconButton(
                   tooltip: 'Smazat honitbu',
                   icon: const Icon(Icons.delete_outline),
                   onPressed: () => _smaz(context, ref),
@@ -110,5 +116,76 @@ class _HonitbaKarta extends ConsumerWidget {
         ),
       ),
     );
+  }
+}
+
+/// Údaje uživatele honitby (objednavatel vyšetření na SVÚ).
+Future<void> upravUzivateleHonitby(BuildContext context, WidgetRef ref, Honitba h) async {
+  final pole = <String, TextEditingController>{
+    'Jméno nebo název uživatele': TextEditingController(text: h.uzivatelNazev),
+    'Adresa': TextEditingController(text: h.uzivatelAdresa),
+    'PSČ': TextEditingController(text: h.uzivatelPsc),
+    'IČ': TextEditingController(text: h.uzivatelIc),
+    'DIČ': TextEditingController(text: h.uzivatelDic),
+    'Telefon': TextEditingController(text: h.uzivatelTelefon),
+    'E-mail': TextEditingController(text: h.uzivatelEmail),
+    'Okres': TextEditingController(text: h.okres),
+    'Číslo honitby (CZ)': TextEditingController(text: h.kod),
+  };
+  final ulozit = await showModalBottomSheet<bool>(
+    context: context,
+    isScrollControlled: true,
+    builder: (c) => Padding(
+      padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(c).bottom),
+      child: SafeArea(
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text('Uživatel honitby ${h.nazev}', style: Theme.of(c).textTheme.titleLarge),
+              const SizedBox(height: 4),
+              Text('Použije se v objednávce vyšetření pro SVÚ.', style: Theme.of(c).textTheme.bodyMedium),
+              for (final MapEntry(key: popis, value: ovladac) in pole.entries)
+                Padding(
+                  padding: const EdgeInsets.only(top: 12),
+                  child: TextField(
+                    controller: ovladac,
+                    decoration: InputDecoration(labelText: popis),
+                  ),
+                ),
+              const SizedBox(height: 16),
+              Align(
+                alignment: Alignment.centerRight,
+                child: FilledButton(onPressed: () => Navigator.pop(c, true), child: const Text('Uložit')),
+              ),
+            ],
+          ),
+        ),
+      ),
+    ),
+  );
+  if (ulozit ?? false) {
+    final v = [for (final c in pole.values) c.text.trim().isEmpty ? null : c.text.trim()];
+    await ref
+        .read(databazeProvider)
+        .upravHonitbu(
+          h.id,
+          HonitbyCompanion(
+            uzivatelNazev: Value(v[0]),
+            uzivatelAdresa: Value(v[1]),
+            uzivatelPsc: Value(v[2]),
+            uzivatelIc: Value(v[3]),
+            uzivatelDic: Value(v[4]),
+            uzivatelTelefon: Value(v[5]),
+            uzivatelEmail: Value(v[6]),
+            okres: Value(v[7]),
+            kod: Value(v[8]),
+          ),
+        );
+  }
+  for (final c in pole.values) {
+    c.dispose();
   }
 }

@@ -6,6 +6,10 @@ import '../features/dnes/dnes_screen.dart';
 import '../features/doby_lovu/doby_lovu_screen.dart';
 import '../features/honitby/honitby_screen.dart';
 import '../features/mapa/mapa_screen.dart';
+import '../features/plomby/plomby_screen.dart';
+import '../features/ulovky/svu_objednavka.dart';
+import '../features/ulovky/ulovek_detail.dart';
+import '../features/ulovky/ulovek_formular.dart';
 import '../features/vice/o_aplikaci_screen.dart';
 import '../features/vice/offline_mapy_screen.dart';
 import '../features/vice/vice_screen.dart';
@@ -26,7 +30,23 @@ GoRouter vytvorRouter() => GoRouter(
           routes: [GoRoute(path: '/dnes', builder: (_, _) => const DnesScreen())],
         ),
         StatefulShellBranch(
-          routes: [GoRoute(path: '/denik', builder: (_, _) => const DenikScreen())],
+          routes: [
+            GoRoute(
+              path: '/denik',
+              builder: (_, _) => const DenikScreen(),
+              routes: [
+                GoRoute(path: 'ulovek/novy', builder: (_, _) => const UlovekFormular()),
+                GoRoute(
+                  path: 'ulovek/:id',
+                  builder: (_, s) => UlovekDetail(id: int.parse(s.pathParameters['id']!)),
+                ),
+                GoRoute(
+                  path: 'svu',
+                  builder: (_, s) => SvuObjednavkaScreen(ulovekId: int.tryParse(s.uri.queryParameters['ulovek'] ?? '')),
+                ),
+              ],
+            ),
+          ],
         ),
         StatefulShellBranch(
           routes: [
@@ -48,6 +68,7 @@ GoRouter vytvorRouter() => GoRouter(
                         's připomínkami konce platnosti.',
                   ),
                 ),
+                GoRoute(path: 'plomby', builder: (_, _) => const PlombyScreen()),
                 GoRoute(path: 'doby-lovu', builder: (_, _) => const DobyLovuScreen()),
               ],
             ),

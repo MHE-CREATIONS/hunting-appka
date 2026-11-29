@@ -14,3 +14,11 @@ final zarizeniProvider = StreamProvider<List<Zarizeni>>((ref) => ref.watch(datab
 final honitbyProvider = StreamProvider<List<Honitba>>((ref) => ref.watch(databazeProvider).sledujHonitby());
 
 final nliKlientProvider = Provider<NliKlient>((ref) => NliKlient());
+
+final plombyProvider = StreamProvider<List<Plomba>>((ref) => ref.watch(databazeProvider).sledujPlomby());
+
+final ulovkyProvider = StreamProvider<List<Ulovek>>((ref) => ref.watch(databazeProvider).sledujUlovky());
+
+final vysetreniProvider = StreamProvider<List<Vysetreni>>((ref) => ref.watch(databazeProvider).sledujVysetreni());
+
+final nalozeniProvider = StreamProvider<List<Nalozeni>>((ref) => ref.watch(databazeProvider).sledujNalozeni());

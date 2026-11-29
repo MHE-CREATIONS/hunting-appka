@@ -52,3 +52,76 @@ enum TypZony {
   const TypZony(this.nazev);
   final String nazev;
 }
+
+/// Stav plomby v evidenci uživatele.
+enum StavPlomby {
+  volna('Volná'),
+  pouzita('Použitá'),
+  ztracena('Ztracená nebo poškozená'),
+  vracena('Vrácená');
+
+  const StavPlomby(this.nazev);
+  final String nazev;
+}
+
+/// Jak se kus dostal do evidence (do plánu se počítá i dohledaná a nalezená zvěř, § 37).
+enum ZpusobUlovku {
+  individualni('Individuální lov'),
+  spolecny('Společný lov'),
+  dohledavka('Dohledávka'),
+  nalezeny('Nalezený uhynulý');
+
+  const ZpusobUlovku(this.nazev);
+  final String nazev;
+}
+
+enum Pohlavi {
+  samec('Samec'),
+  samice('Samice'),
+  neurceno('Neurčeno');
+
+  const Pohlavi(this.nazev);
+  final String nazev;
+}
+
+/// Výsledek vyšetření na svalovce (trichinely).
+enum VysledekVysetreni {
+  ceka('Čeká na výsledek'),
+  vyhovuje('Vyhovuje (negativní)'),
+  nevyhovuje('Nevyhovuje (pozitivní)');
+
+  const VysledekVysetreni(this.nazev);
+  final String nazev;
+}
+
+enum MetodaVysetreni {
+  traviciAkreditovana('Trávicí metoda, akreditovaná laboratoř'),
+  kompresni('Kompresní metoda (jen pro osobní spotřebu)');
+
+  const MetodaVysetreni(this.nazev);
+  final String nazev;
+}
+
+/// Naložení s ulovenou zvěří (§ 51 odst. 1 zákona o myslivosti: evidence
+/// ulovené zvěře, jejího prodeje a vlastní spotřeby).
+enum TypNalozeni {
+  vlastniSpotreba('Vlastní spotřeba', Icons.home_outlined),
+  prodejVKuzi('Prodej v kůži', Icons.sell_outlined),
+  vykup('Prodej do výkupu', Icons.local_shipping_outlined),
+  likvidace('Likvidace', Icons.delete_outline);
+
+  const TypNalozeni(this.nazev, this.ikona);
+  final String nazev;
+  final IconData ikona;
+}
+
+/// Komu jde zvěř v kůži (podle příručky SVS „Co s ulovenou zvěřinou“, 3/2026).
+enum OdberatelVKuzi {
+  spotrebitel('Konečný spotřebitel (domácnost)'),
+  prodejna('Maloobchodní prodejna registrovaná KVS'),
+  zarizeni('Restaurace nebo jiné zařízení registrované KVS'),
+  trziste('Tržnice nebo tržiště (jen drobná zvěř)');
+
+  const OdberatelVKuzi(this.nazev);
+  final String nazev;
+}

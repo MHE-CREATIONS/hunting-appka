@@ -36,6 +36,16 @@ class Honitby extends Table with _Casy {
   /// Výměra v hektarech podle NLI (od verze schématu 2).
   RealColumn get vymeraHa => real().nullable()();
   TextColumn get poznamka => text().nullable()();
+
+  // Uživatel honitby, objednavatel vyšetření na SVÚ (od verze schématu 3).
+  TextColumn get uzivatelNazev => text().nullable()();
+  TextColumn get uzivatelAdresa => text().nullable()();
+  TextColumn get uzivatelPsc => text().nullable()();
+  TextColumn get uzivatelIc => text().nullable()();
+  TextColumn get uzivatelDic => text().nullable()();
+  TextColumn get uzivatelTelefon => text().nullable()();
+  TextColumn get uzivatelEmail => text().nullable()();
+  TextColumn get okres => text().nullable()();
 }
 
 /// Vlastní části honitby: úseky, leče, klidové zóny a podobně.
@@ -90,18 +100,123 @@ class DoplneniTabulka extends Table with _Casy {
   TextColumn get poznamka => text().nullable()();
 }
 
-@DriftDatabase(tables: [Honitby, Zony, ZarizeniTabulka, DoplneniTabulka])
+/// Plomby vydané orgánem státní správy myslivosti (§ 49 odst. 1 zákona o myslivosti).
+@DataClassName('Plomba')
+class Plomby extends Table with _Casy {
+  IntColumn get id => integer().autoIncrement()();
+  TextColumn get serie => text().nullable()();
+  TextColumn get cislo => text()();
+  IntColumn get rok => integer()();
+
+  /// Pro jaký druh plomba je (když je to na plombě nebo ve výdejce uvedeno).
+  TextColumn get druh => text().nullable()();
+  TextColumn get stav => textEnum<StavPlomby>().withDefault(Constant(StavPlomby.volna.name))();
+  TextColumn get poznamka => text().nullable()();
+}
+
+/// Ulovený, dohledaný nebo nalezený kus.
+@DataClassName('Ulovek')
+class Ulovky extends Table with _Casy {
+  IntColumn get id => integer().autoIncrement()();
+  IntColumn get honitbaId => integer().nullable().references(Honitby, #id, onDelete: KeyAction.setNull)();
+  DateTimeColumn get datum => dateTime()();
+  TextColumn get druh => text()();
+  TextColumn get kategorie => text().nullable()();
+  TextColumn get pohlavi => textEnum<Pohlavi>().withDefault(Constant(Pohlavi.neurceno.name))();
+  TextColumn get zpusob => textEnum<ZpusobUlovku>().withDefault(Constant(ZpusobUlovku.individualni.name))();
+
+  /// Hmotnost vyvrženého kusu v kg.
+  RealColumn get hmotnostKg => real().nullable()();
+  RealColumn get lat => real().nullable()();
+  RealColumn get lon => real().nullable()();
+  IntColumn get plombaId => integer().nullable().references(Plomby, #id, onDelete: KeyAction.setNull)();
+  TextColumn get lovec => text().nullable()();
+  TextColumn get cisloPovolenky => text().nullable()();
+
+  // Prohlídka proškolenou osobou (zákon 166/1999 Sb. ve znění od 1. 4. 2025).
+  DateTimeColumn get prohlidkaDatum => dateTime().nullable()();
+  TextColumn get proskolenaOsoba => text().nullable()();
+  TextColumn get proskolenaOsobaCislo => text().nullable()();
+  BoolColumn get riziko => boolean().withDefault(const Constant(false))();
+  TextColumn get poznamka => text().nullable()();
+}
+
+/// Vyšetření na svalovce (trichinely) a uložený protokol.
+@DataClassName('Vysetreni')
+class VysetreniTabulka extends Table with _Casy {
+  @override
+  String get tableName => 'vysetreni';
+
+  IntColumn get id => integer().autoIncrement()();
+  IntColumn get ulovekId => integer().references(Ulovky, #id, onDelete: KeyAction.cascade)();
+  DateTimeColumn get odebrano => dateTime()();
+  TextColumn get metoda =>
+      textEnum<MetodaVysetreni>().withDefault(Constant(MetodaVysetreni.traviciAkreditovana.name))();
+  TextColumn get laborator => text().nullable()();
+  TextColumn get cisloProtokolu => text().nullable()();
+  BoolColumn get pirko => boolean().withDefault(const Constant(true))();
+  TextColumn get vysledek => textEnum<VysledekVysetreni>().withDefault(Constant(VysledekVysetreni.ceka.name))();
+  DateTimeColumn get datumVysledku => dateTime().nullable()();
+
+  /// Cesta k souboru protokolu (PDF nebo fotka) v úložišti aplikace.
+  TextColumn get protokolSoubor => text().nullable()();
+  TextColumn get poznamka => text().nullable()();
+}
+
+/// Naložení s kusem: vlastní spotřeba, prodej v kůži, výkup, likvidace.
+/// Jeden kus může mít víc záznamů (např. prodej více spotřebitelům).
+@DataClassName('Nalozeni')
+class NalozeniTabulka extends Table with _Casy {
+  @override
+  String get tableName => 'nalozeni';
+
+  IntColumn get id => integer().autoIncrement()();
+  IntColumn get ulovekId => integer().references(Ulovky, #id, onDelete: KeyAction.cascade)();
+  TextColumn get typ => textEnum<TypNalozeni>()();
+  TextColumn get odberatelTyp => textEnum<OdberatelVKuzi>().nullable()();
+  DateTimeColumn get datum => dateTime()();
+
+  /// Jméno nebo firma odběratele, u likvidace asanační podnik.
+  TextColumn get odberatel => text().nullable()();
+  TextColumn get odberatelAdresa => text().nullable()();
+  RealColumn get mnozstviKg => real().nullable()();
+  RealColumn get cenaKc => real().nullable()();
+  TextColumn get doklad => text().nullable()();
+  TextColumn get poznamka => text().nullable()();
+}
+
+@DriftDatabase(
+  tables: [Honitby, Zony, ZarizeniTabulka, DoplneniTabulka, Plomby, Ulovky, VysetreniTabulka, NalozeniTabulka],
+)
 class Databaze extends _$Databaze {
   Databaze([QueryExecutor? executor]) : super(executor ?? driftDatabase(name: 'lovecka_appka'));
 
   @override
-  int get schemaVersion => 2;
+  int get schemaVersion => 3;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
     onCreate: (m) => m.createAll(),
     onUpgrade: (m, z, na) async {
       if (z < 2) await m.addColumn(honitby, honitby.vymeraHa);
+      if (z < 3) {
+        for (final sloupec in [
+          honitby.uzivatelNazev,
+          honitby.uzivatelAdresa,
+          honitby.uzivatelPsc,
+          honitby.uzivatelIc,
+          honitby.uzivatelDic,
+          honitby.uzivatelTelefon,
+          honitby.uzivatelEmail,
+          honitby.okres,
+        ]) {
+          await m.addColumn(honitby, sloupec);
+        }
+        await m.createTable(plomby);
+        await m.createTable(ulovky);
+        await m.createTable(vysetreniTabulka);
+        await m.createTable(nalozeniTabulka);
+      }
     },
     beforeOpen: (details) async {
       await customStatement('PRAGMA foreign_keys = ON');
@@ -168,4 +283,94 @@ class Databaze extends _$Databaze {
   }
 
   Future<void> smazHonitbu(int id) => (delete(honitby)..where((t) => t.id.equals(id))).go();
+
+  Future<void> upravHonitbu(int id, HonitbyCompanion zmeny) =>
+      (update(honitby)..where((t) => t.id.equals(id))).write(zmeny.copyWith(zmeneno: Value(DateTime.now())));
+
+  // Plomby
+
+  Stream<List<Plomba>> sledujPlomby() =>
+      (select(plomby)..orderBy([(t) => OrderingTerm.desc(t.rok), (t) => OrderingTerm.asc(t.cislo)])).watch();
+
+  /// Přidá řadu plomb, např. čísla 101 až 120. Čísla se ukládají jako text,
+  /// aby se zachovaly úvodní nuly (0101).
+  Future<int> pridejPlomby({String? serie, required String od, String? doCisla, required int rok, String? druh}) async {
+    final cisla = <String>[];
+    final a = int.tryParse(od);
+    final b = doCisla == null || doCisla.isEmpty ? a : int.tryParse(doCisla);
+    if (a != null && b != null && b >= a && b - a < 1000) {
+      for (var i = a; i <= b; i++) {
+        cisla.add(i.toString().padLeft(od.length, '0'));
+      }
+    } else {
+      cisla.add(od);
+    }
+    await batch((d) {
+      d.insertAll(plomby, [
+        for (final c in cisla) PlombyCompanion.insert(serie: Value(serie), cislo: c, rok: rok, druh: Value(druh)),
+      ]);
+    });
+    return cisla.length;
+  }
+
+  Future<void> nastavStavPlomby(int id, StavPlomby stav) => (update(
+    plomby,
+  )..where((t) => t.id.equals(id))).write(PlombyCompanion(stav: Value(stav), zmeneno: Value(DateTime.now())));
+
+  Future<void> smazPlombu(int id) => (delete(plomby)..where((t) => t.id.equals(id))).go();
+
+  // Úlovky
+
+  Stream<List<Ulovek>> sledujUlovky() => (select(ulovky)..orderBy([(t) => OrderingTerm.desc(t.datum)])).watch();
+
+  Stream<Ulovek?> sledujUlovek(int id) => (select(ulovky)..where((t) => t.id.equals(id))).watchSingleOrNull();
+
+  /// Uloží úlovek. Přidělená plomba se označí jako použitá, předchozí
+  /// plomba (při úpravě) se vrátí mezi volné.
+  Future<int> ulozUlovek(UlovkyCompanion data, {int? id}) => transaction(() async {
+    int? puvodniPlomba;
+    if (id != null) {
+      puvodniPlomba = (await (select(ulovky)..where((t) => t.id.equals(id))).getSingle()).plombaId;
+    }
+    final novaPlomba = data.plombaId.present ? data.plombaId.value : puvodniPlomba;
+    if (puvodniPlomba != null && puvodniPlomba != novaPlomba) {
+      await nastavStavPlomby(puvodniPlomba, StavPlomby.volna);
+    }
+    if (novaPlomba != null) await nastavStavPlomby(novaPlomba, StavPlomby.pouzita);
+    if (id == null) return into(ulovky).insert(data);
+    await (update(ulovky)..where((t) => t.id.equals(id))).write(data.copyWith(zmeneno: Value(DateTime.now())));
+    return id;
+  });
+
+  Future<void> smazUlovek(int id) => transaction(() async {
+    final u = await (select(ulovky)..where((t) => t.id.equals(id))).getSingleOrNull();
+    if (u?.plombaId != null) await nastavStavPlomby(u!.plombaId!, StavPlomby.volna);
+    await (delete(ulovky)..where((t) => t.id.equals(id))).go();
+  });
+
+  // Vyšetření a naložení
+
+  Stream<List<Vysetreni>> sledujVysetreni() =>
+      (select(vysetreniTabulka)..orderBy([(t) => OrderingTerm.desc(t.odebrano)])).watch();
+
+  Future<int> ulozVysetreni(VysetreniTabulkaCompanion data, {int? id}) async {
+    if (id == null) return into(vysetreniTabulka).insert(data);
+    await (update(
+      vysetreniTabulka,
+    )..where((t) => t.id.equals(id))).write(data.copyWith(zmeneno: Value(DateTime.now())));
+    return id;
+  }
+
+  Future<void> smazVysetreni(int id) => (delete(vysetreniTabulka)..where((t) => t.id.equals(id))).go();
+
+  Stream<List<Nalozeni>> sledujNalozeni() =>
+      (select(nalozeniTabulka)..orderBy([(t) => OrderingTerm.desc(t.datum)])).watch();
+
+  Future<int> ulozNalozeni(NalozeniTabulkaCompanion data, {int? id}) async {
+    if (id == null) return into(nalozeniTabulka).insert(data);
+    await (update(nalozeniTabulka)..where((t) => t.id.equals(id))).write(data.copyWith(zmeneno: Value(DateTime.now())));
+    return id;
+  }
+
+  Future<void> smazNalozeni(int id) => (delete(nalozeniTabulka)..where((t) => t.id.equals(id))).go();
 }

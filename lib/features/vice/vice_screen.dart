@@ -32,6 +32,7 @@ class ViceScreen extends StatelessWidget {
             'Lovecký lístek, pojištění, zbrojní oprávnění',
             '/vice/doklady',
           ),
+          polozka(Icons.label_outline, 'Plomby', 'Vydané, použité, ztracené a vrácené plomby', '/vice/plomby'),
           polozka(Icons.event_note_outlined, 'Doby lovu', 'Kalendář podle druhů a typu území', '/vice/doby-lovu'),
           const Divider(),
           polozka(Icons.palette_outlined, 'Vzhled', 'Tmavý, noční červený nebo denní režim', '/vice/vzhled'),

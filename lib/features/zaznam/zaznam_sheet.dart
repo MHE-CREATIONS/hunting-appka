@@ -48,7 +48,11 @@ class _ZaznamSheet extends StatelessWidget {
             ListTile(
               leading: const Icon(Icons.emoji_nature_outlined),
               title: const Text('Úlovek'),
-              onTap: () => pripravujeme('Evidence úlovků'),
+              subtitle: const Text('Plomba, prohlídka, vyšetření a naložení'),
+              onTap: () {
+                Navigator.of(context).pop();
+                context.push('/denik/ulovek/novy');
+              },
             ),
             ListTile(
               leading: const Icon(Icons.inventory_2_outlined),
