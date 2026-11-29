@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Barvy z manuálu MHE: pozadí tmavého režimu a lesní zelená. -->
+    <color name="pozadi_tmave">#121F17</color>
+    <color name="lesni_zelena">#20392A</color>
+    <color name="zlaty_oker">#CE9240</color>
+</resources>

@@ -1,0 +1,449 @@
+import 'dart:async';
+import 'dart:convert';
+import 'dart:math' show Point;
+
+import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:maplibre_gl/maplibre_gl.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../../core/geo.dart';
+import '../../core/poloha.dart';
+import '../../data/databaze.dart';
+import '../../data/providers.dart';
+import '../../theme/motiv_controller.dart';
+import '../../theme/motivy.dart';
+import 'detail_zarizeni_sheet.dart';
+import 'honitba_sheet.dart';
+import 'mapa_stav.dart';
+import 'novy_bod_sheet.dart';
+import 'vrstvy_sheet.dart';
+
+/// Hlavní obrazovka. Aplikace se otevírá rovnou na mapě.
+class MapaScreen extends ConsumerStatefulWidget {
+  const MapaScreen({super.key});
+
+  @override
+  ConsumerState<MapaScreen> createState() => _MapaScreenState();
+}
+
+class _MapaScreenState extends ConsumerState<MapaScreen> {
+  static const _zdrojNli = 'nli-obrysy';
+  static const _zdrojMojeHonitby = 'moje-honitby';
+  static const _zdrojZarizeni = 'zarizeni';
+  static const _vrstvaPodklad = 'podklad';
+  static const _vrstvaNli = 'nli-obrysy-cara';
+  static const _vrstvaMojeVypln = 'moje-honitby-vypln';
+  static const _vrstvaMojeCara = 'moje-honitby-cara';
+  static const _vrstvaBody = 'zarizeni-body';
+  static const _vrstvaPopisky = 'zarizeni-popisky';
+
+  /// Hranice NLI se načítají od tohoto přiblížení (jinak by výřez byl obří).
+  static const _minZoomNli = 11.0;
+
+  MapLibreMapController? _mapa;
+  bool _stylNacten = false;
+  bool _sledujiPolohu = false;
+  CameraPosition _kamera = const CameraPosition(target: LatLng(49.80, 15.47), zoom: 6.6);
+
+  /// Výřez, pro který už máme obrysy NLI, a obrysy samotné (přežijí změnu stylu).
+  Vyrez? _nliVyrez;
+  List<Polygon> _nliObrysy = const [];
+  int _nliPozadavek = 0;
+
+  @override
+  void initState() {
+    super.initState();
+    // O polohu požádáme hned při startu, mapa je hlavní obrazovka.
+    WidgetsBinding.instance.addPostFrameCallback((_) => ref.read(stavPolohyProvider.notifier).pozadej());
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final motiv = ref.watch(motivProvider);
+    final podklad = ref.watch(nastaveniMapyProvider.select((n) => n.podklad));
+    final poloha = ref.watch(stavPolohyProvider);
+    final barvy = Theme.of(context).colorScheme;
+
+    ref.listen(zarizeniProvider, (_, dalsi) => _obnovZarizeni(dalsi.value));
+    ref.listen(honitbyProvider, (_, dalsi) => _obnovMojeHonitby(dalsi.value));
+    ref.listen(nastaveniMapyProvider, (_, _) => _pouzijNastaveni());
+    ref.listen(cilMapyProvider, (_, cil) => _ukazCil(cil));
+
+    return Scaffold(
+      body: Stack(
+        children: [
+          MapLibreMap(
+            // Změna podkladu nebo světlý/tmavý styl = nová mapa se stejnou kamerou.
+            key: ValueKey('${podklad.name}-${motiv == Motiv.denni}'),
+            styleString: podklad.styl(motiv),
+            initialCameraPosition: _kamera,
+            myLocationEnabled: poloha == StavPolohy.povoleno,
+            myLocationTrackingMode: _sledujiPolohu ? MyLocationTrackingMode.tracking : MyLocationTrackingMode.none,
+            myLocationRenderMode: MyLocationRenderMode.compass,
+            compassEnabled: true,
+            compassViewPosition: CompassViewPosition.topLeft,
+            compassViewMargins: const Point(16, 120),
+            attributionButtonPosition: AttributionButtonPosition.bottomLeft,
+            logoEnabled: false,
+            trackCameraPosition: true,
+            onMapCreated: (c) {
+              _mapa = c;
+              _stylNacten = false;
+            },
+            onStyleLoadedCallback: _poNacteniStylu,
+            onMapLongClick: (_, souradnice) => _novyBod(souradnice),
+            onMapClick: _klepnuti,
+            onCameraIdle: _kameraStoji,
+            onCameraTrackingDismissed: () => setState(() => _sledujiPolohu = false),
+          ),
+          // Noční režim: červený tlumicí filtr přes celou mapu.
+          if (motiv == Motiv.nocni)
+            const IgnorePointer(
+              child: ColoredBox(color: Color(0xA6300000), child: SizedBox.expand()),
+            ),
+          SafeArea(
+            child: Padding(
+              padding: const EdgeInsets.all(12),
+              child: Align(
+                alignment: Alignment.topRight,
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    _MapoveTlacitko(
+                      ikona: Icons.layers_outlined,
+                      popis: 'Vrstvy mapy',
+                      onPressed: () => ukazVrstvy(context),
+                    ),
+                    const SizedBox(height: 12),
+                    _MapoveTlacitko(
+                      ikona: motiv == Motiv.nocni ? Icons.dark_mode : Icons.dark_mode_outlined,
+                      popis: motiv == Motiv.nocni ? 'Vypnout noční režim' : 'Zapnout noční červený režim',
+                      aktivni: motiv == Motiv.nocni,
+                      onPressed: () => ref.read(motivProvider.notifier).prepniNocni(),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+          Positioned(
+            right: 12,
+            bottom: 16,
+            child: _MapoveTlacitko(
+              ikona: _sledujiPolohu ? Icons.my_location : Icons.location_searching,
+              popis: 'Moje poloha',
+              aktivni: _sledujiPolohu,
+              onPressed: _mojePoloha,
+            ),
+          ),
+          Positioned(
+            left: 12,
+            right: 84,
+            bottom: 24,
+            child: IgnorePointer(
+              child: Text(
+                'Klepnutím vyberete honitbu, dlouhým stiskem přidáte místo',
+                style: TextStyle(
+                  color: barvy.onSurface,
+                  fontSize: 13,
+                  shadows: [
+                    Shadow(color: barvy.surface, blurRadius: 6),
+                    Shadow(color: barvy.surface, blurRadius: 2),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Future<void> _poNacteniStylu() async {
+    final mapa = _mapa;
+    if (mapa == null) return;
+    final motiv = ref.read(motivProvider);
+    final podklad = ref.read(nastaveniMapyProvider).podklad;
+    final tmava = motiv != Motiv.denni;
+
+    // Rastrový podklad je světlý. Ve tmě ho jen mírně ztlumíme, ať je čitelný a neoslňuje.
+    if (podklad.rastrovy && tmava) {
+      await mapa.setLayerProperties(
+        _vrstvaPodklad,
+        RasterLayerProperties(rasterBrightnessMax: podklad == Podklad.ortofoto ? 0.7 : 0.82),
+      );
+    }
+
+    // Hranice honiteb podle NLI (vektorově, bez vodoznaku).
+    await mapa.addGeoJsonSource(_zdrojNli, _obrysyGeojson(_nliObrysy));
+    await mapa.addLineLayer(
+      _zdrojNli,
+      _vrstvaNli,
+      LineLayerProperties(
+        lineColor: podklad == Podklad.ortofoto ? '#FF5A4E' : '#C2185B',
+        lineWidth: [
+          'interpolate',
+          ['linear'],
+          ['zoom'],
+          11,
+          1.5,
+          15,
+          3,
+        ],
+        lineOpacity: 0.85,
+        lineDasharray: [3, 1.5],
+      ),
+    );
+
+    // Moje uložené honitby: výrazná okrová hranice a jemná výplň.
+    await mapa.addGeoJsonSource(_zdrojMojeHonitby, _honitbyGeojson(ref.read(honitbyProvider).value ?? const []));
+    await mapa.addFillLayer(
+      _zdrojMojeHonitby,
+      _vrstvaMojeVypln,
+      const FillLayerProperties(fillColor: '#CE9240', fillOpacity: 0.08),
+    );
+    await mapa.addLineLayer(
+      _zdrojMojeHonitby,
+      _vrstvaMojeCara,
+      LineLayerProperties(
+        lineColor: '#CE9240',
+        lineWidth: [
+          'interpolate',
+          ['linear'],
+          ['zoom'],
+          8,
+          2,
+          15,
+          4.5,
+        ],
+        lineOpacity: 0.95,
+      ),
+    );
+
+    await mapa.addGeoJsonSource(_zdrojZarizeni, _geojson(ref.read(zarizeniProvider).value ?? const []));
+    await mapa.addCircleLayer(
+      _zdrojZarizeni,
+      _vrstvaBody,
+      CircleLayerProperties(
+        circleRadius: 9,
+        circleColor: ['get', 'barva'],
+        circleStrokeWidth: 2.5,
+        circleStrokeColor: tmava ? '#121F17' : '#FAF5EE',
+      ),
+    );
+    await mapa.addSymbolLayer(
+      _zdrojZarizeni,
+      _vrstvaPopisky,
+      SymbolLayerProperties(
+        textField: ['get', 'nazev'],
+        textFont: ['Noto Sans Regular'],
+        textSize: 13,
+        textOffset: [0, 1.3],
+        textAnchor: 'top',
+        textColor: tmava ? '#FAF5EE' : '#20392A',
+        textHaloColor: tmava ? '#121F17' : '#FAF5EE',
+        textHaloWidth: 1.5,
+      ),
+      minzoom: 12,
+    );
+
+    _stylNacten = true;
+    await _pouzijNastaveni();
+    final cil = ref.read(cilMapyProvider);
+    if (cil != null) await _ukazCil(cil);
+  }
+
+  Future<void> _pouzijNastaveni() async {
+    final mapa = _mapa;
+    if (mapa == null || !_stylNacten) return;
+    final n = ref.read(nastaveniMapyProvider);
+    await mapa.setLayerVisibility(_vrstvaNli, n.hraniceHoniteb);
+    await mapa.setLayerVisibility(_vrstvaBody, n.zarizeni);
+    await mapa.setLayerVisibility(_vrstvaPopisky, n.zarizeni);
+    if (n.hraniceHoniteb) await _nactiObrysyNli();
+  }
+
+  Future<void> _ukazCil(Vyrez? cil) async {
+    final mapa = _mapa;
+    if (cil == null || mapa == null || !_stylNacten) return;
+    ref.read(cilMapyProvider.notifier).hotovo();
+    await mapa.animateCamera(
+      CameraUpdate.newLatLngBounds(
+        LatLngBounds(southwest: LatLng(cil.jih, cil.zapad), northeast: LatLng(cil.sever, cil.vychod)),
+        left: 40,
+        top: 80,
+        right: 40,
+        bottom: 80,
+      ),
+    );
+  }
+
+  Future<void> _kameraStoji() async {
+    final mapa = _mapa;
+    if (mapa == null) return;
+    _kamera = mapa.cameraPosition ?? _kamera;
+    final b = await mapa.getVisibleRegion();
+    ref.read(vyrezMapyProvider.notifier).nastav(_naVyrez(b));
+    if (ref.read(nastaveniMapyProvider).hraniceHoniteb) await _nactiObrysyNli();
+  }
+
+  static Vyrez _naVyrez(LatLngBounds b) => Vyrez(
+    jih: b.southwest.latitude,
+    zapad: b.southwest.longitude,
+    sever: b.northeast.latitude,
+    vychod: b.northeast.longitude,
+  );
+
+  /// Stáhne obrysy honiteb NLI pro viditelný výřez (s rezervou kolem), pokud
+  /// je mapa dost přiblížená a výřez ještě nemáme.
+  Future<void> _nactiObrysyNli() async {
+    final mapa = _mapa;
+    if (mapa == null || !_stylNacten || (mapa.cameraPosition?.zoom ?? 0) < _minZoomNli) return;
+    final viditelny = _naVyrez(await mapa.getVisibleRegion());
+    final nacteny = _nliVyrez;
+    if (nacteny != null && nacteny.obsahuje(viditelny)) return;
+    final vyrez = viditelny.rozsir(0.5);
+    final pozadavek = ++_nliPozadavek;
+    try {
+      final obrysy = await ref.read(nliKlientProvider).obrysyVeVyrezu(vyrez);
+      if (pozadavek != _nliPozadavek || !mounted) return;
+      _nliVyrez = vyrez;
+      _nliObrysy = obrysy;
+      if (_stylNacten) await _mapa?.setGeoJsonSource(_zdrojNli, _obrysyGeojson(obrysy));
+    } on Exception {
+      // Bez signálu nebo výpadek NLI: hranice se zkusí znovu při dalším posunu mapy.
+    }
+  }
+
+  static Map<String, dynamic> _obrysyGeojson(List<Polygon> obrysy) => {
+    'type': 'FeatureCollection',
+    'features': [
+      for (final p in obrysy) {'type': 'Feature', 'properties': <String, dynamic>{}, 'geometry': p.geojsonGeometrie},
+    ],
+  };
+
+  static Map<String, dynamic> _honitbyGeojson(List<Honitba> honitby) => {
+    'type': 'FeatureCollection',
+    'features': [
+      for (final h in honitby)
+        if (h.hraniceGeojson != null)
+          {
+            'type': 'Feature',
+            'properties': {'id': h.id, 'nazev': h.nazev},
+            'geometry': jsonDecode(h.hraniceGeojson!),
+          },
+    ],
+  };
+
+  Future<void> _obnovMojeHonitby(List<Honitba>? seznam) async {
+    if (seznam == null || !_stylNacten) return;
+    await _mapa?.setGeoJsonSource(_zdrojMojeHonitby, _honitbyGeojson(seznam));
+  }
+
+  Future<void> _obnovZarizeni(List<Zarizeni>? seznam) async {
+    if (seznam == null || !_stylNacten) return;
+    await _mapa?.setGeoJsonSource(_zdrojZarizeni, _geojson(seznam));
+  }
+
+  Map<String, dynamic> _geojson(List<Zarizeni> seznam) => {
+    'type': 'FeatureCollection',
+    'features': [
+      for (final z in seznam)
+        {
+          'type': 'Feature',
+          'id': z.id,
+          'properties': {'id': z.id, 'nazev': z.nazev, 'barva': _hex(z.typ.barva)},
+          'geometry': {
+            'type': 'Point',
+            'coordinates': [z.lon, z.lat],
+          },
+        },
+    ],
+  };
+
+  static String _hex(Color c) => '#${(c.toARGB32() & 0xFFFFFF).toRadixString(16).padLeft(6, '0')}';
+
+  Future<void> _novyBod(LatLng souradnice) async {
+    HapticFeedback.mediumImpact();
+    await ukazNovyBod(context, lat: souradnice.latitude, lon: souradnice.longitude);
+  }
+
+  Future<void> _klepnuti(Point<double> bod, LatLng souradnice) async {
+    final mapa = _mapa;
+    if (mapa == null || !_stylNacten) return;
+    final nalezene = await mapa.queryRenderedFeatures(bod, [_vrstvaBody], null);
+    if (!mounted) return;
+    if (nalezene.isNotEmpty) {
+      final vlastnosti = (nalezene.first as Map)['properties'] as Map?;
+      final id = (vlastnosti?['id'] as num?)?.toInt();
+      final z = ref.read(zarizeniProvider).value?.where((z) => z.id == id).firstOrNull;
+      if (z != null) await ukazDetailZarizeni(context, z);
+      return;
+    }
+    final s = (lat: souradnice.latitude, lon: souradnice.longitude);
+    // Uvnitř uložené honitby ukážeme ji, jinak se zeptáme NLI.
+    for (final h in ref.read(honitbyProvider).value ?? const <Honitba>[]) {
+      if (h.hraniceGeojson != null && Polygon.zGeojson(h.hraniceGeojson!).obsahuje(s)) {
+        await ukazUlozenouHonitbu(context, h);
+        return;
+      }
+    }
+    if (ref.read(nastaveniMapyProvider).hraniceHoniteb && (mapa.cameraPosition?.zoom ?? 0) >= 9) {
+      await ukazHonitbuVBode(context, s);
+    }
+  }
+
+  Future<void> _mojePoloha() async {
+    final ok = await ref.read(stavPolohyProvider.notifier).pozadej();
+    if (!mounted) return;
+    if (!ok) {
+      final stav = ref.read(stavPolohyProvider);
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            stav == StavPolohy.vypnuto
+                ? 'Poloha je v telefonu vypnutá. Zapněte ji v rychlém nastavení.'
+                : 'Aplikace nemá povolený přístup k poloze. Povolte ho v nastavení telefonu.',
+          ),
+        ),
+      );
+      return;
+    }
+    setState(() => _sledujiPolohu = true);
+    final p = await ref.refresh(posledniPolohaProvider.future);
+    if (p != null) {
+      await _mapa?.animateCamera(CameraUpdate.newLatLngZoom(LatLng(p.lat, p.lon), 15));
+    }
+  }
+}
+
+class _MapoveTlacitko extends StatelessWidget {
+  const _MapoveTlacitko({required this.ikona, required this.popis, required this.onPressed, this.aktivni = false});
+
+  final IconData ikona;
+  final String popis;
+  final VoidCallback onPressed;
+  final bool aktivni;
+
+  @override
+  Widget build(BuildContext context) {
+    final barvy = Theme.of(context).colorScheme;
+    return Tooltip(
+      message: popis,
+      child: Material(
+        color: aktivni ? barvy.primary : barvy.surfaceContainer,
+        shape: const CircleBorder(),
+        elevation: 3,
+        child: InkWell(
+          customBorder: const CircleBorder(),
+          onTap: onPressed,
+          child: SizedBox.square(
+            dimension: minDotyk,
+            child: Icon(ikona, size: 28, color: aktivni ? barvy.onPrimary : barvy.onSurface, semanticLabel: popis),
+          ),
+        ),
+      ),
+    );
+  }
+}
