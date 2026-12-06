@@ -1,39 +1,36 @@
 #!/usr/bin/env bash
-# Průzkum mapového portálu NLI „Honitby ČR“ (https://ga.nli.gov.cz/DsNli/Mysl/).
+# Průzkum služeb za portálem NLI „Honitby ČR“ (https://ga.nli.gov.cz/DsNli/Mysl/).
 set -u
-B="https://ga.nli.gov.cz/DsNli/Mysl/"
 UA="Mozilla/5.0 (huntxp-kontrola)"
 mkdir -p portal && cd portal || exit 0
 cisti() { tr -cd '\11\12\15\40-\176\200-\377'; }
-curl -sL -A "$UA" -m 60 "$B" -o index.html
-i=0
-for z in $(grep -oE '(src|href)="[^"]+\.js(on)?"' index.html | sed -E 's/^(src|href)="//; s/"$//' | sort -u); do
-  i=$((i+1)); case "$z" in http*) u="$z";; /*) u="https://ga.nli.gov.cz$z";; *) u="$B$z";; esac
-  curl -sL -A "$UA" -m 60 "$u" -o "f$i.js"
-done
-vyrez() { # soubor, text, bajtů
-  for o in $(grep -aobF "$2" "$1" | head -3 | cut -d: -f1); do
-    dd if="$1" bs=1 skip=$((o>150?o-150:0)) count=$3 2>/dev/null | cisti; echo; echo "--"
-  done
-}
-echo "== Soubory =="; ls -la f*.js
-echo "== Konfigurace WFS honiteb =="
-for f in f*.js; do vyrez "$f" '"id":"Nli_WfsMysl"' 1400; done
-echo "== ServiceMap: SuggestHoni / BboxHonitby =="
-for f in f*.js; do vyrez "$f" 'SuggestHoni(' 700; vyrez "$f" 'BboxHonitby(' 700; done
+stav() { curl -s -o odp.tmp -A "$UA" -m 120 -w "%{http_code} %{content_type} %{size_download} B" "$@"; }
+ukaz() { echo "$1 -> $(stav "$1")"; head -c ${2:-1500} odp.tmp | cisti | tr '\n' ' '; echo; echo; }
+W="https://gp.nli.gov.cz/wfs_uhul/service.svc/get"
 
-stav() { curl -s -o odp.tmp -A "$UA" -m 90 -w "%{http_code} %{content_type} %{size_download} B" "$@"; }
-echo "== Dlaždice honiteb s Referer =="
-for zyx in "10/671/559" "12/2691/2237"; do
-  echo "$zyx -> $(stav -e "$B" "https://gpc.nli.gov.cz/tiles/mercator/mysl/honi/last/$zyx.png")"
+echo "== WFS UHUL: typ mysl_honi a licence =="
+curl -s -A "$UA" -m 120 "$W?SERVICE=WFS&REQUEST=GetCapabilities" -o cap.xml -w "%{http_code} %{size_download} B\n"
+cisti < cap.xml | tr '\n' ' ' | grep -oE '<(ows:)?(Fees|AccessConstraints)>[^<]*' | head
+cisti < cap.xml | tr '\n' ' ' | grep -oE '<(wfs:)?FeatureType>.{0,200}mysl_honi.{0,900}' | head -c 1500; echo
+cisti < cap.xml | tr '\n' ' ' | grep -oE 'outputFormat.{0,800}' | head -c 1200; echo
+echo "== DescribeFeatureType =="
+ukaz "$W?SERVICE=WFS&VERSION=2.0.0&REQUEST=DescribeFeatureType&TYPENAMES=gmgml:mysl_honi" 3000
+BB="49.15,16.30,49.17,16.33,urn:ogc:def:crs:EPSG::4326"
+echo "== GetFeature GML (WGS84) =="
+ukaz "$W?SERVICE=WFS&VERSION=2.0.0&REQUEST=GetFeature&TYPENAMES=gmgml:mysl_honi&COUNT=1&SRSNAME=urn:ogc:def:crs:EPSG::4326&BBOX=$BB" 2500
+echo "== GetFeature GeoJSON? =="
+for f in "application/json" "application/geo%2Bjson" "json"; do
+  ukaz "$W?SERVICE=WFS&VERSION=2.0.0&REQUEST=GetFeature&TYPENAMES=gmgml:mysl_honi&COUNT=1&SRSNAME=EPSG:4326&BBOX=$BB&OUTPUTFORMAT=$f" 800
 done
-echo "== ČÚZK ZTM (Základní topografická mapa) =="
-for zyx in "8/87/139" "13/2808/4474" "16/22466/35792" "17/44932/71584" "18/89864/143168"; do
-  echo "ags.cuzk.gov.cz ZTM_WM $zyx -> $(stav "https://ags.cuzk.gov.cz/arcgis1/rest/services/ZTM_WM/MapServer/tile/$zyx")"
+echo "== GetFeature podle kódu =="
+F='<fes:Filter xmlns:fes="http://www.opengis.net/fes/2.0"><fes:PropertyIsLike wildCard="*" singleChar="?" escapeChar="\"><fes:ValueReference>OZNACENI</fes:ValueReference><fes:Literal>CZ6208110007</fes:Literal></fes:PropertyIsLike></fes:Filter>'
+ukaz "$W?SERVICE=WFS&VERSION=2.0.0&REQUEST=GetFeature&TYPENAMES=gmgml:mysl_honi&COUNT=1&RESULTTYPE=hits&FILTER=$(printf %s "$F" | jq -sRr @uri)" 600
+echo "== ServiceMap SuggestHoni =="
+ukaz "https://gp.nli.gov.cz/ws.Map/ServiceMap.svc/SuggestHoni?Count=5&Phrase=Ivan" 2000
+ukaz "https://gp.nli.gov.cz/ws.Map/ServiceMap.svc/SuggestHoni?Phrase=CZ62081" 1500
+echo "== ČÚZK katastr WMTS =="
+curl -s -A "$UA" -m 60 "https://services.cuzk.gov.cz/wmts/local-km-wmts-google/rest/WMTS/1.0.0/WMTSCapabilities.xml" | cisti | tr '\n' ' ' | grep -oE '<Layer>.{0,1500}' | head -c 2000; echo
+for t in "default/googlemapscompatibleext2:epsg:3857/16/22466/35792" "default/GoogleMapsCompatible/16/22466/35792" "default/default/16/22466/35792"; do
+  echo "$t -> $(stav "https://services.cuzk.gov.cz/wmts/local-km-wmts-google/rest/WMTS/$t")"
 done
-curl -s -A "$UA" -m 60 "https://ags.cuzk.gov.cz/arcgis1/rest/services/ZTM_WM/MapServer?f=pjson" | cisti | grep -E '"(level|copyrightText|maxScale|minScale|description)"' | head -30
-echo "== ČÚZK katastrální mapa WMTS =="
-curl -s -A "$UA" -m 60 "https://services.cuzk.gov.cz/wmts/local-km-wmts-google/rest/WMTS/1.0.0/WMTSCapabilities.xml" -o km.xml -w "%{http_code} %{size_download} B\n"
-[ -s km.xml ] || curl -s -A "$UA" -m 60 "https://services.cuzk.gov.cz/wmts/local-km-wmts-google/service.svc/get?SERVICE=WMTS&REQUEST=GetCapabilities" -o km.xml -w "%{http_code} %{size_download} B\n"
-cisti < km.xml | grep -oE '<ows:Identifier>[^<]*</ows:Identifier>|<ResourceURL[^>]*>|<Format>[^<]*</Format>|<ows:AccessConstraints>[^<]*|<ows:Fees>[^<]*' | sort -u | head -40
 exit 0
