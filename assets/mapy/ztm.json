@@ -1,0 +1,19 @@
+{
+  "version": 8,
+  "name": "Topografická (ZTM ČÚZK)",
+  "glyphs": "https://tiles.openfreemap.org/fonts/{fontstack}/{range}.pbf",
+  "sources": {
+    "podklad": {
+      "type": "raster",
+      "tiles": ["https://ags.cuzk.gov.cz/arcgis1/rest/services/ZTM_WM/MapServer/tile/{z}/{y}/{x}"],
+      "tileSize": 256,
+      "minzoom": 0,
+      "maxzoom": 18,
+      "attribution": "Základní topografická mapa © ČÚZK"
+    }
+  },
+  "layers": [
+    {"id": "pozadi", "type": "background", "paint": {"background-color": "#f2efe6"}},
+    {"id": "podklad", "type": "raster", "source": "podklad"}
+  ]
+}
