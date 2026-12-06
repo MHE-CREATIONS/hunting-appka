@@ -1,43 +1,45 @@
 #!/usr/bin/env bash
-# Průzkum mapového portálu NLI „Myslivost“ (https://ga.nli.gov.cz/DsNli/Mysl/).
-# Portál je JavaScriptová aplikace, proto vypíšeme adresy služeb a vrstev,
-# které načítá (z HTML, skriptů a konfiguračních JSON).
+# Průzkum mapového portálu NLI „Honitby ČR“ (https://ga.nli.gov.cz/DsNli/Mysl/).
+# Vypíše konfiguraci vrstev honiteb a vyzkouší služby, které portál používá.
 set -u
-BASE="https://ga.nli.gov.cz/DsNli/Mysl/"
+B="https://ga.nli.gov.cz/DsNli/Mysl/"
 UA="Mozilla/5.0 (huntxp-kontrola)"
 mkdir -p portal && cd portal || exit 0
-
-curl -sL -A "$UA" -m 60 "$BASE" -o index.html -w "index: %{http_code} %{size_download} B\n"
-echo "-- HTML:"; head -c 3000 index.html; echo
-grep -oE '(src|href)="[^"]+"' index.html | sed -E 's/^(src|href)="//; s/"$//' | sort -u > zdroje.txt
-echo "-- odkazované soubory:"; cat zdroje.txt
-
-absolutni() { case "$1" in http*) echo "$1";; /*) echo "https://ga.nli.gov.cz$1";; *) echo "$BASE$1";; esac; }
-
-i=0
-while read -r z; do
-  case "$z" in *.js|*.json) ;; *) continue;; esac
-  i=$((i+1)); u=$(absolutni "$z")
-  curl -sL -A "$UA" -m 60 "$u" -o "f$i" -w "$u -> %{http_code} %{size_download} B\n"
-done < zdroje.txt
-
-echo
-echo "== Adresy v kódu (služby, konfigurace) =="
-cat f* 2>/dev/null | grep -oE '"(https?:)?//[^" ]+"|'"'"'(https?:)?//[^'"'"' ]+'"'"'|"/[A-Za-z0-9_./-]*(api|Api|API|config|Config|json|wms|WMS|wmts|WMTS|rest|tile|Tile|ows|OWS|Service|service)[A-Za-z0-9_./?=&-]*"' \
-  | tr -d "\"'" | sort -u | head -300
-
-echo
-echo "== Okolí slov WMS / WMTS / layers / Honit v kódu =="
-for slovo in WMTS WMService Honitb honitb layers: GetCapabilities TileMatrix arcgis geoserver mapserver api/; do
-  echo "--- $slovo"
-  cat f* 2>/dev/null | grep -oE ".{0,160}$slovo.{0,200}" | head -8
+curl -sL -A "$UA" -m 60 "$B" -o index.html
+APP=$(grep -oE 'js/app\.[a-z0-9]+\.js' index.html | head -1)
+curl -sL -A "$UA" -m 60 "$B$APP" -o app.js
+for c in $(grep -oE 'js/chunk-[a-z0-9]+\.[a-z0-9]+\.js' index.html | sort -u); do
+  curl -sL -A "$UA" -m 60 "$B$c" -o "$(basename "$c")"
 done
+# Velký vendorový balík (knihovna mapy) vynecháme, konfigurace je jinde.
+find . -name 'chunk-*.js' -size +2M -delete
 
-echo
-echo "== Pokus o běžné konfigurace a API =="
-for p in config.json appsettings.json static/config.json api/config api/layers api/mapy ../api/ ../DsNli/api/; do
-  u=$(absolutni "$p")
-  echo "$u -> $(curl -s -o r.tmp -A "$UA" -m 30 -w '%{http_code} %{content_type} %{size_download} B' "$u")"
-  head -c 800 r.tmp | tr '\n' ' '; echo
+echo "== Konfigurace vrstev honiteb (Nli_*Mysl) =="
+cat app.js chunk-*.js | grep -oE '\{"id":"Nli_[A-Za-z]*Mysl[^}]*(\}[^}]*){0,4}\}' | sort -u | head -20
+
+echo "== Konfigurace aplikace Mysl =="
+cat app.js chunk-*.js | grep -oE '"Mysl":\{.{0,3000}' | head -1
+
+echo "== Všechny wfs/wms/url bloky s mysl/honi =="
+cat app.js chunk-*.js | grep -oiE '.{0,300}(wfs_mysl|wms_mysl|honi/|BboxHonitby|Honitby_).{0,400}' | sort -u | head -20
+
+echo "== Funkce ServiceMap (honitby) =="
+cat app.js chunk-*.js | grep -oE '.{0,200}ServiceMap.{0,300}' | grep -i honi | head -10
+
+stav() { curl -s -o odp.tmp -A "$UA" -m 60 -w "%{http_code} %{content_type} %{size_download} B" "$1"; }
+ukaz() { echo "$1 -> $(stav "$1")"; head -c ${2:-1500} odp.tmp | tr '\n' ' '; echo; echo; }
+
+echo "== Dlaždice honiteb (TMS) =="
+# Praha-západ / Brno okolí, z=12..16, y je převrácené (TMS)
+for zxy in "12/2236/2697" "14/8945/10789" "16/35780/43157"; do
+  z=${zxy%%/*}; ukaz "https://gpc.nli.gov.cz/tiles/mercator/mysl/honi/last/$zxy.png" 100
 done
+ukaz "https://gpc.nli.gov.cz/tiles/mercator/mysl/honi/" 600
+ukaz "https://gpc.nli.gov.cz/tiles/mercator/mysl/" 600
+
+echo "== WFS a WMS služby NLI =="
+for s in wfs_mysl wfs_uhul wfs_iles wfs_mmp; do
+  ukaz "https://gp.nli.gov.cz/$s/service.svc/get?SERVICE=WFS&REQUEST=GetCapabilities" 3000
+done
+ukaz "https://gp.nli.gov.cz/wms_mysl/service.svc/get?SERVICE=WMS&REQUEST=GetCapabilities&VERSION=1.3.0" 4000
 exit 0
