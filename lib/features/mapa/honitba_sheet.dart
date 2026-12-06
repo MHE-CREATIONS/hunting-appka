@@ -62,15 +62,14 @@ class _HonitbaVBodeSheetState extends ConsumerState<_HonitbaVBodeSheet> {
       _chyba = null;
     });
     try {
-      final tvar = await ref.read(nliKlientProvider).tvarHonitby(widget.bod, vymeraHa: h.vymeraHa);
-      if (tvar == null) throw const ChybaNli('Na tomto místě se nepodařilo najít hranici honitby.');
-      await ref
-          .read(databazeProvider)
-          .ulozHonitbu(nazev: h.nazev, kod: h.kod, hraniceGeojson: tvar.toGeojson(), vymeraHa: h.vymeraHa);
+      final detail = await ref
+          .read(nliKlientProvider)
+          .stahniHonitbu(h.kod, nazev: h.nazev, vymeraHa: h.vymeraHa, bod: widget.bod);
+      await ref.read(databazeProvider).ulozHonitbuZNli(detail);
       if (!mounted) return;
       Navigator.pop(context);
       ScaffoldMessenger.of(context)
-          .showSnackBar(SnackBar(content: Text('Honitba ${h.nazev} je uložená a bude vidět i bez signálu.')));
+          .showSnackBar(SnackBar(content: Text('Honitba ${detail.nazev} je uložená a bude vidět i bez signálu.')));
     } on Exception catch (e) {
       if (mounted) {
         setState(() {

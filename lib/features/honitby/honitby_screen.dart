@@ -9,6 +9,7 @@ import '../../data/providers.dart';
 import '../../widgets/spolecne.dart';
 import '../mapa/honitba_sheet.dart';
 import '../mapa/mapa_stav.dart';
+import 'hledat_honitbu.dart';
 
 /// Moje honitby uložené v telefonu (hranice z NLI, dostupné i offline).
 class HonitbyScreen extends ConsumerWidget {
@@ -25,6 +26,16 @@ class HonitbyScreen extends ConsumerWidget {
       body: ListView(
         padding: const EdgeInsets.all(16),
         children: [
+          SizedBox(
+            width: double.infinity,
+            child: FilledButton.icon(
+              onPressed: () => hledatHonitbu(context),
+              icon: const Icon(Icons.search),
+              label: const Text('Najít honitbu podle názvu nebo kódu'),
+              style: FilledButton.styleFrom(minimumSize: const Size(0, 52)),
+            ),
+          ),
+          const SizedBox(height: 16),
           for (final h in honitby.value ?? const <Honitba>[]) _HonitbaKarta(h),
           if (honitby.value?.isEmpty ?? false) Text('Zatím nemáte uloženou žádnou honitbu.', style: text.bodyLarge),
           const SizedBox(height: 16),
@@ -32,10 +43,9 @@ class HonitbyScreen extends ConsumerWidget {
             nadpis: 'Jak přidat honitbu',
             ikona: Icons.add_location_alt_outlined,
             child: Text(
-              '1. Na Mapě zapněte ve Vrstvách hranice honiteb.\n'
-              '2. Přibližte svou honitbu, až se ukážou hranice.\n'
-              '3. Klepněte dovnitř honitby a zvolte Uložit jako moji honitbu.\n\n'
-              'Hranice, název, kód a výměra se stáhnou z NLI a uloží do telefonu.',
+              'Najděte ji výše podle názvu nebo kódu, nebo na Mapě klepněte dovnitř honitby a zvolte '
+              'Uložit jako moji honitbu.\n\n'
+              'Přesná hranice, název, kód, výměra a uživatel honitby se stáhnou z NLI a uloží do telefonu.',
               style: text.bodyLarge,
             ),
           ),

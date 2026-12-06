@@ -2,6 +2,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:maplibre_gl/maplibre_gl.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../data/nli/nli_klient.dart';
+import '../../data/providers.dart';
 import '../../theme/motiv_controller.dart';
 import '../../widgets/spolecne.dart';
 import '../mapa/mapa_stav.dart';
@@ -43,6 +45,7 @@ class _OfflineMapyScreenState extends ConsumerState<OfflineMapyScreen> {
   }
 
   Podklad? _podklad;
+  bool _stahujiHranice = false;
 
   static LatLngBounds _hranice(Vyrez v) =>
       LatLngBounds(southwest: LatLng(v.jih, v.zapad), northeast: LatLng(v.sever, v.vychod));
@@ -83,15 +86,32 @@ class _OfflineMapyScreenState extends ConsumerState<OfflineMapyScreen> {
           },
         );
       }
+      // Hranice honiteb NLI pro tuto oblast, aby byly vidět i bez signálu.
+      if (mounted) setState(() => _stahujiHranice = true);
+      try {
+        final obrysy = await ref.read(nliKlientProvider).obrysyProOffline(vyrez);
+        await ref.read(nliMezipametProvider).uloz(_klic(nazev, podklad.name), vyrez, obrysy);
+      } on Exception {
+        if (mounted) setState(() => _chyba = 'Mapa je stažená, ale hranice honiteb NLI se stáhnout nepodařilo.');
+      }
     } on Exception catch (e) {
       if (mounted) setState(() => _chyba = 'Stažení se nepovedlo: $e');
     }
-    if (mounted) setState(() => _prubeh = null);
+    if (mounted) {
+      setState(() {
+        _prubeh = null;
+        _stahujiHranice = false;
+      });
+    }
     await _nactiOblasti();
   }
 
+  static String _klic(String nazev, String? podklad) => '$nazev|$podklad';
+
   Future<void> _smaz(OfflineRegion o) async {
     await deleteOfflineRegion(o.id);
+    final nazev = o.metadata['nazev']?.toString();
+    if (nazev != null) await ref.read(nliMezipametProvider).smaz(_klic(nazev, o.metadata['podklad']?.toString()));
     await _nactiOblasti();
   }
 
@@ -152,18 +172,25 @@ class _OfflineMapyScreenState extends ConsumerState<OfflineMapyScreen> {
                 const SizedBox(height: 16),
                 Text('Podklad', style: text.labelLarge),
                 const SizedBox(height: 8),
-                SegmentedButton<Podklad>(
-                  showSelectedIcon: false,
-                  segments: [for (final p in Podklad.values) ButtonSegment(value: p, label: Text(p.nazev))],
-                  selected: {podklad},
-                  onSelectionChanged: _prubeh != null ? null : (v) => setState(() => _podklad = v.first),
-                  style: const ButtonStyle(minimumSize: WidgetStatePropertyAll(Size(0, 52))),
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
+                  children: [
+                    for (final p in Podklad.values)
+                      ChoiceChip(
+                        label: Text(p.nazev),
+                        selected: p == podklad,
+                        showCheckmark: false,
+                        materialTapTargetSize: MaterialTapTargetSize.padded,
+                        onSelected: _prubeh != null ? null : (_) => setState(() => _podklad = p),
+                      ),
+                  ],
                 ),
                 const SizedBox(height: 16),
                 if (_prubeh != null) ...[
-                  LinearProgressIndicator(value: _prubeh, minHeight: 8),
+                  LinearProgressIndicator(value: _stahujiHranice ? null : _prubeh, minHeight: 8),
                   const SizedBox(height: 8),
-                  Text('Stahuji… ${(_prubeh! * 100).round()} %'),
+                  Text(_stahujiHranice ? 'Stahuji hranice honiteb NLI…' : 'Stahuji… ${(_prubeh! * 100).round()} %'),
                 ] else
                   SizedBox(
                     width: double.infinity,
@@ -201,9 +228,10 @@ class _OfflineMapyScreenState extends ConsumerState<OfflineMapyScreen> {
               ),
             ),
           const SizedBox(height: 20),
-          const Pripravujeme(
-            'Hranice honiteb NLI se offline neukládají celé. Svou honitbu si uložte klepnutím do mapy, pak je vidět '
-            'i bez signálu.',
+          Text(
+            'S mapou se stáhnou i hranice honiteb NLI pro stejnou oblast. Katastrální mapa je jen online.',
+            style: Theme.of(context).textTheme.bodyMedium
+                ?.copyWith(color: Theme.of(context).colorScheme.onSurfaceVariant),
           ),
         ],
       ),

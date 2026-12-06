@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'databaze.dart';
 import 'nli/nli_klient.dart';
+import 'nli/nli_mezipamet.dart';
 
 final databazeProvider = Provider<Databaze>((ref) {
   final db = Databaze();
@@ -14,6 +15,8 @@ final zarizeniProvider = StreamProvider<List<Zarizeni>>((ref) => ref.watch(datab
 final honitbyProvider = StreamProvider<List<Honitba>>((ref) => ref.watch(databazeProvider).sledujHonitby());
 
 final nliKlientProvider = Provider<NliKlient>((ref) => NliKlient());
+
+final nliMezipametProvider = Provider<NliMezipamet>((ref) => NliMezipamet());
 
 final plombyProvider = StreamProvider<List<Plomba>>((ref) => ref.watch(databazeProvider).sledujPlomby());
 

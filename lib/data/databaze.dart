@@ -1,6 +1,7 @@
 import 'package:drift/drift.dart';
 import 'package:drift_flutter/drift_flutter.dart';
 
+import 'nli/nli_klient.dart';
 import 'typy.dart';
 
 part 'databaze.g.dart';
@@ -253,20 +254,31 @@ class Databaze extends _$Databaze {
   Stream<List<Honitba>> sledujHonitby() => (select(honitby)..orderBy([(t) => OrderingTerm.asc(t.nazev)])).watch();
 
   /// Uloží honitbu z NLI. Když už honitba se stejným kódem existuje, přepíše
-  /// její hranice (např. po změně zakreslení).
+  /// její hranice (např. po změně zakreslení). Údaje uživatele z NLI doplní
+  /// jen tam, kde zatím nic není (ručně zadané se nepřepíšou).
   Future<int> ulozHonitbu({
     required String nazev,
     required String kod,
     required String hraniceGeojson,
     double? vymeraHa,
+    String? uzivatelNazev,
+    String? uzivatelAdresa,
+    String? uzivatelPsc,
+    String? uzivatelIc,
   }) async {
     final existujici = await (select(honitby)..where((t) => t.kod.equals(kod))).getSingleOrNull();
+    Value<String?> doplnit(String? stavajici, String? nova) =>
+        (stavajici == null || stavajici.trim().isEmpty) && nova != null ? Value(nova) : const Value.absent();
     if (existujici != null) {
       await (update(honitby)..where((t) => t.id.equals(existujici.id))).write(
         HonitbyCompanion(
           nazev: Value(nazev),
           hraniceGeojson: Value(hraniceGeojson),
           vymeraHa: Value(vymeraHa),
+          uzivatelNazev: doplnit(existujici.uzivatelNazev, uzivatelNazev),
+          uzivatelAdresa: doplnit(existujici.uzivatelAdresa, uzivatelAdresa),
+          uzivatelPsc: doplnit(existujici.uzivatelPsc, uzivatelPsc),
+          uzivatelIc: doplnit(existujici.uzivatelIc, uzivatelIc),
           zmeneno: Value(DateTime.now()),
         ),
       );
@@ -278,9 +290,25 @@ class Databaze extends _$Databaze {
         kod: Value(kod),
         hraniceGeojson: Value(hraniceGeojson),
         vymeraHa: Value(vymeraHa),
+        uzivatelNazev: Value(uzivatelNazev),
+        uzivatelAdresa: Value(uzivatelAdresa),
+        uzivatelPsc: Value(uzivatelPsc),
+        uzivatelIc: Value(uzivatelIc),
       ),
     );
   }
+
+  /// Uloží honitbu stažené z NLI i s údaji uživatele.
+  Future<int> ulozHonitbuZNli(DetailHonitby d) => ulozHonitbu(
+    nazev: d.nazev,
+    kod: d.kod,
+    hraniceGeojson: d.tvar.toGeojson(),
+    vymeraHa: d.vymeraHa,
+    uzivatelNazev: d.uzivatel?.nazev,
+    uzivatelAdresa: d.uzivatel?.adresa,
+    uzivatelPsc: d.uzivatel?.psc,
+    uzivatelIc: d.uzivatel?.ic,
+  );
 
   Future<void> smazHonitbu(int id) => (delete(honitby)..where((t) => t.id.equals(id))).go();
 

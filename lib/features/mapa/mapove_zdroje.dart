@@ -6,6 +6,7 @@ import '../../theme/motivy.dart';
 /// pro offline použití.
 enum Podklad {
   turisticka('Turistická', 'Vrstevnice, lesní cesty a stezky'),
+  topograficka('Topografická', 'Státní mapa ČÚZK, podrobná a aktuální'),
   zakladni('Základní', 'Jednoduchá mapa, tmavá v nočním režimu'),
   ortofoto('Ortofoto', 'Letecké snímky ČÚZK');
 
@@ -17,6 +18,7 @@ enum Podklad {
   /// Styl pro zobrazení v aplikaci (adresa nebo cesta k assetu).
   String styl(Motiv motiv) => switch (this) {
     turisticka => 'assets/mapy/turisticka.json',
+    topograficka => 'assets/mapy/ztm.json',
     ortofoto => 'assets/mapy/ortofoto.json',
     zakladni => motiv == Motiv.denni ? MapoveZdroje.stylSvetly : MapoveZdroje.stylTmavy,
   };
@@ -24,6 +26,7 @@ enum Podklad {
   /// Styly ke stažení pro offline použití (adresy, kterým rozumí MapLibre).
   List<String> get stylyOffline => switch (this) {
     turisticka => [MapoveZdroje.assetUrl('assets/mapy/turisticka.json')],
+    topograficka => [MapoveZdroje.assetUrl('assets/mapy/ztm.json')],
     ortofoto => [MapoveZdroje.assetUrl('assets/mapy/ortofoto.json')],
     zakladni => [MapoveZdroje.stylTmavy, MapoveZdroje.stylSvetly],
   };
@@ -44,6 +47,17 @@ abstract final class MapoveZdroje {
 
   /// Hranice honiteb, webová mapová služba NLI (Národní lesnický institut).
   /// Zakreslení není právně závazné a NLI neručí za úplnost.
-  static const nliWms = 'https://geoportal.nli.gov.cz/wms_mysl/WMService.aspx';
+  /// Stejné služby používá mapový portál NLI „Honitby ČR“ (ga.nli.gov.cz/DsNli/Mysl).
+  static const nliWms = 'https://gp.nli.gov.cz/wms_mysl/service.svc/get';
   static const nliVrstvaHranic = 'Honitby_hranice';
+
+  /// Přesné tvary honiteb (vektorově) včetně držitele a uživatele.
+  static const nliWfs = 'https://gp.nli.gov.cz/wfs_uhul/service.svc/get';
+  static const nliTypHonitby = 'gmgml:mysl_honi';
+
+  /// Vyhledávání honiteb podle názvu nebo kódu.
+  static const nliServiceMap = 'https://gp.nli.gov.cz/ws.Map/ServiceMap.svc';
+
+  /// Katastrální mapa ČÚZK (dlaždice od přiblížení 17).
+  static const katastr = 'https://services.cuzk.gov.cz/wmts/local-km-wmts-google/rest/WMTS/default/KN/{z}/{y}/{x}';
 }

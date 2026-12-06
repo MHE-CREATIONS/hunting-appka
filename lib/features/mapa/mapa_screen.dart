@@ -16,6 +16,7 @@ import '../../theme/motivy.dart';
 import 'detail_zarizeni_sheet.dart';
 import 'honitba_sheet.dart';
 import 'mapa_stav.dart';
+import 'mapove_zdroje.dart';
 import 'novy_bod_sheet.dart';
 import 'vrstvy_sheet.dart';
 
@@ -29,6 +30,8 @@ class MapaScreen extends ConsumerStatefulWidget {
 
 class _MapaScreenState extends ConsumerState<MapaScreen> {
   static const _zdrojNli = 'nli-obrysy';
+  static const _zdrojKatastr = 'katastr';
+  static const _vrstvaKatastr = 'katastr';
   static const _zdrojMojeHonitby = 'moje-honitby';
   static const _zdrojZarizeni = 'zarizeni';
   static const _vrstvaPodklad = 'podklad';
@@ -175,6 +178,24 @@ class _MapaScreenState extends ConsumerState<MapaScreen> {
       );
     }
 
+    // Katastrální mapa ČÚZK nad podkladem (dlaždice jsou jen od přiblížení 17).
+    await mapa.addSource(
+      _zdrojKatastr,
+      const RasterSourceProperties(
+        tiles: [MapoveZdroje.katastr],
+        tileSize: 256,
+        minzoom: 17,
+        maxzoom: 20,
+        attribution: 'Katastrální mapa © ČÚZK',
+      ),
+    );
+    await mapa.addRasterLayer(
+      _zdrojKatastr,
+      _vrstvaKatastr,
+      RasterLayerProperties(rasterOpacity: tmava ? 0.75 : 0.9),
+      minzoom: 16.5,
+    );
+
     // Hranice honiteb podle NLI (vektorově, bez vodoznaku).
     await mapa.addGeoJsonSource(_zdrojNli, _obrysyGeojson(_nliObrysy));
     await mapa.addLineLayer(
@@ -259,6 +280,7 @@ class _MapaScreenState extends ConsumerState<MapaScreen> {
     if (mapa == null || !_stylNacten) return;
     final n = ref.read(nastaveniMapyProvider);
     await mapa.setLayerVisibility(_vrstvaNli, n.hraniceHoniteb);
+    await mapa.setLayerVisibility(_vrstvaKatastr, n.katastr);
     await mapa.setLayerVisibility(_vrstvaBody, n.zarizeni);
     await mapa.setLayerVisibility(_vrstvaPopisky, n.zarizeni);
     if (n.hraniceHoniteb) await _nactiObrysyNli();
@@ -312,7 +334,12 @@ class _MapaScreenState extends ConsumerState<MapaScreen> {
       _nliObrysy = obrysy;
       if (_stylNacten) await _mapa?.setGeoJsonSource(_zdrojNli, _obrysyGeojson(obrysy));
     } on Exception {
-      // Bez signálu nebo výpadek NLI: hranice se zkusí znovu při dalším posunu mapy.
+      // Bez signálu nebo výpadek NLI: ukážeme hranice uložené s offline mapou
+      // a služba se zkusí znovu při dalším posunu mapy.
+      final ulozene = await ref.read(nliMezipametProvider).obrysy(vyrez);
+      if (pozadavek != _nliPozadavek || !mounted || ulozene.isEmpty) return;
+      _nliObrysy = ulozene;
+      if (_stylNacten) await _mapa?.setGeoJsonSource(_zdrojNli, _obrysyGeojson(ulozene));
     }
   }
 

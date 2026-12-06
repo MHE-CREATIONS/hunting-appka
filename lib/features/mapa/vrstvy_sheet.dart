@@ -11,6 +11,7 @@ class _VrstvySheet extends ConsumerWidget {
 
   static const _ikony = {
     Podklad.turisticka: Icons.terrain_outlined,
+    Podklad.topograficka: Icons.layers_outlined,
     Podklad.zakladni: Icons.map_outlined,
     Podklad.ortofoto: Icons.satellite_alt_outlined,
   };
@@ -53,10 +54,18 @@ class _VrstvySheet extends ConsumerWidget {
               contentPadding: EdgeInsets.zero,
               title: const Text('Hranice honiteb'),
               subtitle: const Text(
-                'Podle NLI, při větším přiblížení. Jen s internetem, uložené honitby jsou vidět i offline.',
+                'Podle NLI, při větším přiblížení. Bez signálu jen v oblastech stažených v Offline mapách '
+                'a uložené honitby.',
               ),
               value: n.hraniceHoniteb,
               onChanged: (v) => ovladac.nastav(n.copyWith(hraniceHoniteb: v)),
+            ),
+            SwitchListTile(
+              contentPadding: EdgeInsets.zero,
+              title: const Text('Katastrální mapa'),
+              subtitle: const Text('Hranice parcel ČÚZK při velkém přiblížení, jen s internetem'),
+              value: n.katastr,
+              onChanged: (v) => ovladac.nastav(n.copyWith(katastr: v)),
             ),
             SwitchListTile(
               contentPadding: EdgeInsets.zero,

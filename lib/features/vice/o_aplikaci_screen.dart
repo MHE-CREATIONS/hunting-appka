@@ -32,7 +32,7 @@ class OAplikaciScreen extends StatelessWidget {
             'Mapa © přispěvatelé OpenStreetMap (licence ODbL), dlaždice OpenFreeMap. '
             'Turistická mapa © OpenTopoMap (CC-BY-SA).',
           ),
-          odstavec('Ortofoto © ČÚZK.'),
+          odstavec('Ortofoto, Základní topografická mapa a katastrální mapa © ČÚZK (CC BY 4.0).'),
           odstavec(
             'Hranice honiteb © Národní lesnický institut. Zakreslení předávají obce s rozšířenou působností, '
             'NLI neručí za úplnost a zobrazení není právně závazné.',
