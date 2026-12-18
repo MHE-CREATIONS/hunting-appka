@@ -25,3 +25,7 @@ final ulovkyProvider = StreamProvider<List<Ulovek>>((ref) => ref.watch(databazeP
 final vysetreniProvider = StreamProvider<List<Vysetreni>>((ref) => ref.watch(databazeProvider).sledujVysetreni());
 
 final nalozeniProvider = StreamProvider<List<Nalozeni>>((ref) => ref.watch(databazeProvider).sledujNalozeni());
+
+final doplneniProvider = StreamProvider<List<Doplneni>>((ref) => ref.watch(databazeProvider).sledujDoplneni());
+
+final dokladyProvider = StreamProvider<List<Doklad>>((ref) => ref.watch(databazeProvider).sledujDoklady());

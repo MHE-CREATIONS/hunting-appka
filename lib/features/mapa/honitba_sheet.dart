@@ -1,8 +1,10 @@
+import 'package:drift/drift.dart' show Value;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/geo.dart';
+import '../../data/barvy_honiteb.dart';
 import '../../data/databaze.dart';
 import '../../data/nli/nli_klient.dart';
 import '../../data/providers.dart';
@@ -16,10 +18,21 @@ Future<void> ukazHonitbuVBode(BuildContext context, Souradnice bod) =>
     showModalBottomSheet<void>(context: context, isScrollControlled: true, builder: (_) => _HonitbaVBodeSheet(bod));
 
 /// Detail uložené honitby (klepnutí dovnitř její hranice).
-Future<void> ukazUlozenouHonitbu(BuildContext context, Honitba h) => showModalBottomSheet<void>(
-  context: context,
-  builder: (c) {
-    final text = Theme.of(c).textTheme;
+Future<void> ukazUlozenouHonitbu(BuildContext context, Honitba h) =>
+    showModalBottomSheet<void>(context: context, builder: (_) => _UlozenaHonitba(h.id));
+
+class _UlozenaHonitba extends ConsumerWidget {
+  const _UlozenaHonitba(this.id);
+
+  final int id;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final vsechny = ref.watch(honitbyProvider).value ?? const <Honitba>[];
+    final h = vsechny.where((x) => x.id == id).firstOrNull;
+    if (h == null) return const SizedBox(height: 120);
+    final text = Theme.of(context).textTheme;
+    final barvy = Theme.of(context).colorScheme;
     return SafeArea(
       child: Padding(
         padding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
@@ -28,19 +41,64 @@ Future<void> ukazUlozenouHonitbu(BuildContext context, Honitba h) => showModalBo
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(h.nazev, style: text.titleLarge),
-            const SizedBox(height: 6),
+            const SizedBox(height: 4),
             Text(
               [if (h.kod != null) 'Kód ${h.kod}', if (h.vymeraHa != null) formatHa(h.vymeraHa)].join(' · '),
-              style: text.bodyLarge,
+              style: text.bodyMedium?.copyWith(color: barvy.onSurfaceVariant),
             ),
-            const SizedBox(height: 6),
-            Text('Moje honitba, uložená v telefonu.', style: text.bodyMedium),
+            const SizedBox(height: 16),
+            Text('Barva hranice', style: text.labelLarge),
+            const SizedBox(height: 8),
+            VolbaBarvyHonitby(h: h, vsechny: vsechny),
           ],
         ),
       ),
     );
-  },
-);
+  }
+}
+
+/// Řada barevných koleček pro volbu barvy hranice honitby.
+class VolbaBarvyHonitby extends ConsumerWidget {
+  const VolbaBarvyHonitby({super.key, required this.h, required this.vsechny});
+
+  final Honitba h;
+  final List<Honitba> vsechny;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final aktualni = barvaHonitby(h, vsechny);
+    final okraj = Theme.of(context).colorScheme.onSurface;
+    return Wrap(
+      spacing: 4,
+      children: [
+        for (final b in barvyHoniteb)
+          Semantics(
+            selected: b == aktualni,
+            label: 'Barva ${hexBarvy(b)}',
+            child: InkResponse(
+              radius: 28,
+              onTap: () => ref.read(databazeProvider).upravHonitbu(h.id, HonitbyCompanion(barva: Value(b.toARGB32()))),
+              child: SizedBox.square(
+                dimension: 48,
+                child: Center(
+                  child: Container(
+                    width: 32,
+                    height: 32,
+                    decoration: BoxDecoration(
+                      color: b,
+                      shape: BoxShape.circle,
+                      border: b == aktualni ? Border.all(color: okraj, width: 3) : null,
+                    ),
+                    child: b == aktualni ? const Icon(Icons.check, size: 18, color: Colors.black87) : null,
+                  ),
+                ),
+              ),
+            ),
+          ),
+      ],
+    );
+  }
+}
 
 class _HonitbaVBodeSheet extends ConsumerStatefulWidget {
   const _HonitbaVBodeSheet(this.bod);

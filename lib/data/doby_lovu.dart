@@ -16,6 +16,17 @@ enum SkupinaZvere {
   final String nazev;
 }
 
+/// Kategorie z pohledu pohlaví a věku (pro ikony ♂, ♀ a mláďata).
+enum KategorieLovu {
+  samec('samec'),
+  samice('samice'),
+  mlade('mláďata do 2 let'),
+  vse('všechny kategorie');
+
+  const KategorieLovu(this.nazev);
+  final String nazev;
+}
+
 /// Období v roce, např. 1. 7. – 31. 1. (přes Nový rok). Den 0 jako konec
 /// znamená poslední den měsíce (pro „konec února“).
 class Obdobi {
@@ -88,6 +99,13 @@ class DobaLovu {
   final DateTime? platiDo;
 
   String get nazev => kategorie == null ? druh : '$druh, $kategorie';
+
+  KategorieLovu get kategorieLovu => switch (kategorie) {
+    'jelen' || 'daněk' || 'muflon' || 'srnec' || 'kohout' || 'krocan' => KategorieLovu.samec,
+    'laň' || 'daněla' || 'muflonka' || 'srna' || 'krůta' => KategorieLovu.samice,
+    'zvěř do 2 let' => KategorieLovu.mlade,
+    _ => KategorieLovu.vse,
+  };
 
   bool platiK(DateTime d) {
     final den = DateTime(d.year, d.month, d.day);

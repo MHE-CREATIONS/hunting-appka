@@ -141,3 +141,173 @@ class VelkeCislo extends StatelessWidget {
     ),
   );
 }
+
+/// Jednotné mezery mezi bloky obsahu (násobky 4 px).
+abstract final class Mezery {
+  static const male = 8.0;
+  static const stredni = 16.0;
+  static const velke = 24.0;
+
+  /// Okraj obsahu obrazovky. Dole místo pro plovoucí tlačítko.
+  static const obrazovka = EdgeInsets.fromLTRB(16, 8, 16, 32);
+  static const obrazovkaSFab = EdgeInsets.fromLTRB(16, 8, 16, 112);
+}
+
+/// Nadpis sekce: malý, výrazný, s volitelnou akcí vpravo.
+/// Odděluje bloky obrazovky bez potřeby vysvětlujícího textu.
+class NadpisSekce extends StatelessWidget {
+  const NadpisSekce(this.text, {super.key, this.akce, this.prvni = false});
+
+  final String text;
+  final Widget? akce;
+
+  /// První sekce na obrazovce nemá horní mezeru.
+  final bool prvni;
+
+  @override
+  Widget build(BuildContext context) {
+    final barvy = Theme.of(context).colorScheme;
+    return Padding(
+      padding: EdgeInsets.only(top: prvni ? 4 : Mezery.velke, bottom: Mezery.male),
+      child: Row(
+        children: [
+          Expanded(
+            child: Text(
+              text.toUpperCase(),
+              style: TextStyle(
+                fontFamily: Pisma.rozhrani,
+                fontSize: 13,
+                fontWeight: FontWeight.w700,
+                letterSpacing: 1.1,
+                color: barvy.primary,
+              ),
+            ),
+          ),
+          ?akce,
+        ],
+      ),
+    );
+  }
+}
+
+/// Prázdný stav: ikona, jedna věta a hlavní akce.
+class PrazdnyStav extends StatelessWidget {
+  const PrazdnyStav({super.key, required this.ikona, required this.text, this.akce});
+
+  final IconData ikona;
+  final String text;
+  final Widget? akce;
+
+  @override
+  Widget build(BuildContext context) {
+    final barvy = Theme.of(context).colorScheme;
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: Mezery.velke, horizontal: Mezery.stredni),
+      child: Column(
+        children: [
+          Icon(ikona, size: 48, color: barvy.onSurfaceVariant.withValues(alpha: 0.7)),
+          const SizedBox(height: Mezery.male),
+          Text(
+            text,
+            textAlign: TextAlign.center,
+            style: Theme.of(context).textTheme.bodyMedium?.copyWith(color: barvy.onSurfaceVariant),
+          ),
+          if (akce != null) ...[const SizedBox(height: Mezery.stredni), akce!],
+        ],
+      ),
+    );
+  }
+}
+
+/// Malé tlačítko „i“: vysvětlení nebo zdroj schovaný mimo hlavní obsah.
+class InfoTlacitko extends StatelessWidget {
+  const InfoTlacitko({super.key, required this.nadpis, required this.texty});
+
+  final String nadpis;
+  final List<String> texty;
+
+  @override
+  Widget build(BuildContext context) => IconButton(
+    tooltip: nadpis,
+    icon: const Icon(Icons.info_outline),
+    onPressed: () => ukazInfo(context, nadpis, texty),
+  );
+}
+
+Future<void> ukazInfo(BuildContext context, String nadpis, List<String> texty) => showModalBottomSheet<void>(
+  context: context,
+  isScrollControlled: true,
+  builder: (c) {
+    final text = Theme.of(c).textTheme;
+    return SafeArea(
+      child: SingleChildScrollView(
+        padding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text(nadpis, style: text.titleLarge),
+            for (final t in texty) ...[const SizedBox(height: 12), Text(t, style: text.bodyMedium)],
+          ],
+        ),
+      ),
+    );
+  },
+);
+
+/// Barevný štítek se stavem (platí, končí, chybí…).
+class Stitek extends StatelessWidget {
+  const Stitek(this.text, {super.key, this.barva, this.ikona});
+
+  final String text;
+  final Color? barva;
+  final IconData? ikona;
+
+  @override
+  Widget build(BuildContext context) {
+    final b = barva ?? Theme.of(context).colorScheme.onSurfaceVariant;
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+      decoration: BoxDecoration(
+        color: b.withValues(alpha: 0.14),
+        borderRadius: BorderRadius.circular(8),
+        border: Border.all(color: b.withValues(alpha: 0.5)),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          if (ikona != null) ...[Icon(ikona, size: 15, color: b), const SizedBox(width: 4)],
+          Text(
+            text,
+            style: TextStyle(fontFamily: Pisma.rozhrani, fontSize: 13, fontWeight: FontWeight.w600, color: b),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Seskupené řádky v jedné kartě (seznam bez „stěny“ jednotlivých dlaždic).
+class SkupinaKarta extends StatelessWidget {
+  const SkupinaKarta({super.key, required this.children});
+
+  final List<Widget> children;
+
+  @override
+  Widget build(BuildContext context) {
+    final oddelovac = Divider(
+      height: 1,
+      indent: 16,
+      endIndent: 16,
+      color: Theme.of(context).colorScheme.outlineVariant,
+    );
+    return Card(
+      clipBehavior: Clip.antiAlias,
+      child: Column(
+        children: [
+          for (var i = 0; i < children.length; i++) ...[if (i > 0) oddelovac, children[i]],
+        ],
+      ),
+    );
+  }
+}

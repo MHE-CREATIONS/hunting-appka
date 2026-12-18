@@ -9,6 +9,7 @@ import '../../data/databaze.dart';
 import '../../data/providers.dart';
 import '../../data/typy.dart';
 import '../../data/zverina.dart';
+import '../../widgets/ikony_zvere.dart';
 
 final _datumCas = DateFormat('d. M. y H:mm', 'cs');
 final _datum = DateFormat('d. M. y', 'cs');
@@ -42,6 +43,14 @@ class _UlovekFormularState extends ConsumerState<UlovekFormular> {
   late bool _riziko = widget.ulovek?.riziko ?? false;
   late final _poznamka = TextEditingController(text: widget.ulovek?.poznamka);
   bool _ukladam = false;
+
+  /// Kategorie zadaná ručně (není mezi nabídnutými).
+  late bool _jina =
+      (widget.ulovek?.kategorie?.isNotEmpty ?? false) &&
+      !kategorieDruhu(widget.ulovek!.druh).any((k) => k.nazev == widget.ulovek!.kategorie);
+
+  KategorieZvere? _vybranaKategorie(List<KategorieZvere> navrhy) =>
+      _jina ? null : navrhy.where((k) => k.nazev == _kategorie.text).firstOrNull;
 
   static String _cislo(double? v) => v == null ? '' : NumberFormat('0.#', 'cs').format(v);
   static double? _naCislo(String s) => double.tryParse(s.replaceAll(',', '.').trim());
@@ -147,31 +156,64 @@ class _UlovekFormularState extends ConsumerState<UlovekFormular> {
             onChanged: (v) => setState(() {
               _druh = v!;
               _kategorie.clear();
+              _jina = false;
+              _pohlavi = Pohlavi.neurceno;
             }),
           ),
-          const SizedBox(height: 12),
-          TextField(
-            controller: _kategorie,
-            decoration: const InputDecoration(labelText: 'Kategorie (např. srnec, srna, sele, lončák)'),
-          ),
-          if (navrhy.isNotEmpty)
-            Padding(
-              padding: const EdgeInsets.only(top: 8),
-              child: Wrap(
-                spacing: 8,
-                children: [
-                  for (final k in navrhy)
-                    ActionChip(label: Text(k), onPressed: () => setState(() => _kategorie.text = k)),
-                ],
-              ),
+          if (navrhy.isNotEmpty) ...[
+            const SizedBox(height: 16),
+            Text('Kategorie', style: text.labelLarge),
+            const SizedBox(height: 8),
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: [
+                for (final k in navrhy)
+                  ChoiceChip(
+                    avatar: Icon(k.mlade ? Icons.child_care : k.pohlavi!.ikona, size: 18),
+                    label: Text(k.nazev),
+                    showCheckmark: false,
+                    selected: !_jina && _kategorie.text == k.nazev,
+                    onSelected: (_) => setState(() {
+                      _jina = false;
+                      _kategorie.text = k.nazev;
+                      if (k.pohlavi != null) _pohlavi = k.pohlavi!;
+                    }),
+                  ),
+                ChoiceChip(
+                  label: const Text('Jiná'),
+                  showCheckmark: false,
+                  selected: _jina,
+                  onSelected: (_) => setState(() {
+                    _jina = true;
+                    _kategorie.clear();
+                  }),
+                ),
+              ],
             ),
-          const SizedBox(height: 12),
-          SegmentedButton<Pohlavi>(
-            showSelectedIcon: false,
-            segments: [for (final p in Pohlavi.values) ButtonSegment(value: p, label: Text(p.nazev))],
-            selected: {_pohlavi},
-            onSelectionChanged: (v) => setState(() => _pohlavi = v.first),
-          ),
+            if (_jina) ...[
+              const SizedBox(height: 12),
+              TextField(
+                controller: _kategorie,
+                autofocus: true,
+                decoration: const InputDecoration(labelText: 'Kategorie (např. špičák, lončák)'),
+              ),
+            ],
+          ],
+          // Pohlaví jen tam, kde neplyne z kategorie (mláďata, jiná kategorie, druhy bez kategorií).
+          if (_vybranaKategorie(navrhy)?.pohlavi == null) ...[
+            const SizedBox(height: 16),
+            Text('Pohlaví', style: text.labelLarge),
+            const SizedBox(height: 8),
+            SegmentedButton<Pohlavi>(
+              showSelectedIcon: false,
+              segments: [
+                for (final p in Pohlavi.values) ButtonSegment(value: p, icon: Icon(p.ikona), label: Text(p.nazev)),
+              ],
+              selected: {_pohlavi},
+              onSelectionChanged: (v) => setState(() => _pohlavi = v.first),
+            ),
+          ],
           const SizedBox(height: 12),
           DropdownButtonFormField<ZpusobUlovku>(
             initialValue: _zpusob,

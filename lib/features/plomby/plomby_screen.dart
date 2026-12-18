@@ -117,11 +117,23 @@ class _PlombyScreenState extends ConsumerState<PlombyScreen> {
     int pocet(StavPlomby s) => plomby.where((p) => p.stav == s).length;
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Plomby')),
+      appBar: AppBar(
+        title: const Text('Plomby'),
+        actions: const [
+          InfoTlacitko(
+            nadpis: 'Plomby',
+            texty: [
+              'Zúčtovatelné plomby vydává orgán státní správy myslivosti (§ 49 odst. 1 zákona o myslivosti). '
+                  'Přehled poslouží při jejich vyúčtování.',
+              'Plomba přiřazená úlovku se označí jako použitá automaticky.',
+            ],
+          ),
+        ],
+      ),
       body: ListView(
-        padding: const EdgeInsets.fromLTRB(16, 8, 16, 100),
+        padding: Mezery.obrazovkaSFab,
         children: [
-          if (roky.length > 1)
+          if (roky.length > 1) ...[
             Wrap(
               spacing: 8,
               children: [
@@ -129,79 +141,79 @@ class _PlombyScreenState extends ConsumerState<PlombyScreen> {
                   ChoiceChip(label: Text('$r'), selected: r == _rok, onSelected: (_) => setState(() => _rok = r)),
               ],
             ),
-          Karta(
-            nadpis: 'Přehled $_rok',
-            ikona: Icons.summarize_outlined,
-            child: Column(
-              children: [
-                for (final (popis, hodnota) in [
-                  ('Vydané celkem', plomby.length),
-                  ('Použité na kus', pocet(StavPlomby.pouzita)),
-                  ('Volné', pocet(StavPlomby.volna)),
-                  ('Ztracené nebo poškozené', pocet(StavPlomby.ztracena)),
-                  ('Vrácené', pocet(StavPlomby.vracena)),
-                ])
-                  Padding(
-                    padding: const EdgeInsets.symmetric(vertical: 4),
-                    child: Row(
-                      children: [
-                        Expanded(child: Text(popis, style: text.bodyLarge)),
-                        Text('$hodnota', style: text.titleMedium),
-                      ],
+            const SizedBox(height: 12),
+          ],
+          Row(
+            children: [
+              for (final (popis, hodnota) in [
+                ('Vydané', plomby.length),
+                ('Volné', pocet(StavPlomby.volna)),
+                ('Použité', pocet(StavPlomby.pouzita)),
+                ('Ztracené', pocet(StavPlomby.ztracena)),
+              ])
+                Expanded(
+                  child: Card(
+                    margin: const EdgeInsets.symmetric(horizontal: 3),
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 12),
+                      child: Column(
+                        children: [
+                          Text('$hodnota', style: text.headlineSmall?.copyWith(color: barvy.primary)),
+                          Text(popis, style: text.bodySmall?.copyWith(color: barvy.onSurfaceVariant)),
+                        ],
+                      ),
                     ),
                   ),
-                const SizedBox(height: 8),
-                Text(
-                  'Zúčtovatelné plomby vydává orgán státní správy myslivosti (§ 49 odst. 1 zákona o myslivosti). '
-                  'Přehled poslouží při jejich vyúčtování.',
-                  style: text.bodySmall?.copyWith(color: barvy.onSurfaceVariant),
                 ),
-              ],
-            ),
+            ],
           ),
-          const SizedBox(height: 12),
-          if (plomby.isEmpty) Text('Zatím žádné plomby pro rok $_rok.', style: text.bodyLarge),
-          for (final p in plomby)
-            Builder(
-              builder: (context) {
-                final kus = ulovky.where((u) => u.plombaId == p.id).firstOrNull;
-                return ListTile(
-                  contentPadding: EdgeInsets.zero,
-                  leading: Icon(switch (p.stav) {
-                    StavPlomby.volna => Icons.label_outline,
-                    StavPlomby.pouzita => Icons.label,
-                    StavPlomby.ztracena => Icons.label_off_outlined,
-                    StavPlomby.vracena => Icons.undo,
-                  }),
-                  title: Text(popisPlomby(p)),
-                  subtitle: Text(
-                    [
-                      p.stav.nazev,
-                      if (p.druh != null) p.druh!,
-                      if (kus != null) '${nazevUlovku(kus)}, ${formatDatum(kus.datum)}',
-                    ].join(' · '),
-                  ),
-                  onTap: kus != null ? () => context.push('/denik/ulovek/${kus.id}') : null,
-                  trailing: kus != null
-                      ? null
-                      : PopupMenuButton<String>(
-                          tooltip: 'Změnit stav',
-                          onSelected: (v) async {
-                            final db = ref.read(databazeProvider);
-                            if (v == 'smazat') {
-                              await db.smazPlombu(p.id);
-                            } else {
-                              await db.nastavStavPlomby(p.id, StavPlomby.values.byName(v));
-                            }
-                          },
-                          itemBuilder: (_) => [
-                            for (final s in [StavPlomby.volna, StavPlomby.ztracena, StavPlomby.vracena])
-                              if (s != p.stav) PopupMenuItem(value: s.name, child: Text('Označit: ${s.nazev}')),
-                            const PopupMenuItem(value: 'smazat', child: Text('Smazat (překlep)')),
-                          ],
+          NadpisSekce('Plomby $_rok'),
+          if (plomby.isEmpty) const PrazdnyStav(ikona: Icons.label_outline, text: 'Zatím žádné plomby'),
+          if (plomby.isNotEmpty)
+            SkupinaKarta(
+              children: [
+                for (final p in plomby)
+                  Builder(
+                    builder: (context) {
+                      final kus = ulovky.where((u) => u.plombaId == p.id).firstOrNull;
+                      return ListTile(
+                        leading: Icon(switch (p.stav) {
+                          StavPlomby.volna => Icons.label_outline,
+                          StavPlomby.pouzita => Icons.label,
+                          StavPlomby.ztracena => Icons.label_off_outlined,
+                          StavPlomby.vracena => Icons.undo,
+                        }),
+                        title: Text(popisPlomby(p)),
+                        subtitle: Text(
+                          [
+                            p.stav.nazev,
+                            if (p.druh != null) p.druh!,
+                            if (kus != null) '${nazevUlovku(kus)}, ${formatDatum(kus.datum)}',
+                          ].join(' · '),
                         ),
-                );
-              },
+                        onTap: kus != null ? () => context.push('/denik/ulovek/${kus.id}') : null,
+                        trailing: kus != null
+                            ? null
+                            : PopupMenuButton<String>(
+                                tooltip: 'Změnit stav',
+                                onSelected: (v) async {
+                                  final db = ref.read(databazeProvider);
+                                  if (v == 'smazat') {
+                                    await db.smazPlombu(p.id);
+                                  } else {
+                                    await db.nastavStavPlomby(p.id, StavPlomby.values.byName(v));
+                                  }
+                                },
+                                itemBuilder: (_) => [
+                                  for (final s in [StavPlomby.volna, StavPlomby.ztracena, StavPlomby.vracena])
+                                    if (s != p.stav) PopupMenuItem(value: s.name, child: Text('Označit: ${s.nazev}')),
+                                  const PopupMenuItem(value: 'smazat', child: Text('Smazat (překlep)')),
+                                ],
+                              ),
+                      );
+                    },
+                  ),
+              ],
             ),
         ],
       ),

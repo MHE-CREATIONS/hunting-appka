@@ -14,11 +14,72 @@ import 'typy.dart';
 /// Druhy pro výběr u úlovku (z tabulky dob lovu), plus nalezené druhy mimo ni.
 List<String> get druhyZvere => {for (final d in dobyLovu) d.druh, 'Jiný druh'}.toList();
 
-/// Kategorie, které tabulka dob lovu u druhu uvádí (pro našeptávání).
-List<String> kategorieDruhu(String druh) => {
-  for (final d in dobyLovu)
-    if (d.druh == druh && d.kategorie != null && d.kategorie != 'všechny kategorie') ...d.kategorie!.split(', '),
-}.toList();
+/// Kategorie úlovku: název, pohlaví (když z názvu plyne) a zda jde o mládě.
+class KategorieZvere {
+  const KategorieZvere(this.nazev, {this.pohlavi, this.mlade = false});
+
+  final String nazev;
+
+  /// Pohlaví určené kategorií. Null = u mláďat se volí zvlášť.
+  final Pohlavi? pohlavi;
+  final bool mlade;
+}
+
+const _jelenovite = [
+  KategorieZvere('jelen', pohlavi: Pohlavi.samec),
+  KategorieZvere('laň', pohlavi: Pohlavi.samice),
+  KategorieZvere('kolouch', mlade: true),
+];
+
+/// Kategorie podle druhu. Druhy bez kategorií (liška, zajíc…) mají jen pohlaví.
+const kategorieZvere = <String, List<KategorieZvere>>{
+  'Jelen evropský': _jelenovite,
+  'Sika japonský a Dybowského': _jelenovite,
+  'Jelenec běloocasý': _jelenovite,
+  'Daněk skvrnitý': [
+    KategorieZvere('daněk', pohlavi: Pohlavi.samec),
+    KategorieZvere('daněla', pohlavi: Pohlavi.samice),
+    KategorieZvere('daňče', mlade: true),
+  ],
+  'Muflon': [
+    KategorieZvere('muflon', pohlavi: Pohlavi.samec),
+    KategorieZvere('muflonka', pohlavi: Pohlavi.samice),
+    KategorieZvere('jehně', mlade: true),
+  ],
+  'Srnec obecný': [
+    KategorieZvere('srnec', pohlavi: Pohlavi.samec),
+    KategorieZvere('srna', pohlavi: Pohlavi.samice),
+    KategorieZvere('srnče', mlade: true),
+  ],
+  'Kamzík horský': [
+    KategorieZvere('kamzík', pohlavi: Pohlavi.samec),
+    KategorieZvere('kamzice', pohlavi: Pohlavi.samice),
+    KategorieZvere('kamzíče', mlade: true),
+  ],
+  'Koza bezoárová': [
+    KategorieZvere('kozel', pohlavi: Pohlavi.samec),
+    KategorieZvere('koza', pohlavi: Pohlavi.samice),
+    KategorieZvere('kůzle', mlade: true),
+  ],
+  'Prase divoké': [
+    KategorieZvere('kňour', pohlavi: Pohlavi.samec),
+    KategorieZvere('bachyně', pohlavi: Pohlavi.samice),
+    KategorieZvere('lončák', mlade: true),
+    KategorieZvere('sele', mlade: true),
+  ],
+  'Bažant obecný': [
+    KategorieZvere('kohout', pohlavi: Pohlavi.samec),
+    KategorieZvere('slepice', pohlavi: Pohlavi.samice),
+  ],
+  'Bažant královský': [
+    KategorieZvere('kohout', pohlavi: Pohlavi.samec),
+    KategorieZvere('slepice', pohlavi: Pohlavi.samice),
+  ],
+  'Krocan divoký': [KategorieZvere('krocan', pohlavi: Pohlavi.samec), KategorieZvere('krůta', pohlavi: Pohlavi.samice)],
+};
+
+/// Kategorie, které má druh (pro výběr u úlovku).
+List<KategorieZvere> kategorieDruhu(String druh) => kategorieZvere[druh] ?? const [];
 
 bool jeSparkata(String druh) => dobyLovu.any((d) => d.druh == druh && d.skupina == SkupinaZvere.sparkata);
 

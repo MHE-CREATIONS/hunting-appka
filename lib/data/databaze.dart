@@ -47,6 +47,9 @@ class Honitby extends Table with _Casy {
   TextColumn get uzivatelTelefon => text().nullable()();
   TextColumn get uzivatelEmail => text().nullable()();
   TextColumn get okres => text().nullable()();
+
+  /// Barva hranice na mapě jako ARGB číslo (od verze schématu 4).
+  IntColumn get barva => integer().nullable()();
 }
 
 /// Vlastní části honitby: úseky, leče, klidové zóny a podobně.
@@ -186,14 +189,34 @@ class NalozeniTabulka extends Table with _Casy {
   TextColumn get poznamka => text().nullable()();
 }
 
+/// Doklady a termíny: lovecký lístek, povolenka, pojištění, zbrojní průkaz…
+@DataClassName('Doklad')
+class Doklady extends Table with _Casy {
+  IntColumn get id => integer().autoIncrement()();
+  TextColumn get typ => textEnum<TypDokladu>()();
+
+  /// Vlastní název (u typu Jiný doklad, nebo upřesnění).
+  TextColumn get nazev => text().nullable()();
+  TextColumn get cislo => text().nullable()();
+  TextColumn get vydal => text().nullable()();
+  DateTimeColumn get platnostOd => dateTime().nullable()();
+
+  /// Konec platnosti. Prázdné = platí bez omezení.
+  DateTimeColumn get platnostDo => dateTime().nullable()();
+
+  /// Cesta k PDF nebo fotce dokladu v úložišti aplikace.
+  TextColumn get soubor => text().nullable()();
+  TextColumn get poznamka => text().nullable()();
+}
+
 @DriftDatabase(
-  tables: [Honitby, Zony, ZarizeniTabulka, DoplneniTabulka, Plomby, Ulovky, VysetreniTabulka, NalozeniTabulka],
+  tables: [Honitby, Zony, ZarizeniTabulka, DoplneniTabulka, Plomby, Ulovky, VysetreniTabulka, NalozeniTabulka, Doklady],
 )
 class Databaze extends _$Databaze {
   Databaze([QueryExecutor? executor]) : super(executor ?? driftDatabase(name: 'lovecka_appka'));
 
   @override
-  int get schemaVersion => 3;
+  int get schemaVersion => 4;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -218,6 +241,10 @@ class Databaze extends _$Databaze {
         await m.createTable(vysetreniTabulka);
         await m.createTable(nalozeniTabulka);
       }
+      if (z < 4) {
+        await m.addColumn(honitby, honitby.barva);
+        await m.createTable(doklady);
+      }
     },
     beforeOpen: (details) async {
       await customStatement('PRAGMA foreign_keys = ON');
@@ -237,6 +264,9 @@ class Databaze extends _$Databaze {
     String? poznamka,
   }) => into(zarizeniTabulka)
       .insert(ZarizeniTabulkaCompanion.insert(typ: typ, nazev: nazev, lat: lat, lon: lon, poznamka: Value(poznamka)));
+
+  Future<void> upravZarizeni(int id, ZarizeniTabulkaCompanion zmeny) =>
+      (update(zarizeniTabulka)..where((t) => t.id.equals(id))).write(zmeny.copyWith(zmeneno: Value(DateTime.now())));
 
   Future<void> smazZarizeni(int id) => (delete(zarizeniTabulka)..where((t) => t.id.equals(id))).go();
 
@@ -401,4 +431,34 @@ class Databaze extends _$Databaze {
   }
 
   Future<void> smazNalozeni(int id) => (delete(nalozeniTabulka)..where((t) => t.id.equals(id))).go();
+
+  // Doplnění zařízení
+
+  Stream<List<Doplneni>> sledujDoplneni() =>
+      (select(doplneniTabulka)..orderBy([(t) => OrderingTerm.desc(t.datum)])).watch();
+
+  Future<int> ulozDoplneni(DoplneniTabulkaCompanion data, {int? id}) async {
+    if (id == null) return into(doplneniTabulka).insert(data);
+    await (update(doplneniTabulka)..where((t) => t.id.equals(id))).write(data.copyWith(zmeneno: Value(DateTime.now())));
+    return id;
+  }
+
+  Future<void> smazDoplneni(int id) => (delete(doplneniTabulka)..where((t) => t.id.equals(id))).go();
+
+  // Doklady
+
+  Stream<List<Doklad>> sledujDoklady() =>
+      (select(doklady)..orderBy([
+            (t) => OrderingTerm(expression: t.platnostDo, nulls: NullsOrder.last),
+            (t) => OrderingTerm.asc(t.typ),
+          ]))
+          .watch();
+
+  Future<int> ulozDoklad(DokladyCompanion data, {int? id}) async {
+    if (id == null) return into(doklady).insert(data);
+    await (update(doklady)..where((t) => t.id.equals(id))).write(data.copyWith(zmeneno: Value(DateTime.now())));
+    return id;
+  }
+
+  Future<void> smazDoklad(int id) => (delete(doklady)..where((t) => t.id.equals(id))).go();
 }

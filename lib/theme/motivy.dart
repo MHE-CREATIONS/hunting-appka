@@ -130,15 +130,16 @@ ThemeData _postav({required Brightness jas, required ColorScheme barvy}) {
 
   return zaklad.copyWith(
     scaffoldBackgroundColor: barvy.surface,
-    // Texty rozhraní 16–18 px podle manuálu.
+    // Texty rozhraní 15–17 px (manuál 16–18 px; menší kvůli hustotě obrazovek).
     textTheme: text.copyWith(
       displaySmall: nadpis(text.displaySmall),
       headlineLarge: nadpis(text.headlineLarge),
       headlineMedium: nadpis(text.headlineMedium),
       headlineSmall: nadpis(text.headlineSmall),
       titleLarge: nadpis(text.titleLarge),
-      bodyLarge: text.bodyLarge?.copyWith(fontSize: 18),
-      bodyMedium: text.bodyMedium?.copyWith(fontSize: 16),
+      bodyLarge: text.bodyLarge?.copyWith(fontSize: 17, height: 1.35),
+      bodyMedium: text.bodyMedium?.copyWith(fontSize: 15, height: 1.4),
+      titleMedium: text.titleMedium?.copyWith(fontSize: 17, fontWeight: FontWeight.w600),
       labelLarge: text.labelLarge?.copyWith(fontSize: 16, fontWeight: FontWeight.w700),
     ),
     appBarTheme: AppBarTheme(
@@ -197,6 +198,8 @@ ThemeData _postav({required Brightness jas, required ColorScheme barvy}) {
     ),
     listTileTheme: ListTileThemeData(
       minTileHeight: minDotyk + 8,
+      contentPadding: const EdgeInsets.symmetric(horizontal: 16),
+      titleTextStyle: const TextStyle(fontFamily: Pisma.rozhrani, fontSize: 17),
       iconColor: barvy.primary,
       textColor: barvy.onSurface,
       subtitleTextStyle: TextStyle(fontFamily: Pisma.rozhrani, fontSize: 14, color: barvy.onSurfaceVariant),
@@ -215,6 +218,7 @@ ThemeData _postav({required Brightness jas, required ColorScheme barvy}) {
     ),
     inputDecorationTheme: InputDecorationTheme(
       filled: true,
+      contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
       fillColor: barvy.surfaceContainerLow,
       border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
       enabledBorder: OutlineInputBorder(
