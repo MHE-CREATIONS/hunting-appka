@@ -4,6 +4,7 @@ import 'dart:typed_data';
 import 'package:drift/drift.dart' show Value;
 import 'package:flutter/services.dart' show rootBundle;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
@@ -13,6 +14,7 @@ import '../../data/databaze.dart';
 import '../../data/providers.dart';
 import '../../data/typy.dart';
 import '../../data/zverina.dart';
+import '../../widgets/spolecne.dart';
 import '../honitby/honitby_screen.dart' show upravUzivateleHonitby;
 import 'soubory.dart';
 import 'ulovek_detail.dart' show nazevUlovku;
@@ -231,7 +233,6 @@ class _SvuObjednavkaScreenState extends ConsumerState<SvuObjednavkaScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final text = Theme.of(context).textTheme;
     final barvy = Theme.of(context).colorScheme;
     final ulovky = ref.watch(ulovkyProvider).value ?? const <Ulovek>[];
     final honitby = ref.watch(honitbyProvider).value ?? const <Honitba>[];
@@ -269,85 +270,114 @@ class _SvuObjednavkaScreenState extends ConsumerState<SvuObjednavkaScreen> {
             datum: DateTime.now(),
           );
 
+    final muzeVytvorit = objednavka != null && kusy.isNotEmpty && !vice && !_pracuji;
+
     return Scaffold(
-      appBar: AppBar(title: const Text('Objednávka pro SVÚ')),
-      body: ListView(
-        padding: const EdgeInsets.fromLTRB(16, 8, 16, 100),
-        children: [
-          Text(
-            'Objednávka laboratorního vyšetření na svalovce podle vzoru SVS č. 7. Vyšetření trávicí metodou ve '
-            'státním veterinárním ústavu hradí SVS. Na jednu objednávku se vejde až $maxKusuNaObjednavce kusů z jedné '
-            'honitby.',
-            style: text.bodyMedium?.copyWith(color: barvy.onSurfaceVariant),
+      appBar: AppBar(
+        title: const Text('Objednávka pro SVÚ'),
+        actions: const [
+          InfoTlacitko(
+            nadpis: 'Objednávka vyšetření na svalovce',
+            texty: [
+              'Objednávka laboratorního vyšetření podle vzoru SVS č. 7. Vyšetření trávicí metodou ve státním '
+                  'veterinárním ústavu hradí SVS.',
+              'Na jednu objednávku se vejde až $maxKusuNaObjednavce kusů z jedné honitby. Nabízí se úlovky '
+                  'z posledních 30 dní.',
+            ],
           ),
-          const SizedBox(height: 12),
-          Text('Kusy', style: text.titleMedium),
-          if (kandidati.isEmpty) Text('Nemáte úlovky z posledních 30 dní.', style: text.bodyLarge),
-          for (final u in kandidati)
-            CheckboxListTile(
-              contentPadding: EdgeInsets.zero,
-              value: _vybrane.contains(u.id),
-              onChanged: (v) => setState(() {
-                if (v ?? false) {
-                  if (_vybrane.length < maxKusuNaObjednavce) _vybrane.add(u.id);
-                } else {
-                  _vybrane.remove(u.id);
-                }
-              }),
-              title: Text(nazevUlovku(u)),
-              subtitle: Text(
-                [
-                  formatDatum(u.datum),
-                  u.plombaId == null ? 'bez plomby' : 'plomba ${popisPlomby(plomby[u.plombaId]!)}',
-                ].join(' · '),
+        ],
+      ),
+      body: ListView(
+        padding: Mezery.obrazovka,
+        children: [
+          NadpisSekce('Kusy · ${kusy.length}/$maxKusuNaObjednavce', prvni: true),
+          if (kandidati.isEmpty)
+            const PrazdnyStav(ikona: Icons.emoji_nature_outlined, text: 'Žádné úlovky z posledních 30 dní')
+          else
+            SkupinaKarta(
+              children: [
+                for (final u in kandidati)
+                  CheckboxListTile(
+                    value: _vybrane.contains(u.id),
+                    onChanged: (v) => setState(() {
+                      if (v ?? false) {
+                        if (_vybrane.length < maxKusuNaObjednavce) _vybrane.add(u.id);
+                      } else {
+                        _vybrane.remove(u.id);
+                      }
+                    }),
+                    title: Text(nazevUlovku(u)),
+                    subtitle: Text(
+                      [
+                        formatDatum(u.datum),
+                        u.plombaId == null ? 'bez plomby' : 'plomba ${popisPlomby(plomby[u.plombaId]!)}',
+                      ].join(' · '),
+                    ),
+                  ),
+              ],
+            ),
+          if (vice) ...[
+            const SizedBox(height: 8),
+            Stitek(
+              'Kusy z více honiteb: na každou zvláštní objednávku',
+              barva: barvy.error,
+              ikona: Icons.warning_amber,
+            ),
+          ],
+          const NadpisSekce('Uživatel honitby'),
+          if (honitba == null)
+            PrazdnyStav(
+              ikona: Icons.forest_outlined,
+              text: 'Uložte si honitbu a přiřaďte ji úlovku',
+              akce: OutlinedButton(onPressed: () => context.go('/vice/honitby'), child: const Text('Honitby')),
+            )
+          else
+            Card(
+              child: ListTile(
+                title: Text(honitba.uzivatelNazev ?? 'Doplňte údaje uživatele'),
+                subtitle: Text([honitba.nazev, if (honitba.kod != null) honitba.kod!].join(' · ')),
+                trailing: const Icon(Icons.edit_outlined),
+                onTap: () => upravUzivateleHonitby(context, ref, honitba),
               ),
             ),
-          if (vice)
-            Text(
-              'Vybrané kusy jsou z více honiteb. Na každou honitbu vystavte zvláštní objednávku.',
-              style: TextStyle(color: barvy.error),
-            ),
-          const SizedBox(height: 16),
-          Text('Uživatel honitby', style: text.titleMedium),
-          if (honitba == null)
-            Text('Nejdřív si uložte honitbu (Více › Honitby) a přiřaďte ji úlovku.', style: text.bodyLarge)
-          else
-            ListTile(
-              contentPadding: EdgeInsets.zero,
-              title: Text(honitba.uzivatelNazev ?? 'Údaje uživatele honitby chybí'),
-              subtitle: Text([honitba.nazev, if (honitba.kod != null) honitba.kod!].join(' · ')),
-              trailing: const Icon(Icons.edit_outlined),
-              onTap: () => upravUzivateleHonitby(context, ref, honitba),
-            ),
-          const SizedBox(height: 8),
+          const SizedBox(height: 12),
           TextField(
             controller: _predavajici,
             onChanged: (_) => setState(() {}),
-            decoration: const InputDecoration(labelText: 'Předávající za uživatele honitby (jméno a příjmení)'),
+            textCapitalization: TextCapitalization.words,
+            decoration: const InputDecoration(labelText: 'Předávající (jméno a příjmení)'),
           ),
-          const SizedBox(height: 12),
-          SwitchListTile(
-            contentPadding: EdgeInsets.zero,
-            title: const Text('Založit vyšetření „čeká na výsledek“'),
-            subtitle: const Text('Výsledek a protokol pak doplníte u úlovku'),
-            value: _zalozitVysetreni,
-            onChanged: (v) => setState(() => _zalozitVysetreni = v),
+          const NadpisSekce('Evidence'),
+          Card(
+            child: SwitchListTile(
+              title: const Text('Založit vyšetření u úlovků'),
+              subtitle: const Text('Stav „čeká na výsledek“'),
+              value: _zalozitVysetreni,
+              onChanged: (v) => setState(() => _zalozitVysetreni = v),
+            ),
           ),
-          if (_zalozitVysetreni)
+          if (_zalozitVysetreni) ...[
+            const SizedBox(height: 12),
             TextField(
               controller: _laborator,
               decoration: const InputDecoration(labelText: 'Laboratoř'),
             ),
+          ],
           if (objednavka != null && objednavka.chybi.isNotEmpty) ...[
             const SizedBox(height: 16),
-            Text('Chybí: ${objednavka.chybi.join(', ')}.', style: TextStyle(color: barvy.error)),
+            Stitek('Chybí: ${objednavka.chybi.join(', ')}', barva: barvy.error, ikona: Icons.error_outline),
           ],
         ],
       ),
-      floatingActionButton: FloatingActionButton.extended(
-        onPressed: objednavka == null || kusy.isEmpty || vice || _pracuji ? null : () => _vytvor(objednavka),
-        icon: const Icon(Icons.picture_as_pdf_outlined),
-        label: const Text('Vytvořit a sdílet PDF'),
+      bottomNavigationBar: SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
+          child: FilledButton.icon(
+            onPressed: muzeVytvorit ? () => _vytvor(objednavka) : null,
+            icon: const Icon(Icons.picture_as_pdf_outlined),
+            label: const Text('Vytvořit a sdílet PDF'),
+          ),
+        ),
       ),
     );
   }

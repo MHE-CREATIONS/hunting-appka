@@ -6,7 +6,9 @@ import 'package:material_ui/material_ui.dart';
 import '../../data/databaze.dart';
 import '../../data/providers.dart';
 import '../../data/zverina.dart';
+import '../../widgets/ikony_zvere.dart';
 import '../../widgets/spolecne.dart';
+import '../zarizeni/doplneni.dart';
 import '../mapa/detail_zarizeni_sheet.dart';
 import '../ulovky/ulovek_detail.dart' show nazevUlovku;
 
@@ -22,71 +24,75 @@ class DenikScreen extends ConsumerWidget {
     final barvy = Theme.of(context).colorScheme;
     final datum = DateFormat('d. M. yyyy', 'cs');
 
+    final doplneni = ref.watch(doplneniProvider).value ?? const <Doplneni>[];
+
     return Scaffold(
-      appBar: AppBar(title: const Text('Deník')),
+      appBar: AppBar(
+        title: const Text('Deník'),
+        actions: [
+          IconButton(
+            tooltip: 'Objednávka vyšetření pro SVÚ',
+            icon: const Icon(Icons.science_outlined),
+            onPressed: () => context.push('/denik/svu'),
+          ),
+        ],
+      ),
       body: zarizeni.when(
         loading: () => const Center(child: CircularProgressIndicator()),
         error: (e, _) => Center(child: Text('Deník se nepodařilo načíst: $e')),
         data: (seznam) => ListView(
-          padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
+          padding: Mezery.obrazovka,
           children: [
-            Row(
-              children: [
-                Expanded(child: Text('Úlovky (${ulovky.length})', style: Theme.of(context).textTheme.titleMedium)),
-                TextButton.icon(
-                  onPressed: () => context.push('/denik/svu'),
-                  icon: const Icon(Icons.picture_as_pdf_outlined),
-                  label: const Text('Objednávka SVÚ'),
-                ),
-              ],
+            NadpisSekce(
+              'Úlovky · ${ulovky.length}',
+              prvni: true,
+              akce: TextButton.icon(
+                onPressed: () => context.push('/denik/ulovek/novy'),
+                icon: const Icon(Icons.add),
+                label: const Text('Přidat'),
+              ),
             ),
             if (ulovky.isEmpty)
-              Padding(
-                padding: const EdgeInsets.symmetric(vertical: 16),
-                child: Text(
-                  'Zatím žádné. Úlovek přidáte tlačítkem + dole.',
-                  style: TextStyle(color: barvy.onSurfaceVariant, fontSize: 16),
-                ),
+              const PrazdnyStav(ikona: Icons.emoji_nature_outlined, text: 'Zatím žádný úlovek')
+            else
+              SkupinaKarta(
+                children: [
+                  for (final u in ulovky)
+                    Builder(
+                      builder: (context) {
+                        final upozorneni = upozorneniUlovku(u, vysetreni: vysetreni);
+                        final chyba = upozorneni.any((x) => x.zavaznost == Zavaznost.chyba);
+                        return ListTile(
+                          leading: IkonaDruhu(u.druh),
+                          title: Text(nazevUlovku(u)),
+                          subtitle: Text(datum.format(u.datum)),
+                          trailing: chyba
+                              ? Icon(Icons.error_outline, color: barvy.error, semanticLabel: 'Něco chybí')
+                              : const Icon(Icons.chevron_right),
+                          onTap: () => context.push('/denik/ulovek/${u.id}'),
+                        );
+                      },
+                    ),
+                ],
               ),
-            for (final u in ulovky)
-              Builder(
-                builder: (context) {
-                  final upozorneni = upozorneniUlovku(u, vysetreni: vysetreni);
-                  final chyba = upozorneni.any((x) => x.zavaznost == Zavaznost.chyba);
-                  return ListTile(
-                    contentPadding: const EdgeInsets.symmetric(horizontal: 4),
-                    leading: const Icon(Icons.emoji_nature_outlined),
-                    title: Text(nazevUlovku(u)),
-                    subtitle: Text('${datum.format(u.datum)} · ${u.zpusob.nazev}'),
-                    trailing: chyba ? Icon(Icons.error_outline, color: barvy.error, semanticLabel: 'Něco chybí') : null,
-                    onTap: () => context.push('/denik/ulovek/${u.id}'),
-                  );
-                },
-              ),
-            const SizedBox(height: 12),
-            const Karta(
-              nadpis: 'Vycházky a pozorování',
-              ikona: Icons.menu_book_outlined,
-              child: Pripravujeme('Časová osa, filtry a statistiky za sezónu přibudou s Deníkem vycházek.'),
-            ),
-            const SizedBox(height: 20),
-            Text('Zařízení a místa (${seznam.length})', style: Theme.of(context).textTheme.titleMedium),
-            const SizedBox(height: 8),
+            NadpisSekce('Zařízení a místa · ${seznam.length}'),
             if (seznam.isEmpty)
-              Padding(
-                padding: const EdgeInsets.symmetric(vertical: 24),
-                child: Text(
-                  'Zatím žádné. Na mapě dlouze podržte prst v místě posedu, vnadiště nebo krmelce.',
-                  style: TextStyle(color: barvy.onSurfaceVariant, fontSize: 16),
-                ),
-              ),
-            for (final z in seznam)
-              ListTile(
-                contentPadding: const EdgeInsets.symmetric(horizontal: 4),
-                leading: Icon(z.typ.ikona),
-                title: Text(z.nazev),
-                subtitle: Text('${z.typ.nazev} · ${datum.format(z.vytvoreno)}'),
-                onTap: () => ukazDetailZarizeni(context, z),
+              const PrazdnyStav(
+                ikona: Icons.add_location_alt_outlined,
+                text: 'Zatím žádné. Přidáte je dlouhým stiskem na mapě.',
+              )
+            else
+              SkupinaKarta(
+                children: [
+                  for (final z in seznam)
+                    ListTile(
+                      leading: Icon(z.typ.ikona),
+                      title: Text(z.nazev),
+                      subtitle: Text(z.typ.nazev),
+                      trailing: z.typ.doplnujeSe ? stitekDoplneni(context, odhadDoplneni(z, doplneni)) : null,
+                      onTap: () => ukazDetailZarizeni(context, z),
+                    ),
+                ],
               ),
           ],
         ),

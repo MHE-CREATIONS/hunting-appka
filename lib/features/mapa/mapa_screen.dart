@@ -2,12 +2,15 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:math' show Point;
 
+import 'package:flutter/foundation.dart' show compute;
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:maplibre_gl/maplibre_gl.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/geo.dart';
+import '../../core/hranice.dart';
+import '../../data/barvy_honiteb.dart';
 import '../../core/poloha.dart';
 import '../../data/databaze.dart';
 import '../../data/providers.dart';
@@ -33,6 +36,9 @@ class _MapaScreenState extends ConsumerState<MapaScreen> {
   static const _zdrojKatastr = 'katastr';
   static const _vrstvaKatastr = 'katastr';
   static const _zdrojMojeHonitby = 'moje-honitby';
+  static const _zdrojHraniceHoniteb = 'moje-honitby-hranice';
+  static const _vrstvaSpolecnaPodklad = 'moje-honitby-spolecna-podklad';
+  static const _vrstvaSpolecnaCarky = 'moje-honitby-spolecna-carky';
   static const _zdrojZarizeni = 'zarizeni';
   static const _vrstvaPodklad = 'podklad';
   static const _vrstvaNli = 'nli-obrysy-cara';
@@ -140,24 +146,26 @@ class _MapaScreenState extends ConsumerState<MapaScreen> {
               onPressed: _mojePoloha,
             ),
           ),
-          Positioned(
-            left: 12,
-            right: 84,
-            bottom: 24,
-            child: IgnorePointer(
-              child: Text(
-                'Klepnutím vyberete honitbu, dlouhým stiskem přidáte místo',
-                style: TextStyle(
-                  color: barvy.onSurface,
-                  fontSize: 13,
-                  shadows: [
-                    Shadow(color: barvy.surface, blurRadius: 6),
-                    Shadow(color: barvy.surface, blurRadius: 2),
-                  ],
+          if ((ref.watch(zarizeniProvider).value?.isEmpty ?? true) &&
+              (ref.watch(honitbyProvider).value?.isEmpty ?? true))
+            Positioned(
+              left: 12,
+              right: 84,
+              bottom: 24,
+              child: IgnorePointer(
+                child: Text(
+                  'Klepnutím vyberete honitbu, dlouhým stiskem přidáte místo',
+                  style: TextStyle(
+                    color: barvy.onSurface,
+                    fontSize: 13,
+                    shadows: [
+                      Shadow(color: barvy.surface, blurRadius: 6),
+                      Shadow(color: barvy.surface, blurRadius: 2),
+                    ],
+                  ),
                 ),
               ),
             ),
-          ),
         ],
       ),
     );
@@ -217,30 +225,61 @@ class _MapaScreenState extends ConsumerState<MapaScreen> {
       ),
     );
 
-    // Moje uložené honitby: výrazná okrová hranice a jemná výplň.
-    await mapa.addGeoJsonSource(_zdrojMojeHonitby, _honitbyGeojson(ref.read(honitbyProvider).value ?? const []));
+    // Moje uložené honitby: hranice v barvě honitby, jemná výplň. Společná
+    // hranice dvou honiteb je přerušovaná ve dvou barvách.
+    final honitby = ref.read(honitbyProvider).value ?? const <Honitba>[];
+    await mapa.addGeoJsonSource(_zdrojMojeHonitby, _honitbyGeojson(honitby));
     await mapa.addFillLayer(
       _zdrojMojeHonitby,
       _vrstvaMojeVypln,
-      const FillLayerProperties(fillColor: '#CE9240', fillOpacity: 0.08),
+      const FillLayerProperties(fillColor: ['get', 'barva'], fillOpacity: 0.08),
+    );
+    await mapa.addGeoJsonSource(_zdrojHraniceHoniteb, _hraniceGeojson ?? _prazdne);
+    const sirka = [
+      'interpolate',
+      ['linear'],
+      ['zoom'],
+      8,
+      2,
+      15,
+      4.5,
+    ];
+    await mapa.addLineLayer(
+      _zdrojHraniceHoniteb,
+      _vrstvaMojeCara,
+      const LineLayerProperties(lineColor: ['get', 'barva'], lineWidth: sirka, lineOpacity: 0.95, lineJoin: 'round'),
+      filter: [
+        '!=',
+        ['get', 'spolecna'],
+        true,
+      ],
     );
     await mapa.addLineLayer(
-      _zdrojMojeHonitby,
-      _vrstvaMojeCara,
-      LineLayerProperties(
-        lineColor: '#CE9240',
-        lineWidth: [
-          'interpolate',
-          ['linear'],
-          ['zoom'],
-          8,
-          2,
-          15,
-          4.5,
-        ],
-        lineOpacity: 0.95,
-      ),
+      _zdrojHraniceHoniteb,
+      _vrstvaSpolecnaPodklad,
+      const LineLayerProperties(lineColor: ['get', 'barva2'], lineWidth: sirka, lineOpacity: 0.95),
+      filter: [
+        '==',
+        ['get', 'spolecna'],
+        true,
+      ],
     );
+    await mapa.addLineLayer(
+      _zdrojHraniceHoniteb,
+      _vrstvaSpolecnaCarky,
+      const LineLayerProperties(
+        lineColor: ['get', 'barva'],
+        lineWidth: sirka,
+        lineOpacity: 0.95,
+        lineDasharray: [2, 2],
+      ),
+      filter: [
+        '==',
+        ['get', 'spolecna'],
+        true,
+      ],
+    );
+    unawaited(_spocitejHranice(honitby));
 
     await mapa.addGeoJsonSource(_zdrojZarizeni, _geojson(ref.read(zarizeniProvider).value ?? const []));
     await mapa.addCircleLayer(
@@ -357,16 +396,63 @@ class _MapaScreenState extends ConsumerState<MapaScreen> {
         if (h.hraniceGeojson != null)
           {
             'type': 'Feature',
-            'properties': {'id': h.id, 'nazev': h.nazev},
+            'properties': {'id': h.id, 'nazev': h.nazev, 'barva': hexBarvy(barvaHonitby(h, honitby))},
             'geometry': jsonDecode(h.hraniceGeojson!),
           },
     ],
   };
 
+  static const _prazdne = <String, dynamic>{'type': 'FeatureCollection', 'features': <dynamic>[]};
+
+  /// Poslední spočtené hranice (přežijí změnu stylu mapy).
+  Map<String, dynamic>? _hraniceGeojson;
+  int _hranicePozadavek = 0;
+
   Future<void> _obnovMojeHonitby(List<Honitba>? seznam) async {
     if (seznam == null || !_stylNacten) return;
     await _mapa?.setGeoJsonSource(_zdrojMojeHonitby, _honitbyGeojson(seznam));
+    await _spocitejHranice(seznam);
   }
+
+  /// Rozdělí hranice na vlastní a společné úseky (v samostatném vlákně,
+  /// velké honitby mají tisíce bodů).
+  Future<void> _spocitejHranice(List<Honitba> honitby) async {
+    final pozadavek = ++_hranicePozadavek;
+    final tvary = {
+      for (final h in honitby)
+        if (h.hraniceGeojson != null) h.id: Polygon.zGeojson(h.hraniceGeojson!),
+    };
+    final barvy = {for (final h in honitby) h.id: hexBarvy(barvaHonitby(h, honitby))};
+    final useky = tvary.length < 2 ? _bezSousedu(tvary) : await compute(rozdelHranice, tvary);
+    if (pozadavek != _hranicePozadavek || !mounted) return;
+    _hraniceGeojson = {
+      'type': 'FeatureCollection',
+      'features': [
+        for (final u in useky)
+          {
+            'type': 'Feature',
+            'properties': {
+              'barva': barvy[u.honitbaA],
+              'spolecna': u.spolecna,
+              if (u.spolecna) 'barva2': barvy[u.honitbaB],
+            },
+            'geometry': {
+              'type': 'LineString',
+              'coordinates': [
+                for (final b in u.body) [b.lon, b.lat],
+              ],
+            },
+          },
+      ],
+    };
+    if (_stylNacten) await _mapa?.setGeoJsonSource(_zdrojHraniceHoniteb, _hraniceGeojson!);
+  }
+
+  static List<UsekHranice> _bezSousedu(Map<int, Polygon> tvary) => [
+    for (final MapEntry(key: id, value: p) in tvary.entries)
+      for (final r in p.prstence)
+        if (r.isNotEmpty) UsekHranice(body: [...r, r.first], honitbaA: id),
+  ];
 
   Future<void> _obnovZarizeni(List<Zarizeni>? seznam) async {
     if (seznam == null || !_stylNacten) return;
@@ -380,7 +466,7 @@ class _MapaScreenState extends ConsumerState<MapaScreen> {
         {
           'type': 'Feature',
           'id': z.id,
-          'properties': {'id': z.id, 'nazev': z.nazev, 'barva': _hex(z.typ.barva)},
+          'properties': {'id': z.id, 'nazev': z.nazev, 'barva': hexBarvy(z.typ.barva)},
           'geometry': {
             'type': 'Point',
             'coordinates': [z.lon, z.lat],
@@ -388,8 +474,6 @@ class _MapaScreenState extends ConsumerState<MapaScreen> {
         },
     ],
   };
-
-  static String _hex(Color c) => '#${(c.toARGB32() & 0xFFFFFF).toRadixString(16).padLeft(6, '0')}';
 
   Future<void> _novyBod(LatLng souradnice) async {
     HapticFeedback.mediumImpact();

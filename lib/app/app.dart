@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 import '../theme/motiv_controller.dart';
 import '../theme/motivy.dart';
 import 'router.dart';
+import 'spodni_okraj.dart';
 
 class LoveckaAppka extends ConsumerStatefulWidget {
   const LoveckaAppka({super.key});
@@ -43,6 +44,7 @@ class _LoveckaAppkaState extends ConsumerState<LoveckaAppka> {
       debugShowCheckedModeBanner: false,
       theme: tema,
       routerConfig: _router,
+      builder: (context, child) => SpodniOkraj(child: child ?? const SizedBox.shrink()),
       locale: const Locale('cs'),
       supportedLocales: const [Locale('cs')],
       localizationsDelegates: GlobalMaterialLocalizations.delegates,

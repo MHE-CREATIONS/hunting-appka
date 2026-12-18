@@ -1,6 +1,9 @@
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../widgets/spolecne.dart';
+import '../zarizeni/doplneni.dart';
+
 /// Rychlá volba záznamu z prostředního tlačítka (+).
 Future<void> ukazZaznam(BuildContext context) =>
     showModalBottomSheet<void>(context: context, builder: (_) => const _ZaznamSheet());
@@ -10,10 +13,21 @@ class _ZaznamSheet extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    void pripravujeme(String co) {
-      Navigator.of(context).pop();
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('$co přibude v dalším kroku vývoje.')));
-    }
+    // Kontext pod sheetem (sheet se po volbě zavře).
+    final rodic = Navigator.of(context, rootNavigator: true).context;
+
+    Widget volba(IconData ikona, String nazev, VoidCallback? akce) => ListTile(
+      leading: Icon(ikona),
+      title: Text(nazev),
+      enabled: akce != null,
+      trailing: akce == null ? const Stitek('Brzy') : null,
+      onTap: akce == null
+          ? null
+          : () {
+              Navigator.of(context).pop();
+              akce();
+            },
+    );
 
     return SafeArea(
       child: Padding(
@@ -23,42 +37,19 @@ class _ZaznamSheet extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             Padding(
-              padding: const EdgeInsets.fromLTRB(12, 0, 12, 8),
+              padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
               child: Text('Nový záznam', style: Theme.of(context).textTheme.titleLarge),
             ),
-            ListTile(
-              leading: const Icon(Icons.add_location_alt_outlined),
-              title: const Text('Nové zařízení nebo místo'),
-              subtitle: const Text('Dlouze podržte prst na mapě v místě zařízení'),
-              onTap: () {
-                Navigator.of(context).pop();
-                context.go('/mapa');
-              },
-            ),
-            ListTile(
-              leading: const Icon(Icons.visibility_outlined),
-              title: const Text('Pozorování'),
-              onTap: () => pripravujeme('Pozorování'),
-            ),
-            ListTile(
-              leading: const Icon(Icons.gps_fixed),
-              title: const Text('Výstřel a nástřel'),
-              onTap: () => pripravujeme('Záznam nástřelu'),
-            ),
-            ListTile(
-              leading: const Icon(Icons.emoji_nature_outlined),
-              title: const Text('Úlovek'),
-              subtitle: const Text('Plomba, prohlídka, vyšetření a naložení'),
-              onTap: () {
-                Navigator.of(context).pop();
-                context.push('/denik/ulovek/novy');
-              },
-            ),
-            ListTile(
-              leading: const Icon(Icons.inventory_2_outlined),
-              title: const Text('Doplnění zařízení'),
-              onTap: () => pripravujeme('Záznam doplnění'),
-            ),
+            volba(Icons.emoji_nature_outlined, 'Úlovek', () => rodic.push('/denik/ulovek/novy')),
+            volba(Icons.inventory_2_outlined, 'Doplnění zařízení', () => vyberZarizeniKDoplneni(rodic)),
+            volba(Icons.add_location_alt_outlined, 'Zařízení nebo místo', () {
+              rodic.go('/mapa');
+              ScaffoldMessenger.of(rodic)
+                  .showSnackBar(const SnackBar(content: Text('Dlouze podržte prst na mapě v místě zařízení.')));
+            }),
+            volba(Icons.badge_outlined, 'Doklad nebo termín', () => rodic.go('/vice/doklady')),
+            volba(Icons.visibility_outlined, 'Pozorování', null),
+            volba(Icons.gps_fixed, 'Výstřel a nástřel', null),
           ],
         ),
       ),

@@ -38,13 +38,22 @@ void main() {
 
   testWidgets('doby lovu: dnes a přepnutí na celý přehled', (tester) async {
     await tester.pumpWidget(aplikace(DobyLovuScreen(den: DateTime(2026, 11, 28))));
-    await tester.scrollUntilVisible(find.text('Kachna divoká'), 300);
+    final seznam = find.byType(Scrollable).first;
+    await tester.scrollUntilVisible(find.text('Kachna divoká'), 300, scrollable: seznam);
     expect(find.text('Holub hřivnáč'), findsNothing);
-    await tester.scrollUntilVisible(find.text('Celý přehled'), -300);
-    await tester.tap(find.text('Celý přehled'));
+    await tester.scrollUntilVisible(find.text('Celý rok'), -300, scrollable: seznam);
+    await tester.tap(find.text('Celý rok'));
     await tester.pumpAndSettle();
-    await tester.scrollUntilVisible(find.text('Holub hřivnáč'), 300);
+    await tester.scrollUntilVisible(find.text('Holub hřivnáč'), 300, scrollable: seznam);
     expect(find.text('Holub hřivnáč'), findsOneWidget);
+  });
+
+  testWidgets('doby lovu: hledání bez diakritiky', (tester) async {
+    await tester.pumpWidget(aplikace(DobyLovuScreen(den: DateTime(2026, 11, 28))));
+    await tester.enterText(find.byType(TextField), 'liska');
+    await tester.pumpAndSettle();
+    expect(find.text('Liška obecná'), findsOneWidget);
+    expect(find.text('Kachna divoká'), findsNothing);
   });
 
   testWidgets('výchozí vzhled je tmavý a volba nočního režimu se uloží', (tester) async {

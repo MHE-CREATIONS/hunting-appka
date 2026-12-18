@@ -9,7 +9,9 @@ import '../../core/astro/mesic.dart';
 import '../../core/astro/slunce.dart';
 import '../../core/poloha.dart';
 import '../../data/doby_lovu.dart';
+import '../../widgets/ikony_zvere.dart';
 import '../../widgets/spolecne.dart';
+import '../doby_lovu/doby_lovu_screen.dart' show LegendaKategorii, poDruzich;
 import 'astro_grafy.dart';
 
 /// Přehled na dnešek: slunce a soumrak, měsíc, co se dnes smí lovit,
@@ -49,7 +51,7 @@ class _DnesScreenState extends ConsumerState<DnesScreen> {
 
     final mesic = osvetleniMesice(_ted);
     final casyM = casyMesice(_ted, misto.lat, misto.lon);
-    final druhyDnes = {for (final p in lzeLovitDnes(_ted)) p.druh}.toList();
+    final druhyDnes = poDruzich(lzeLovitDnes(_ted));
 
     final (popisHlavni, hlavniCas) = _dalsiUdalost(slunce);
     final zbyva = hlavniCas?.toLocal().difference(_ted);
@@ -80,13 +82,21 @@ class _DnesScreenState extends ConsumerState<DnesScreen> {
                 _Radek('Východ slunce', f(slunce.vychod)),
                 _Radek('Západ slunce', f(slunce.zapad)),
                 _Radek('Konec občanského soumraku', f(slunce.obcanskySoumrak)),
-                const SizedBox(height: 8),
-                Text(
-                  poloha == null
-                      ? 'Počítáno pro střed ČR. Po povolení polohy se časy upřesní pro vaše místo.'
-                      : 'Počítáno pro vaši polohu.',
-                  style: text.bodyMedium?.copyWith(color: barvy.onSurfaceVariant),
-                ),
+                if (poloha == null) ...[
+                  const SizedBox(height: 8),
+                  Row(
+                    children: [
+                      Icon(Icons.location_off_outlined, size: 16, color: barvy.onSurfaceVariant),
+                      const SizedBox(width: 6),
+                      Expanded(
+                        child: Text(
+                          'Pro střed ČR, poloha není povolená',
+                          style: text.bodySmall?.copyWith(color: barvy.onSurfaceVariant),
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
               ],
             ),
           ),
@@ -129,26 +139,33 @@ class _DnesScreenState extends ConsumerState<DnesScreen> {
             ),
           ),
           const SizedBox(height: 12),
-          Karta(
-            nadpis: 'Dnes lze lovit',
-            ikona: Icons.event_available,
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Wrap(spacing: 8, runSpacing: 8, children: [for (final d in druhyDnes) Chip(label: Text(d))]),
-                const SizedBox(height: 8),
-                Text(
-                  'V běžné honitbě podle vyhlášky č. 245/2002 Sb. Kategorie, výjimky a celý přehled najdete '
-                  'v Dobách lovu.',
-                  style: text.bodyMedium?.copyWith(color: barvy.onSurfaceVariant),
+          Card(
+            clipBehavior: Clip.antiAlias,
+            child: InkWell(
+              onTap: () => context.go('/vice/doby-lovu'),
+              child: Padding(
+                padding: const EdgeInsets.all(16),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      children: [
+                        Icon(Icons.event_available, color: barvy.primary),
+                        const SizedBox(width: 10),
+                        Expanded(
+                          child: Text('Dnes lze lovit', style: text.titleMedium?.copyWith(fontWeight: FontWeight.w700)),
+                        ),
+                        Icon(Icons.chevron_right, color: barvy.onSurfaceVariant),
+                      ],
+                    ),
+                    const SizedBox(height: 8),
+                    for (final MapEntry(key: druh, value: pravidla) in druhyDnes.entries)
+                      _DruhDnes(druh: druh, pravidla: pravidla, den: _ted),
+                    const SizedBox(height: 8),
+                    const LegendaKategorii(),
+                  ],
                 ),
-                const SizedBox(height: 8),
-                TextButton.icon(
-                  onPressed: () => context.go('/vice/doby-lovu'),
-                  icon: const Icon(Icons.chevron_right),
-                  label: const Text('Doby lovu'),
-                ),
-              ],
+              ),
             ),
           ),
         ],
@@ -173,6 +190,44 @@ class _DnesScreenState extends ConsumerState<DnesScreen> {
     final h = d.inHours;
     final m = d.inMinutes % 60;
     return h > 0 ? '$h h $m min' : '$m min';
+  }
+}
+
+/// Kompaktní řádek druhu: silueta, název a ikony povolených kategorií.
+class _DruhDnes extends StatelessWidget {
+  const _DruhDnes({required this.druh, required this.pravidla, required this.den});
+
+  final String druh;
+  final List<DobaLovu> pravidla;
+  final DateTime den;
+
+  @override
+  Widget build(BuildContext context) {
+    final barvy = Theme.of(context).colorScheme;
+    final kategorie = {for (final p in pravidla) p.kategorieLovu};
+    final vse = kategorie.contains(KategorieLovu.vse) || kategorie.length >= 3;
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 6),
+      child: Row(
+        children: [
+          IkonaDruhu(druh, velikost: 28),
+          const SizedBox(width: 12),
+          Expanded(child: Text(druh, style: Theme.of(context).textTheme.bodyLarge)),
+          if (vse)
+            Text(
+              'vše',
+              style: TextStyle(color: barvy.primary, fontWeight: FontWeight.w700),
+            )
+          else
+            for (final k in [KategorieLovu.samec, KategorieLovu.samice, KategorieLovu.mlade])
+              if (kategorie.contains(k))
+                Padding(
+                  padding: const EdgeInsets.only(left: 6),
+                  child: Icon(k.ikona, size: 22, color: barvy.primary, semanticLabel: k.nazev),
+                ),
+        ],
+      ),
+    );
   }
 }
 

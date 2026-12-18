@@ -196,6 +196,15 @@ class $HonitbyTable extends Honitby with TableInfo<$HonitbyTable, Honitba> {
     type: DriftSqlType.string,
     requiredDuringInsert: false,
   );
+  static const VerificationMeta _barvaMeta = const VerificationMeta('barva');
+  @override
+  late final GeneratedColumn<int> barva = GeneratedColumn<int>(
+    'barva',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
   @override
   List<GeneratedColumn> get $columns => [
     vytvoreno,
@@ -215,6 +224,7 @@ class $HonitbyTable extends Honitby with TableInfo<$HonitbyTable, Honitba> {
     uzivatelTelefon,
     uzivatelEmail,
     okres,
+    barva,
   ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -344,6 +354,12 @@ class $HonitbyTable extends Honitby with TableInfo<$HonitbyTable, Honitba> {
         okres.isAcceptableOrUnknown(data['okres']!, _okresMeta),
       );
     }
+    if (data.containsKey('barva')) {
+      context.handle(
+        _barvaMeta,
+        barva.isAcceptableOrUnknown(data['barva']!, _barvaMeta),
+      );
+    }
     return context;
   }
 
@@ -423,6 +439,10 @@ class $HonitbyTable extends Honitby with TableInfo<$HonitbyTable, Honitba> {
         DriftSqlType.string,
         data['${effectivePrefix}okres'],
       ),
+      barva: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}barva'],
+      ),
     );
   }
 
@@ -459,6 +479,9 @@ class Honitba extends DataClass implements Insertable<Honitba> {
   final String? uzivatelTelefon;
   final String? uzivatelEmail;
   final String? okres;
+
+  /// Barva hranice na mapě jako ARGB číslo (od verze schématu 4).
+  final int? barva;
   const Honitba({
     required this.vytvoreno,
     required this.zmeneno,
@@ -477,6 +500,7 @@ class Honitba extends DataClass implements Insertable<Honitba> {
     this.uzivatelTelefon,
     this.uzivatelEmail,
     this.okres,
+    this.barva,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -524,6 +548,9 @@ class Honitba extends DataClass implements Insertable<Honitba> {
     if (!nullToAbsent || okres != null) {
       map['okres'] = Variable<String>(okres);
     }
+    if (!nullToAbsent || barva != null) {
+      map['barva'] = Variable<int>(barva);
+    }
     return map;
   }
 
@@ -568,6 +595,9 @@ class Honitba extends DataClass implements Insertable<Honitba> {
       okres: okres == null && nullToAbsent
           ? const Value.absent()
           : Value(okres),
+      barva: barva == null && nullToAbsent
+          ? const Value.absent()
+          : Value(barva),
     );
   }
 
@@ -596,6 +626,7 @@ class Honitba extends DataClass implements Insertable<Honitba> {
       uzivatelTelefon: serializer.fromJson<String?>(json['uzivatelTelefon']),
       uzivatelEmail: serializer.fromJson<String?>(json['uzivatelEmail']),
       okres: serializer.fromJson<String?>(json['okres']),
+      barva: serializer.fromJson<int?>(json['barva']),
     );
   }
   @override
@@ -619,6 +650,7 @@ class Honitba extends DataClass implements Insertable<Honitba> {
       'uzivatelTelefon': serializer.toJson<String?>(uzivatelTelefon),
       'uzivatelEmail': serializer.toJson<String?>(uzivatelEmail),
       'okres': serializer.toJson<String?>(okres),
+      'barva': serializer.toJson<int?>(barva),
     };
   }
 
@@ -640,6 +672,7 @@ class Honitba extends DataClass implements Insertable<Honitba> {
     Value<String?> uzivatelTelefon = const Value.absent(),
     Value<String?> uzivatelEmail = const Value.absent(),
     Value<String?> okres = const Value.absent(),
+    Value<int?> barva = const Value.absent(),
   }) => Honitba(
     vytvoreno: vytvoreno ?? this.vytvoreno,
     zmeneno: zmeneno ?? this.zmeneno,
@@ -668,6 +701,7 @@ class Honitba extends DataClass implements Insertable<Honitba> {
         ? uzivatelEmail.value
         : this.uzivatelEmail,
     okres: okres.present ? okres.value : this.okres,
+    barva: barva.present ? barva.value : this.barva,
   );
   Honitba copyWithCompanion(HonitbyCompanion data) {
     return Honitba(
@@ -704,6 +738,7 @@ class Honitba extends DataClass implements Insertable<Honitba> {
           ? data.uzivatelEmail.value
           : this.uzivatelEmail,
       okres: data.okres.present ? data.okres.value : this.okres,
+      barva: data.barva.present ? data.barva.value : this.barva,
     );
   }
 
@@ -726,7 +761,8 @@ class Honitba extends DataClass implements Insertable<Honitba> {
           ..write('uzivatelDic: $uzivatelDic, ')
           ..write('uzivatelTelefon: $uzivatelTelefon, ')
           ..write('uzivatelEmail: $uzivatelEmail, ')
-          ..write('okres: $okres')
+          ..write('okres: $okres, ')
+          ..write('barva: $barva')
           ..write(')'))
         .toString();
   }
@@ -750,6 +786,7 @@ class Honitba extends DataClass implements Insertable<Honitba> {
     uzivatelTelefon,
     uzivatelEmail,
     okres,
+    barva,
   );
   @override
   bool operator ==(Object other) =>
@@ -771,7 +808,8 @@ class Honitba extends DataClass implements Insertable<Honitba> {
           other.uzivatelDic == this.uzivatelDic &&
           other.uzivatelTelefon == this.uzivatelTelefon &&
           other.uzivatelEmail == this.uzivatelEmail &&
-          other.okres == this.okres);
+          other.okres == this.okres &&
+          other.barva == this.barva);
 }
 
 class HonitbyCompanion extends UpdateCompanion<Honitba> {
@@ -792,6 +830,7 @@ class HonitbyCompanion extends UpdateCompanion<Honitba> {
   final Value<String?> uzivatelTelefon;
   final Value<String?> uzivatelEmail;
   final Value<String?> okres;
+  final Value<int?> barva;
   const HonitbyCompanion({
     this.vytvoreno = const Value.absent(),
     this.zmeneno = const Value.absent(),
@@ -810,6 +849,7 @@ class HonitbyCompanion extends UpdateCompanion<Honitba> {
     this.uzivatelTelefon = const Value.absent(),
     this.uzivatelEmail = const Value.absent(),
     this.okres = const Value.absent(),
+    this.barva = const Value.absent(),
   });
   HonitbyCompanion.insert({
     this.vytvoreno = const Value.absent(),
@@ -829,6 +869,7 @@ class HonitbyCompanion extends UpdateCompanion<Honitba> {
     this.uzivatelTelefon = const Value.absent(),
     this.uzivatelEmail = const Value.absent(),
     this.okres = const Value.absent(),
+    this.barva = const Value.absent(),
   }) : nazev = Value(nazev);
   static Insertable<Honitba> custom({
     Expression<DateTime>? vytvoreno,
@@ -848,6 +889,7 @@ class HonitbyCompanion extends UpdateCompanion<Honitba> {
     Expression<String>? uzivatelTelefon,
     Expression<String>? uzivatelEmail,
     Expression<String>? okres,
+    Expression<int>? barva,
   }) {
     return RawValuesInsertable({
       if (vytvoreno != null) 'vytvoreno': vytvoreno,
@@ -867,6 +909,7 @@ class HonitbyCompanion extends UpdateCompanion<Honitba> {
       if (uzivatelTelefon != null) 'uzivatel_telefon': uzivatelTelefon,
       if (uzivatelEmail != null) 'uzivatel_email': uzivatelEmail,
       if (okres != null) 'okres': okres,
+      if (barva != null) 'barva': barva,
     });
   }
 
@@ -888,6 +931,7 @@ class HonitbyCompanion extends UpdateCompanion<Honitba> {
     Value<String?>? uzivatelTelefon,
     Value<String?>? uzivatelEmail,
     Value<String?>? okres,
+    Value<int?>? barva,
   }) {
     return HonitbyCompanion(
       vytvoreno: vytvoreno ?? this.vytvoreno,
@@ -907,6 +951,7 @@ class HonitbyCompanion extends UpdateCompanion<Honitba> {
       uzivatelTelefon: uzivatelTelefon ?? this.uzivatelTelefon,
       uzivatelEmail: uzivatelEmail ?? this.uzivatelEmail,
       okres: okres ?? this.okres,
+      barva: barva ?? this.barva,
     );
   }
 
@@ -966,6 +1011,9 @@ class HonitbyCompanion extends UpdateCompanion<Honitba> {
     if (okres.present) {
       map['okres'] = Variable<String>(okres.value);
     }
+    if (barva.present) {
+      map['barva'] = Variable<int>(barva.value);
+    }
     return map;
   }
 
@@ -988,7 +1036,8 @@ class HonitbyCompanion extends UpdateCompanion<Honitba> {
           ..write('uzivatelDic: $uzivatelDic, ')
           ..write('uzivatelTelefon: $uzivatelTelefon, ')
           ..write('uzivatelEmail: $uzivatelEmail, ')
-          ..write('okres: $okres')
+          ..write('okres: $okres, ')
+          ..write('barva: $barva')
           ..write(')'))
         .toString();
   }
@@ -6072,6 +6121,657 @@ class NalozeniTabulkaCompanion extends UpdateCompanion<Nalozeni> {
   }
 }
 
+class $DokladyTable extends Doklady with TableInfo<$DokladyTable, Doklad> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $DokladyTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _vytvorenoMeta = const VerificationMeta(
+    'vytvoreno',
+  );
+  @override
+  late final GeneratedColumn<DateTime> vytvoreno = GeneratedColumn<DateTime>(
+    'vytvoreno',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: false,
+    defaultValue: currentDateAndTime,
+  );
+  static const VerificationMeta _zmenenoMeta = const VerificationMeta(
+    'zmeneno',
+  );
+  @override
+  late final GeneratedColumn<DateTime> zmeneno = GeneratedColumn<DateTime>(
+    'zmeneno',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: false,
+    defaultValue: currentDateAndTime,
+  );
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<int> id = GeneratedColumn<int>(
+    'id',
+    aliasedName,
+    false,
+    hasAutoIncrement: true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'PRIMARY KEY AUTOINCREMENT',
+    ),
+  );
+  @override
+  late final GeneratedColumnWithTypeConverter<TypDokladu, String> typ =
+      GeneratedColumn<String>(
+        'typ',
+        aliasedName,
+        false,
+        type: DriftSqlType.string,
+        requiredDuringInsert: true,
+      ).withConverter<TypDokladu>($DokladyTable.$convertertyp);
+  static const VerificationMeta _nazevMeta = const VerificationMeta('nazev');
+  @override
+  late final GeneratedColumn<String> nazev = GeneratedColumn<String>(
+    'nazev',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _cisloMeta = const VerificationMeta('cislo');
+  @override
+  late final GeneratedColumn<String> cislo = GeneratedColumn<String>(
+    'cislo',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _vydalMeta = const VerificationMeta('vydal');
+  @override
+  late final GeneratedColumn<String> vydal = GeneratedColumn<String>(
+    'vydal',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _platnostOdMeta = const VerificationMeta(
+    'platnostOd',
+  );
+  @override
+  late final GeneratedColumn<DateTime> platnostOd = GeneratedColumn<DateTime>(
+    'platnost_od',
+    aliasedName,
+    true,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _platnostDoMeta = const VerificationMeta(
+    'platnostDo',
+  );
+  @override
+  late final GeneratedColumn<DateTime> platnostDo = GeneratedColumn<DateTime>(
+    'platnost_do',
+    aliasedName,
+    true,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _souborMeta = const VerificationMeta('soubor');
+  @override
+  late final GeneratedColumn<String> soubor = GeneratedColumn<String>(
+    'soubor',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _poznamkaMeta = const VerificationMeta(
+    'poznamka',
+  );
+  @override
+  late final GeneratedColumn<String> poznamka = GeneratedColumn<String>(
+    'poznamka',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    vytvoreno,
+    zmeneno,
+    id,
+    typ,
+    nazev,
+    cislo,
+    vydal,
+    platnostOd,
+    platnostDo,
+    soubor,
+    poznamka,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'doklady';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<Doklad> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('vytvoreno')) {
+      context.handle(
+        _vytvorenoMeta,
+        vytvoreno.isAcceptableOrUnknown(data['vytvoreno']!, _vytvorenoMeta),
+      );
+    }
+    if (data.containsKey('zmeneno')) {
+      context.handle(
+        _zmenenoMeta,
+        zmeneno.isAcceptableOrUnknown(data['zmeneno']!, _zmenenoMeta),
+      );
+    }
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    }
+    if (data.containsKey('nazev')) {
+      context.handle(
+        _nazevMeta,
+        nazev.isAcceptableOrUnknown(data['nazev']!, _nazevMeta),
+      );
+    }
+    if (data.containsKey('cislo')) {
+      context.handle(
+        _cisloMeta,
+        cislo.isAcceptableOrUnknown(data['cislo']!, _cisloMeta),
+      );
+    }
+    if (data.containsKey('vydal')) {
+      context.handle(
+        _vydalMeta,
+        vydal.isAcceptableOrUnknown(data['vydal']!, _vydalMeta),
+      );
+    }
+    if (data.containsKey('platnost_od')) {
+      context.handle(
+        _platnostOdMeta,
+        platnostOd.isAcceptableOrUnknown(data['platnost_od']!, _platnostOdMeta),
+      );
+    }
+    if (data.containsKey('platnost_do')) {
+      context.handle(
+        _platnostDoMeta,
+        platnostDo.isAcceptableOrUnknown(data['platnost_do']!, _platnostDoMeta),
+      );
+    }
+    if (data.containsKey('soubor')) {
+      context.handle(
+        _souborMeta,
+        soubor.isAcceptableOrUnknown(data['soubor']!, _souborMeta),
+      );
+    }
+    if (data.containsKey('poznamka')) {
+      context.handle(
+        _poznamkaMeta,
+        poznamka.isAcceptableOrUnknown(data['poznamka']!, _poznamkaMeta),
+      );
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  Doklad map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return Doklad(
+      vytvoreno: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}vytvoreno'],
+      )!,
+      zmeneno: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}zmeneno'],
+      )!,
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}id'],
+      )!,
+      typ: $DokladyTable.$convertertyp.fromSql(
+        attachedDatabase.typeMapping.read(
+          DriftSqlType.string,
+          data['${effectivePrefix}typ'],
+        )!,
+      ),
+      nazev: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}nazev'],
+      ),
+      cislo: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}cislo'],
+      ),
+      vydal: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}vydal'],
+      ),
+      platnostOd: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}platnost_od'],
+      ),
+      platnostDo: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}platnost_do'],
+      ),
+      soubor: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}soubor'],
+      ),
+      poznamka: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}poznamka'],
+      ),
+    );
+  }
+
+  @override
+  $DokladyTable createAlias(String alias) {
+    return $DokladyTable(attachedDatabase, alias);
+  }
+
+  static JsonTypeConverter2<TypDokladu, String, String> $convertertyp =
+      const EnumNameConverter<TypDokladu>(TypDokladu.values);
+}
+
+class Doklad extends DataClass implements Insertable<Doklad> {
+  final DateTime vytvoreno;
+  final DateTime zmeneno;
+  final int id;
+  final TypDokladu typ;
+
+  /// Vlastní název (u typu Jiný doklad, nebo upřesnění).
+  final String? nazev;
+  final String? cislo;
+  final String? vydal;
+  final DateTime? platnostOd;
+
+  /// Konec platnosti. Prázdné = platí bez omezení.
+  final DateTime? platnostDo;
+
+  /// Cesta k PDF nebo fotce dokladu v úložišti aplikace.
+  final String? soubor;
+  final String? poznamka;
+  const Doklad({
+    required this.vytvoreno,
+    required this.zmeneno,
+    required this.id,
+    required this.typ,
+    this.nazev,
+    this.cislo,
+    this.vydal,
+    this.platnostOd,
+    this.platnostDo,
+    this.soubor,
+    this.poznamka,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['vytvoreno'] = Variable<DateTime>(vytvoreno);
+    map['zmeneno'] = Variable<DateTime>(zmeneno);
+    map['id'] = Variable<int>(id);
+    {
+      map['typ'] = Variable<String>($DokladyTable.$convertertyp.toSql(typ));
+    }
+    if (!nullToAbsent || nazev != null) {
+      map['nazev'] = Variable<String>(nazev);
+    }
+    if (!nullToAbsent || cislo != null) {
+      map['cislo'] = Variable<String>(cislo);
+    }
+    if (!nullToAbsent || vydal != null) {
+      map['vydal'] = Variable<String>(vydal);
+    }
+    if (!nullToAbsent || platnostOd != null) {
+      map['platnost_od'] = Variable<DateTime>(platnostOd);
+    }
+    if (!nullToAbsent || platnostDo != null) {
+      map['platnost_do'] = Variable<DateTime>(platnostDo);
+    }
+    if (!nullToAbsent || soubor != null) {
+      map['soubor'] = Variable<String>(soubor);
+    }
+    if (!nullToAbsent || poznamka != null) {
+      map['poznamka'] = Variable<String>(poznamka);
+    }
+    return map;
+  }
+
+  DokladyCompanion toCompanion(bool nullToAbsent) {
+    return DokladyCompanion(
+      vytvoreno: Value(vytvoreno),
+      zmeneno: Value(zmeneno),
+      id: Value(id),
+      typ: Value(typ),
+      nazev: nazev == null && nullToAbsent
+          ? const Value.absent()
+          : Value(nazev),
+      cislo: cislo == null && nullToAbsent
+          ? const Value.absent()
+          : Value(cislo),
+      vydal: vydal == null && nullToAbsent
+          ? const Value.absent()
+          : Value(vydal),
+      platnostOd: platnostOd == null && nullToAbsent
+          ? const Value.absent()
+          : Value(platnostOd),
+      platnostDo: platnostDo == null && nullToAbsent
+          ? const Value.absent()
+          : Value(platnostDo),
+      soubor: soubor == null && nullToAbsent
+          ? const Value.absent()
+          : Value(soubor),
+      poznamka: poznamka == null && nullToAbsent
+          ? const Value.absent()
+          : Value(poznamka),
+    );
+  }
+
+  factory Doklad.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return Doklad(
+      vytvoreno: serializer.fromJson<DateTime>(json['vytvoreno']),
+      zmeneno: serializer.fromJson<DateTime>(json['zmeneno']),
+      id: serializer.fromJson<int>(json['id']),
+      typ: $DokladyTable.$convertertyp.fromJson(
+        serializer.fromJson<String>(json['typ']),
+      ),
+      nazev: serializer.fromJson<String?>(json['nazev']),
+      cislo: serializer.fromJson<String?>(json['cislo']),
+      vydal: serializer.fromJson<String?>(json['vydal']),
+      platnostOd: serializer.fromJson<DateTime?>(json['platnostOd']),
+      platnostDo: serializer.fromJson<DateTime?>(json['platnostDo']),
+      soubor: serializer.fromJson<String?>(json['soubor']),
+      poznamka: serializer.fromJson<String?>(json['poznamka']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'vytvoreno': serializer.toJson<DateTime>(vytvoreno),
+      'zmeneno': serializer.toJson<DateTime>(zmeneno),
+      'id': serializer.toJson<int>(id),
+      'typ': serializer.toJson<String>($DokladyTable.$convertertyp.toJson(typ)),
+      'nazev': serializer.toJson<String?>(nazev),
+      'cislo': serializer.toJson<String?>(cislo),
+      'vydal': serializer.toJson<String?>(vydal),
+      'platnostOd': serializer.toJson<DateTime?>(platnostOd),
+      'platnostDo': serializer.toJson<DateTime?>(platnostDo),
+      'soubor': serializer.toJson<String?>(soubor),
+      'poznamka': serializer.toJson<String?>(poznamka),
+    };
+  }
+
+  Doklad copyWith({
+    DateTime? vytvoreno,
+    DateTime? zmeneno,
+    int? id,
+    TypDokladu? typ,
+    Value<String?> nazev = const Value.absent(),
+    Value<String?> cislo = const Value.absent(),
+    Value<String?> vydal = const Value.absent(),
+    Value<DateTime?> platnostOd = const Value.absent(),
+    Value<DateTime?> platnostDo = const Value.absent(),
+    Value<String?> soubor = const Value.absent(),
+    Value<String?> poznamka = const Value.absent(),
+  }) => Doklad(
+    vytvoreno: vytvoreno ?? this.vytvoreno,
+    zmeneno: zmeneno ?? this.zmeneno,
+    id: id ?? this.id,
+    typ: typ ?? this.typ,
+    nazev: nazev.present ? nazev.value : this.nazev,
+    cislo: cislo.present ? cislo.value : this.cislo,
+    vydal: vydal.present ? vydal.value : this.vydal,
+    platnostOd: platnostOd.present ? platnostOd.value : this.platnostOd,
+    platnostDo: platnostDo.present ? platnostDo.value : this.platnostDo,
+    soubor: soubor.present ? soubor.value : this.soubor,
+    poznamka: poznamka.present ? poznamka.value : this.poznamka,
+  );
+  Doklad copyWithCompanion(DokladyCompanion data) {
+    return Doklad(
+      vytvoreno: data.vytvoreno.present ? data.vytvoreno.value : this.vytvoreno,
+      zmeneno: data.zmeneno.present ? data.zmeneno.value : this.zmeneno,
+      id: data.id.present ? data.id.value : this.id,
+      typ: data.typ.present ? data.typ.value : this.typ,
+      nazev: data.nazev.present ? data.nazev.value : this.nazev,
+      cislo: data.cislo.present ? data.cislo.value : this.cislo,
+      vydal: data.vydal.present ? data.vydal.value : this.vydal,
+      platnostOd: data.platnostOd.present
+          ? data.platnostOd.value
+          : this.platnostOd,
+      platnostDo: data.platnostDo.present
+          ? data.platnostDo.value
+          : this.platnostDo,
+      soubor: data.soubor.present ? data.soubor.value : this.soubor,
+      poznamka: data.poznamka.present ? data.poznamka.value : this.poznamka,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('Doklad(')
+          ..write('vytvoreno: $vytvoreno, ')
+          ..write('zmeneno: $zmeneno, ')
+          ..write('id: $id, ')
+          ..write('typ: $typ, ')
+          ..write('nazev: $nazev, ')
+          ..write('cislo: $cislo, ')
+          ..write('vydal: $vydal, ')
+          ..write('platnostOd: $platnostOd, ')
+          ..write('platnostDo: $platnostDo, ')
+          ..write('soubor: $soubor, ')
+          ..write('poznamka: $poznamka')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    vytvoreno,
+    zmeneno,
+    id,
+    typ,
+    nazev,
+    cislo,
+    vydal,
+    platnostOd,
+    platnostDo,
+    soubor,
+    poznamka,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is Doklad &&
+          other.vytvoreno == this.vytvoreno &&
+          other.zmeneno == this.zmeneno &&
+          other.id == this.id &&
+          other.typ == this.typ &&
+          other.nazev == this.nazev &&
+          other.cislo == this.cislo &&
+          other.vydal == this.vydal &&
+          other.platnostOd == this.platnostOd &&
+          other.platnostDo == this.platnostDo &&
+          other.soubor == this.soubor &&
+          other.poznamka == this.poznamka);
+}
+
+class DokladyCompanion extends UpdateCompanion<Doklad> {
+  final Value<DateTime> vytvoreno;
+  final Value<DateTime> zmeneno;
+  final Value<int> id;
+  final Value<TypDokladu> typ;
+  final Value<String?> nazev;
+  final Value<String?> cislo;
+  final Value<String?> vydal;
+  final Value<DateTime?> platnostOd;
+  final Value<DateTime?> platnostDo;
+  final Value<String?> soubor;
+  final Value<String?> poznamka;
+  const DokladyCompanion({
+    this.vytvoreno = const Value.absent(),
+    this.zmeneno = const Value.absent(),
+    this.id = const Value.absent(),
+    this.typ = const Value.absent(),
+    this.nazev = const Value.absent(),
+    this.cislo = const Value.absent(),
+    this.vydal = const Value.absent(),
+    this.platnostOd = const Value.absent(),
+    this.platnostDo = const Value.absent(),
+    this.soubor = const Value.absent(),
+    this.poznamka = const Value.absent(),
+  });
+  DokladyCompanion.insert({
+    this.vytvoreno = const Value.absent(),
+    this.zmeneno = const Value.absent(),
+    this.id = const Value.absent(),
+    required TypDokladu typ,
+    this.nazev = const Value.absent(),
+    this.cislo = const Value.absent(),
+    this.vydal = const Value.absent(),
+    this.platnostOd = const Value.absent(),
+    this.platnostDo = const Value.absent(),
+    this.soubor = const Value.absent(),
+    this.poznamka = const Value.absent(),
+  }) : typ = Value(typ);
+  static Insertable<Doklad> custom({
+    Expression<DateTime>? vytvoreno,
+    Expression<DateTime>? zmeneno,
+    Expression<int>? id,
+    Expression<String>? typ,
+    Expression<String>? nazev,
+    Expression<String>? cislo,
+    Expression<String>? vydal,
+    Expression<DateTime>? platnostOd,
+    Expression<DateTime>? platnostDo,
+    Expression<String>? soubor,
+    Expression<String>? poznamka,
+  }) {
+    return RawValuesInsertable({
+      if (vytvoreno != null) 'vytvoreno': vytvoreno,
+      if (zmeneno != null) 'zmeneno': zmeneno,
+      if (id != null) 'id': id,
+      if (typ != null) 'typ': typ,
+      if (nazev != null) 'nazev': nazev,
+      if (cislo != null) 'cislo': cislo,
+      if (vydal != null) 'vydal': vydal,
+      if (platnostOd != null) 'platnost_od': platnostOd,
+      if (platnostDo != null) 'platnost_do': platnostDo,
+      if (soubor != null) 'soubor': soubor,
+      if (poznamka != null) 'poznamka': poznamka,
+    });
+  }
+
+  DokladyCompanion copyWith({
+    Value<DateTime>? vytvoreno,
+    Value<DateTime>? zmeneno,
+    Value<int>? id,
+    Value<TypDokladu>? typ,
+    Value<String?>? nazev,
+    Value<String?>? cislo,
+    Value<String?>? vydal,
+    Value<DateTime?>? platnostOd,
+    Value<DateTime?>? platnostDo,
+    Value<String?>? soubor,
+    Value<String?>? poznamka,
+  }) {
+    return DokladyCompanion(
+      vytvoreno: vytvoreno ?? this.vytvoreno,
+      zmeneno: zmeneno ?? this.zmeneno,
+      id: id ?? this.id,
+      typ: typ ?? this.typ,
+      nazev: nazev ?? this.nazev,
+      cislo: cislo ?? this.cislo,
+      vydal: vydal ?? this.vydal,
+      platnostOd: platnostOd ?? this.platnostOd,
+      platnostDo: platnostDo ?? this.platnostDo,
+      soubor: soubor ?? this.soubor,
+      poznamka: poznamka ?? this.poznamka,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (vytvoreno.present) {
+      map['vytvoreno'] = Variable<DateTime>(vytvoreno.value);
+    }
+    if (zmeneno.present) {
+      map['zmeneno'] = Variable<DateTime>(zmeneno.value);
+    }
+    if (id.present) {
+      map['id'] = Variable<int>(id.value);
+    }
+    if (typ.present) {
+      map['typ'] = Variable<String>(
+        $DokladyTable.$convertertyp.toSql(typ.value),
+      );
+    }
+    if (nazev.present) {
+      map['nazev'] = Variable<String>(nazev.value);
+    }
+    if (cislo.present) {
+      map['cislo'] = Variable<String>(cislo.value);
+    }
+    if (vydal.present) {
+      map['vydal'] = Variable<String>(vydal.value);
+    }
+    if (platnostOd.present) {
+      map['platnost_od'] = Variable<DateTime>(platnostOd.value);
+    }
+    if (platnostDo.present) {
+      map['platnost_do'] = Variable<DateTime>(platnostDo.value);
+    }
+    if (soubor.present) {
+      map['soubor'] = Variable<String>(soubor.value);
+    }
+    if (poznamka.present) {
+      map['poznamka'] = Variable<String>(poznamka.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('DokladyCompanion(')
+          ..write('vytvoreno: $vytvoreno, ')
+          ..write('zmeneno: $zmeneno, ')
+          ..write('id: $id, ')
+          ..write('typ: $typ, ')
+          ..write('nazev: $nazev, ')
+          ..write('cislo: $cislo, ')
+          ..write('vydal: $vydal, ')
+          ..write('platnostOd: $platnostOd, ')
+          ..write('platnostDo: $platnostDo, ')
+          ..write('soubor: $soubor, ')
+          ..write('poznamka: $poznamka')
+          ..write(')'))
+        .toString();
+  }
+}
+
 abstract class _$Databaze extends GeneratedDatabase {
   _$Databaze(QueryExecutor e) : super(e);
   $DatabazeManager get managers => $DatabazeManager(this);
@@ -6091,6 +6791,7 @@ abstract class _$Databaze extends GeneratedDatabase {
   late final $NalozeniTabulkaTable nalozeniTabulka = $NalozeniTabulkaTable(
     this,
   );
+  late final $DokladyTable doklady = $DokladyTable(this);
   @override
   Iterable<TableInfo<Table, Object?>> get allTables =>
       allSchemaEntities.whereType<TableInfo<Table, Object?>>();
@@ -6104,6 +6805,7 @@ abstract class _$Databaze extends GeneratedDatabase {
     ulovky,
     vysetreniTabulka,
     nalozeniTabulka,
+    doklady,
   ];
   @override
   StreamQueryUpdateRules get streamUpdateRules => const StreamQueryUpdateRules([
@@ -6177,6 +6879,7 @@ typedef $$HonitbyTableCreateCompanionBuilder = HonitbyCompanion Function({
   Value<String?> uzivatelTelefon,
   Value<String?> uzivatelEmail,
   Value<String?> okres,
+  Value<int?> barva,
 });
 typedef $$HonitbyTableUpdateCompanionBuilder = HonitbyCompanion Function({
   Value<DateTime> vytvoreno,
@@ -6196,6 +6899,7 @@ typedef $$HonitbyTableUpdateCompanionBuilder = HonitbyCompanion Function({
   Value<String?> uzivatelTelefon,
   Value<String?> uzivatelEmail,
   Value<String?> okres,
+  Value<int?> barva,
 });
 
 final class $$HonitbyTableReferences
@@ -6352,6 +7056,11 @@ class $$HonitbyTableFilterComposer extends Composer<_$Databaze, $HonitbyTable> {
 
   ColumnFilters<String> get okres => $composableBuilder(
     column: $table.okres,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get barva => $composableBuilder(
+    column: $table.barva,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -6524,6 +7233,11 @@ class $$HonitbyTableOrderingComposer
     column: $table.okres,
     builder: (column) => ColumnOrderings(column),
   );
+
+  ColumnOrderings<int> get barva => $composableBuilder(
+    column: $table.barva,
+    builder: (column) => ColumnOrderings(column),
+  );
 }
 
 class $$HonitbyTableAnnotationComposer
@@ -6601,6 +7315,9 @@ class $$HonitbyTableAnnotationComposer
 
   GeneratedColumn<String> get okres =>
       $composableBuilder(column: $table.okres, builder: (column) => column);
+
+  GeneratedColumn<int> get barva =>
+      $composableBuilder(column: $table.barva, builder: (column) => column);
 
   Expression<T> zonyRefs<T extends Object>(
     Expression<T> Function($$ZonyTableAnnotationComposer a) f,
@@ -6727,6 +7444,7 @@ class $$HonitbyTableTableManager
                 Value<String?> uzivatelTelefon = const Value.absent(),
                 Value<String?> uzivatelEmail = const Value.absent(),
                 Value<String?> okres = const Value.absent(),
+                Value<int?> barva = const Value.absent(),
               }) => HonitbyCompanion(
                 vytvoreno: vytvoreno,
                 zmeneno: zmeneno,
@@ -6745,6 +7463,7 @@ class $$HonitbyTableTableManager
                 uzivatelTelefon: uzivatelTelefon,
                 uzivatelEmail: uzivatelEmail,
                 okres: okres,
+                barva: barva,
               ),
           createCompanionCallback:
               ({
@@ -6765,6 +7484,7 @@ class $$HonitbyTableTableManager
                 Value<String?> uzivatelTelefon = const Value.absent(),
                 Value<String?> uzivatelEmail = const Value.absent(),
                 Value<String?> okres = const Value.absent(),
+                Value<int?> barva = const Value.absent(),
               }) => HonitbyCompanion.insert(
                 vytvoreno: vytvoreno,
                 zmeneno: zmeneno,
@@ -6783,6 +7503,7 @@ class $$HonitbyTableTableManager
                 uzivatelTelefon: uzivatelTelefon,
                 uzivatelEmail: uzivatelEmail,
                 okres: okres,
+                barva: barva,
               ),
           withReferenceMapper: (p0) => p0
               .map(
@@ -10427,6 +11148,319 @@ typedef $$NalozeniTabulkaTableProcessedTableManager =
       Nalozeni,
       PrefetchHooks Function({bool ulovekId})
     >;
+typedef $$DokladyTableCreateCompanionBuilder = DokladyCompanion Function({
+  Value<DateTime> vytvoreno,
+  Value<DateTime> zmeneno,
+  Value<int> id,
+  required TypDokladu typ,
+  Value<String?> nazev,
+  Value<String?> cislo,
+  Value<String?> vydal,
+  Value<DateTime?> platnostOd,
+  Value<DateTime?> platnostDo,
+  Value<String?> soubor,
+  Value<String?> poznamka,
+});
+typedef $$DokladyTableUpdateCompanionBuilder = DokladyCompanion Function({
+  Value<DateTime> vytvoreno,
+  Value<DateTime> zmeneno,
+  Value<int> id,
+  Value<TypDokladu> typ,
+  Value<String?> nazev,
+  Value<String?> cislo,
+  Value<String?> vydal,
+  Value<DateTime?> platnostOd,
+  Value<DateTime?> platnostDo,
+  Value<String?> soubor,
+  Value<String?> poznamka,
+});
+
+class $$DokladyTableFilterComposer extends Composer<_$Databaze, $DokladyTable> {
+  $$DokladyTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<DateTime> get vytvoreno => $composableBuilder(
+    column: $table.vytvoreno,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get zmeneno => $composableBuilder(
+    column: $table.zmeneno,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnWithTypeConverterFilters<TypDokladu, TypDokladu, String> get typ =>
+      $composableBuilder(
+        column: $table.typ,
+        builder: (column) => ColumnWithTypeConverterFilters(column),
+      );
+
+  ColumnFilters<String> get nazev => $composableBuilder(
+    column: $table.nazev,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get cislo => $composableBuilder(
+    column: $table.cislo,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get vydal => $composableBuilder(
+    column: $table.vydal,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get platnostOd => $composableBuilder(
+    column: $table.platnostOd,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get platnostDo => $composableBuilder(
+    column: $table.platnostDo,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get soubor => $composableBuilder(
+    column: $table.soubor,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get poznamka => $composableBuilder(
+    column: $table.poznamka,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$DokladyTableOrderingComposer
+    extends Composer<_$Databaze, $DokladyTable> {
+  $$DokladyTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<DateTime> get vytvoreno => $composableBuilder(
+    column: $table.vytvoreno,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get zmeneno => $composableBuilder(
+    column: $table.zmeneno,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get typ => $composableBuilder(
+    column: $table.typ,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get nazev => $composableBuilder(
+    column: $table.nazev,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get cislo => $composableBuilder(
+    column: $table.cislo,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get vydal => $composableBuilder(
+    column: $table.vydal,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get platnostOd => $composableBuilder(
+    column: $table.platnostOd,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get platnostDo => $composableBuilder(
+    column: $table.platnostDo,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get soubor => $composableBuilder(
+    column: $table.soubor,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get poznamka => $composableBuilder(
+    column: $table.poznamka,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$DokladyTableAnnotationComposer
+    extends Composer<_$Databaze, $DokladyTable> {
+  $$DokladyTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<DateTime> get vytvoreno =>
+      $composableBuilder(column: $table.vytvoreno, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get zmeneno =>
+      $composableBuilder(column: $table.zmeneno, builder: (column) => column);
+
+  GeneratedColumn<int> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumnWithTypeConverter<TypDokladu, String> get typ =>
+      $composableBuilder(column: $table.typ, builder: (column) => column);
+
+  GeneratedColumn<String> get nazev =>
+      $composableBuilder(column: $table.nazev, builder: (column) => column);
+
+  GeneratedColumn<String> get cislo =>
+      $composableBuilder(column: $table.cislo, builder: (column) => column);
+
+  GeneratedColumn<String> get vydal =>
+      $composableBuilder(column: $table.vydal, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get platnostOd => $composableBuilder(
+    column: $table.platnostOd,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<DateTime> get platnostDo => $composableBuilder(
+    column: $table.platnostDo,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get soubor =>
+      $composableBuilder(column: $table.soubor, builder: (column) => column);
+
+  GeneratedColumn<String> get poznamka =>
+      $composableBuilder(column: $table.poznamka, builder: (column) => column);
+}
+
+class $$DokladyTableTableManager
+    extends
+        RootTableManager<
+          _$Databaze,
+          $DokladyTable,
+          Doklad,
+          $$DokladyTableFilterComposer,
+          $$DokladyTableOrderingComposer,
+          $$DokladyTableAnnotationComposer,
+          $$DokladyTableCreateCompanionBuilder,
+          $$DokladyTableUpdateCompanionBuilder,
+          (Doklad, BaseReferences<_$Databaze, $DokladyTable, Doklad>),
+          Doklad,
+          PrefetchHooks Function()
+        > {
+  $$DokladyTableTableManager(_$Databaze db, $DokladyTable table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$DokladyTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$DokladyTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$DokladyTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<DateTime> vytvoreno = const Value.absent(),
+                Value<DateTime> zmeneno = const Value.absent(),
+                Value<int> id = const Value.absent(),
+                Value<TypDokladu> typ = const Value.absent(),
+                Value<String?> nazev = const Value.absent(),
+                Value<String?> cislo = const Value.absent(),
+                Value<String?> vydal = const Value.absent(),
+                Value<DateTime?> platnostOd = const Value.absent(),
+                Value<DateTime?> platnostDo = const Value.absent(),
+                Value<String?> soubor = const Value.absent(),
+                Value<String?> poznamka = const Value.absent(),
+              }) => DokladyCompanion(
+                vytvoreno: vytvoreno,
+                zmeneno: zmeneno,
+                id: id,
+                typ: typ,
+                nazev: nazev,
+                cislo: cislo,
+                vydal: vydal,
+                platnostOd: platnostOd,
+                platnostDo: platnostDo,
+                soubor: soubor,
+                poznamka: poznamka,
+              ),
+          createCompanionCallback:
+              ({
+                Value<DateTime> vytvoreno = const Value.absent(),
+                Value<DateTime> zmeneno = const Value.absent(),
+                Value<int> id = const Value.absent(),
+                required TypDokladu typ,
+                Value<String?> nazev = const Value.absent(),
+                Value<String?> cislo = const Value.absent(),
+                Value<String?> vydal = const Value.absent(),
+                Value<DateTime?> platnostOd = const Value.absent(),
+                Value<DateTime?> platnostDo = const Value.absent(),
+                Value<String?> soubor = const Value.absent(),
+                Value<String?> poznamka = const Value.absent(),
+              }) => DokladyCompanion.insert(
+                vytvoreno: vytvoreno,
+                zmeneno: zmeneno,
+                id: id,
+                typ: typ,
+                nazev: nazev,
+                cislo: cislo,
+                vydal: vydal,
+                platnostOd: platnostOd,
+                platnostDo: platnostDo,
+                soubor: soubor,
+                poznamka: poznamka,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$DokladyTable, Doklad>(table),
+                  BaseReferences<_$Databaze, $DokladyTable, Doklad>(
+                    db,
+                    table,
+                    e,
+                  ),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$DokladyTableProcessedTableManager =
+    ProcessedTableManager<
+      _$Databaze,
+      $DokladyTable,
+      Doklad,
+      $$DokladyTableFilterComposer,
+      $$DokladyTableOrderingComposer,
+      $$DokladyTableAnnotationComposer,
+      $$DokladyTableCreateCompanionBuilder,
+      $$DokladyTableUpdateCompanionBuilder,
+      (Doklad, BaseReferences<_$Databaze, $DokladyTable, Doklad>),
+      Doklad,
+      PrefetchHooks Function()
+    >;
 
 class $DatabazeManager {
   final _$Databaze _db;
@@ -10446,4 +11480,6 @@ class $DatabazeManager {
       $$VysetreniTabulkaTableTableManager(_db, _db.vysetreniTabulka);
   $$NalozeniTabulkaTableTableManager get nalozeniTabulka =>
       $$NalozeniTabulkaTableTableManager(_db, _db.nalozeniTabulka);
+  $$DokladyTableTableManager get doklady =>
+      $$DokladyTableTableManager(_db, _db.doklady);
 }

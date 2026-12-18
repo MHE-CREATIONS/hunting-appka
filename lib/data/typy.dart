@@ -125,3 +125,18 @@ enum OdberatelVKuzi {
   const OdberatelVKuzi(this.nazev);
   final String nazev;
 }
+
+/// Druhy dokladů a termínů. Hodnota `name` se ukládá do databáze.
+enum TypDokladu {
+  loveckyListek('Lovecký lístek', Icons.badge_outlined),
+  povolenka('Povolenka k lovu', Icons.assignment_outlined),
+  pojisteni('Pojištění myslivce', Icons.shield_outlined),
+  zbrojniPrukaz('Zbrojní průkaz', Icons.credit_card),
+  vypisZo('Výpis zbrojního oprávnění', Icons.picture_as_pdf_outlined),
+  zkouskaPsa('Lovecký pes, zkoušky a očkování', Icons.pets_outlined),
+  jiny('Jiný doklad nebo termín', Icons.event_outlined);
+
+  const TypDokladu(this.nazev, this.ikona);
+  final String nazev;
+  final IconData ikona;
+}

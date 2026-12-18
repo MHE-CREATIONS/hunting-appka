@@ -86,7 +86,7 @@ class UlovekDetail extends ConsumerWidget {
         ],
       ),
       body: ListView(
-        padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
+        padding: Mezery.obrazovka,
         children: [
           UpozorneniSeznam(upozorneni),
           Karta(
@@ -219,11 +219,20 @@ class UlovekDetail extends ConsumerWidget {
   }
 }
 
-/// Upozornění podle předpisů, barevně podle závažnosti.
+/// Upozornění podle předpisů, barevně podle závažnosti. Ukazuje se jen
+/// první věta, celé znění (s paragrafem) po klepnutí.
 class UpozorneniSeznam extends StatelessWidget {
   const UpozorneniSeznam(this.upozorneni, {super.key});
 
   final List<Upozorneni> upozorneni;
+
+  static String prvniVeta(String text) {
+    final konec = RegExp(r'[.](\s|$)').firstMatch(text);
+    var veta = konec == null ? text : text.substring(0, konec.start);
+    // Paragrafy v závorce patří do detailu.
+    veta = veta.replaceAll(RegExp(r'\s*\([^)]*§[^)]*\)'), '');
+    return veta;
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -231,23 +240,18 @@ class UpozorneniSeznam extends StatelessWidget {
     if (upozorneni.isEmpty) return const SizedBox.shrink();
     return Padding(
       padding: const EdgeInsets.only(top: 8, bottom: 12),
-      child: Column(
+      child: SkupinaKarta(
         children: [
           for (final u in upozorneni)
-            Padding(
-              padding: const EdgeInsets.only(bottom: 8),
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Icon(switch (u.zavaznost) {
-                    Zavaznost.chyba => Icons.error_outline,
-                    Zavaznost.varovani => Icons.warning_amber,
-                    Zavaznost.info => Icons.info_outline,
-                  }, color: u.zavaznost == Zavaznost.info ? barvy.onSurfaceVariant : barvy.error),
-                  const SizedBox(width: 10),
-                  Expanded(child: Text(u.text, style: Theme.of(context).textTheme.bodyMedium)),
-                ],
-              ),
+            ListTile(
+              leading: Icon(switch (u.zavaznost) {
+                Zavaznost.chyba => Icons.error_outline,
+                Zavaznost.varovani => Icons.warning_amber,
+                Zavaznost.info => Icons.info_outline,
+              }, color: u.zavaznost == Zavaznost.info ? barvy.onSurfaceVariant : barvy.error),
+              title: Text(prvniVeta(u.text), style: Theme.of(context).textTheme.bodyMedium),
+              trailing: prvniVeta(u.text) == u.text ? null : const Icon(Icons.chevron_right),
+              onTap: prvniVeta(u.text) == u.text ? null : () => ukazInfo(context, 'Upozornění', [u.text]),
             ),
         ],
       ),
