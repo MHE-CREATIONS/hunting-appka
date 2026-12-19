@@ -37,7 +37,7 @@ void main() {
     expect(find.text('Východ slunce'), findsWidgets);
     expect(find.text('Západ slunce'), findsWidgets);
     expect(find.text('Konec občanského soumraku'), findsWidgets);
-    await tester.scrollUntilVisible(find.text('Dnes lze lovit'), 300);
+    await tester.scrollUntilVisible(find.text('Dnes lze lovit'), 300, scrollable: find.byType(Scrollable).first);
     expect(find.text('Měsíc'), findsOneWidget);
     expect(find.text('Dnes lze lovit'), findsOneWidget);
   });

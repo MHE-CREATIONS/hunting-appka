@@ -6,6 +6,7 @@ import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:intl/date_symbol_data_local.dart';
 import 'package:lovecka_appka/data/meteo/meteo.dart';
+import 'package:lovecka_appka/data/meteo/meteo_mista.dart';
 import 'package:lovecka_appka/features/dnes/meteo_karta.dart';
 import 'package:lovecka_appka/theme/motiv_controller.dart';
 import 'package:lovecka_appka/theme/motivy.dart';
@@ -136,6 +137,35 @@ void main() {
       await dokonci(tester);
       expect(find.textContaining('Bez spojení'), findsOneWidget);
       expect(find.text('3°'), findsOneWidget);
+    });
+
+    testWidgets('uložené místo: výběr, dotaz na jeho souřadnice, trvalost a smazání', (tester) async {
+      final dotazy = <Uri>[];
+      final klient = MockClient((r) async {
+        dotazy.add(r.url);
+        return http.Response(odpoved(DateTime.now().toUtc()), 200);
+      });
+      await tester.pumpWidget(aplikace(klient));
+      await dokonci(tester);
+      expect(dotazy.last.queryParameters['latitude'], '49.800');
+
+      final kontejner = ProviderScope.containerOf(tester.element(find.byType(MeteoKarta)));
+      final m = kontejner.read(meteoMistaProvider.notifier).pridej('Posed u buku', 50.1234, 14.5);
+      await dokonci(tester);
+      expect(find.text('Posed u buku'), findsOneWidget);
+      expect(dotazy.last.queryParameters['latitude'], '50.123');
+      expect(nastaveni.getString('meteo_vybrane'), m.id);
+      expect(nastaveni.getString('meteo_posledni_${m.id}'), isNotNull);
+
+      await tester.tap(find.text('Poloha'));
+      await dokonci(tester);
+      expect(nastaveni.getString('meteo_vybrane'), isNull);
+      expect(nastaveni.getString('meteo_mista'), contains('Posed u buku'));
+
+      kontejner.read(meteoMistaProvider.notifier).smaz(m.id);
+      await dokonci(tester);
+      expect(find.text('Posed u buku'), findsNothing);
+      expect(nastaveni.getString('meteo_posledni_${m.id}'), isNull);
     });
 
     testWidgets('bez spojení a bez uložené předpovědi ukáže chybu', (tester) async {

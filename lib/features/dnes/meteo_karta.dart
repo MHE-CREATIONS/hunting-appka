@@ -4,8 +4,11 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/poloha.dart';
 import '../../data/meteo/meteo.dart';
+import '../../data/meteo/meteo_mista.dart';
 import '../../widgets/spolecne.dart';
+import 'meteo_mista_vyber.dart';
 
 /// Karta „Počasí a vítr“ na obrazovce Dnes.
 class MeteoKarta extends ConsumerWidget {
@@ -39,14 +42,33 @@ class MeteoKarta extends ConsumerWidget {
                 const InfoTlacitko(
                   nadpis: 'Počasí a vítr',
                   texty: [
+                    'Počasí je pro aktuální polohu telefonu, nebo pro uložené místo (čip nahoře). Místo přidáte tlačítkem + nebo na mapě podržením prstu. Podržením čipu místo přejmenujete nebo smažete.',
                     'Předpověď modelu ICON-D2 Německé meteorologické služby (DWD) s rozlišením 2 km, po 48 hodinách ICON-EU. Data poskytuje Open-Meteo.',
-                    'Šipka ukazuje, kam vítr nese pach. Písmena (např. SZ) říkají, odkud vítr fouká. Rychlost je v m/s, v závorce nárazy.',
+                    'Vítr je ve výšce 10 m nad zemí. Šipka ukazuje, kam vítr nese pach. Písmena (např. SZ) říkají, odkud vítr fouká. Rychlost a nárazy jsou v m/s. Místní stáčení větru v lese a údolích model nezachytí.',
                     'Tlak je přepočtený na hladinu moře. Šipka u tlaku je změna za poslední 3 hodiny.',
                     'Poslední stažená předpověď zůstane v telefonu, takže ji uvidíte i bez signálu.',
                   ],
                 ),
               ],
             ),
+            const Padding(padding: EdgeInsets.only(right: 12), child: MeteoMistaVyber()),
+            if (ref.watch(meteoMistaProvider).vybraneId == null && ref.watch(posledniPolohaProvider).value == null)
+              Padding(
+                padding: const EdgeInsets.only(bottom: 8),
+                child: Row(
+                  children: [
+                    Icon(Icons.location_off_outlined, size: 16, color: barvy.onSurfaceVariant),
+                    const SizedBox(width: 6),
+                    Expanded(
+                      child: Text(
+                        'Pro střed ČR, poloha není povolená',
+                        style: Theme.of(context).textTheme.bodySmall?.copyWith(color: barvy.onSurfaceVariant),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            const SizedBox(height: 8),
             Padding(
               padding: const EdgeInsets.only(right: 12),
               child: switch (stav) {

@@ -7,6 +7,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../core/poloha.dart';
 import '../../theme/motiv_controller.dart';
+import 'meteo_mista.dart';
 
 /// Počasí v jedné hodině (nebo aktuální stav). Vítr v m/s, směr odkud fouká ve stupních.
 class MeteoHodina {
@@ -215,10 +216,11 @@ class MeteoChyba implements Exception {
 
 /// Poslední stažená předpověď v nastavení, aby bylo co ukázat bez signálu.
 class MeteoMezipamet {
-  MeteoMezipamet(this._nastaveni);
+  /// [misto] je id uloženého místa, null = aktuální poloha.
+  MeteoMezipamet(this._nastaveni, {String? misto}) : _klic = misto == null ? 'meteo_posledni' : 'meteo_posledni_$misto';
 
   final SharedPreferences _nastaveni;
-  static const _klic = 'meteo_posledni';
+  final String _klic;
 
   Future<void> uloz(String telo, DateTime stazeno) =>
       _nastaveni.setString(_klic, jsonEncode({'stazeno': stazeno.toUtc().toIso8601String(), 'telo': telo}));
@@ -254,11 +256,17 @@ class MeteoVynutit {
 
 final meteoVynutitProvider = Provider<MeteoVynutit>((ref) => MeteoVynutit());
 
-/// Předpověď pro polohu telefonu (nebo střed ČR). Bez signálu vrací uloženou.
+/// Předpověď pro vybrané uložené místo, jinak pro polohu telefonu (nebo střed ČR).
+/// Bez signálu vrací uloženou.
 final meteoProvider = FutureProvider<MeteoPredpoved?>(retry: (_, _) => null, (ref) async {
-  final poloha = await ref.watch(posledniPolohaProvider.future);
-  final misto = poloha ?? stredCR;
-  final mezipamet = MeteoMezipamet(ref.read(nastaveniProvider));
+  final vybrane = ref.watch(meteoMistaProvider.select((s) => s.vybrane));
+  final Souradnice misto;
+  if (vybrane != null) {
+    misto = (lat: vybrane.lat, lon: vybrane.lon);
+  } else {
+    misto = await ref.watch(posledniPolohaProvider.future) ?? stredCR;
+  }
+  final mezipamet = MeteoMezipamet(ref.read(nastaveniProvider), misto: vybrane?.id);
   final ted = DateTime.now();
 
   final ulozena = mezipamet.nacti(ted: ted);
