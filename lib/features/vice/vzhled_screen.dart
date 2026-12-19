@@ -29,9 +29,7 @@ class VzhledScreen extends ConsumerWidget {
             ),
           ),
           const SizedBox(height: 16),
-          const Pripravujeme(
-            'Automatické přepnutí do nočního režimu podle soumraku v místě honitby přibude, až bude hotový modul Meteo a astro.',
-          ),
+          const Pripravujeme('Automatické přepnutí do nočního režimu podle soumraku v místě honitby přibude později.'),
         ],
       ),
     );

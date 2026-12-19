@@ -13,9 +13,10 @@ import '../../widgets/ikony_zvere.dart';
 import '../../widgets/spolecne.dart';
 import '../doby_lovu/doby_lovu_screen.dart' show LegendaKategorii, poDruzich;
 import 'astro_grafy.dart';
+import 'meteo_karta.dart';
 
 /// Přehled na dnešek: slunce a soumrak, měsíc, co se dnes smí lovit,
-/// později počasí a vítr.
+/// počasí a vítr.
 class DnesScreen extends ConsumerStatefulWidget {
   const DnesScreen({super.key});
 
@@ -58,117 +59,119 @@ class _DnesScreenState extends ConsumerState<DnesScreen> {
 
     return Scaffold(
       appBar: AppBar(title: Text(DateFormat('EEEE d. MMMM', 'cs').format(_ted))),
-      body: ListView(
-        padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
-        children: [
-          Karta(
-            nadpis: 'Slunce',
-            ikona: Icons.wb_twilight,
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(popisHlavni, style: text.bodyLarge?.copyWith(color: barvy.onSurfaceVariant)),
-                const SizedBox(height: 4),
-                VelkeCislo(f(hlavniCas), velikost: 72),
-                if (zbyva != null && !zbyva.isNegative)
-                  Padding(
-                    padding: const EdgeInsets.only(top: 6),
-                    child: Text('za ${_delka(zbyva)}', style: text.bodyLarge),
-                  ),
-                const SizedBox(height: 16),
-                SlunecniKrivka(ted: _ted, lat: misto.lat, lon: misto.lon, vychod: slunce.vychod, zapad: slunce.zapad),
-                const SizedBox(height: 12),
-                _Radek('Občanské svítání', f(slunce.obcanskyUsvit)),
-                _Radek('Východ slunce', f(slunce.vychod)),
-                _Radek('Západ slunce', f(slunce.zapad)),
-                _Radek('Konec občanského soumraku', f(slunce.obcanskySoumrak)),
-                if (poloha == null) ...[
-                  const SizedBox(height: 8),
-                  Row(
-                    children: [
-                      Icon(Icons.location_off_outlined, size: 16, color: barvy.onSurfaceVariant),
-                      const SizedBox(width: 6),
-                      Expanded(
-                        child: Text(
-                          'Pro střed ČR, poloha není povolená',
-                          style: text.bodySmall?.copyWith(color: barvy.onSurfaceVariant),
+      body: RefreshIndicator(
+        onRefresh: () => obnovMeteo(ref),
+        child: ListView(
+          padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
+          children: [
+            Karta(
+              nadpis: 'Slunce',
+              ikona: Icons.wb_twilight,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(popisHlavni, style: text.bodyLarge?.copyWith(color: barvy.onSurfaceVariant)),
+                  const SizedBox(height: 4),
+                  VelkeCislo(f(hlavniCas), velikost: 72),
+                  if (zbyva != null && !zbyva.isNegative)
+                    Padding(
+                      padding: const EdgeInsets.only(top: 6),
+                      child: Text('za ${_delka(zbyva)}', style: text.bodyLarge),
+                    ),
+                  const SizedBox(height: 16),
+                  SlunecniKrivka(ted: _ted, lat: misto.lat, lon: misto.lon, vychod: slunce.vychod, zapad: slunce.zapad),
+                  const SizedBox(height: 12),
+                  _Radek('Občanské svítání', f(slunce.obcanskyUsvit)),
+                  _Radek('Východ slunce', f(slunce.vychod)),
+                  _Radek('Západ slunce', f(slunce.zapad)),
+                  _Radek('Konec občanského soumraku', f(slunce.obcanskySoumrak)),
+                  if (poloha == null) ...[
+                    const SizedBox(height: 8),
+                    Row(
+                      children: [
+                        Icon(Icons.location_off_outlined, size: 16, color: barvy.onSurfaceVariant),
+                        const SizedBox(width: 6),
+                        Expanded(
+                          child: Text(
+                            'Pro střed ČR, poloha není povolená',
+                            style: text.bodySmall?.copyWith(color: barvy.onSurfaceVariant),
+                          ),
                         ),
-                      ),
-                    ],
+                      ],
+                    ),
+                  ],
+                ],
+              ),
+            ),
+            const SizedBox(height: 12),
+            const MeteoKarta(),
+            const SizedBox(height: 12),
+            Karta(
+              nadpis: 'Měsíc',
+              ikona: Icons.nightlight_outlined,
+              child: Row(
+                children: [
+                  MesicniKotouc(osvetleni: mesic),
+                  const SizedBox(width: 20),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(mesic.nazevFaze.nazev, style: text.titleMedium),
+                        Text(
+                          'Osvětleno ${(mesic.osvetleno * 100).round()} %',
+                          style: text.bodyLarge?.copyWith(color: barvy.onSurfaceVariant),
+                        ),
+                        const SizedBox(height: 8),
+                        if (casyM.staleNad)
+                          Text('Celý den nad obzorem', style: text.bodyLarge)
+                        else if (casyM.stalePod)
+                          Text('Celý den pod obzorem', style: text.bodyLarge)
+                        else ...[
+                          _Radek('Východ', f(casyM.vychod)),
+                          _Radek('Západ', f(casyM.zapad)),
+                        ],
+                      ],
+                    ),
                   ),
                 ],
-              ],
+              ),
             ),
-          ),
-          const SizedBox(height: 12),
-          const Karta(
-            nadpis: 'Počasí a vítr',
-            ikona: Icons.air,
-            child: Pripravujeme('Hodinová předpověď, směr a nárazy větru a tlak přibudou v modulu Meteo.'),
-          ),
-          const SizedBox(height: 12),
-          Karta(
-            nadpis: 'Měsíc',
-            ikona: Icons.nightlight_outlined,
-            child: Row(
-              children: [
-                MesicniKotouc(osvetleni: mesic),
-                const SizedBox(width: 20),
-                Expanded(
+            const SizedBox(height: 12),
+            Card(
+              clipBehavior: Clip.antiAlias,
+              child: InkWell(
+                onTap: () => context.go('/vice/doby-lovu'),
+                child: Padding(
+                  padding: const EdgeInsets.all(16),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(mesic.nazevFaze.nazev, style: text.titleMedium),
-                      Text(
-                        'Osvětleno ${(mesic.osvetleno * 100).round()} %',
-                        style: text.bodyLarge?.copyWith(color: barvy.onSurfaceVariant),
+                      Row(
+                        children: [
+                          Icon(Icons.event_available, color: barvy.primary),
+                          const SizedBox(width: 10),
+                          Expanded(
+                            child: Text(
+                              'Dnes lze lovit',
+                              style: text.titleMedium?.copyWith(fontWeight: FontWeight.w700),
+                            ),
+                          ),
+                          Icon(Icons.chevron_right, color: barvy.onSurfaceVariant),
+                        ],
                       ),
                       const SizedBox(height: 8),
-                      if (casyM.staleNad)
-                        Text('Celý den nad obzorem', style: text.bodyLarge)
-                      else if (casyM.stalePod)
-                        Text('Celý den pod obzorem', style: text.bodyLarge)
-                      else ...[
-                        _Radek('Východ', f(casyM.vychod)),
-                        _Radek('Západ', f(casyM.zapad)),
-                      ],
+                      for (final MapEntry(key: druh, value: pravidla) in druhyDnes.entries)
+                        _DruhDnes(druh: druh, pravidla: pravidla, den: _ted),
+                      const SizedBox(height: 8),
+                      const LegendaKategorii(),
                     ],
                   ),
                 ),
-              ],
-            ),
-          ),
-          const SizedBox(height: 12),
-          Card(
-            clipBehavior: Clip.antiAlias,
-            child: InkWell(
-              onTap: () => context.go('/vice/doby-lovu'),
-              child: Padding(
-                padding: const EdgeInsets.all(16),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Row(
-                      children: [
-                        Icon(Icons.event_available, color: barvy.primary),
-                        const SizedBox(width: 10),
-                        Expanded(
-                          child: Text('Dnes lze lovit', style: text.titleMedium?.copyWith(fontWeight: FontWeight.w700)),
-                        ),
-                        Icon(Icons.chevron_right, color: barvy.onSurfaceVariant),
-                      ],
-                    ),
-                    const SizedBox(height: 8),
-                    for (final MapEntry(key: druh, value: pravidla) in druhyDnes.entries)
-                      _DruhDnes(druh: druh, pravidla: pravidla, den: _ted),
-                    const SizedBox(height: 8),
-                    const LegendaKategorii(),
-                  ],
-                ),
               ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }
