@@ -7,7 +7,7 @@ import 'package:http/testing.dart';
 import 'package:intl/date_symbol_data_local.dart';
 import 'package:lovecka_appka/data/meteo/meteo.dart';
 import 'package:lovecka_appka/data/meteo/meteo_mista.dart';
-import 'package:lovecka_appka/features/dnes/meteo_karta.dart';
+import 'package:lovecka_appka/features/dnes/meteo_bloky.dart';
 import 'package:lovecka_appka/theme/motiv_controller.dart';
 import 'package:lovecka_appka/theme/motivy.dart';
 import 'package:material_ui/material_ui.dart';
@@ -107,7 +107,9 @@ void main() {
       ],
       child: MaterialApp(
         theme: motivPro(Motiv.tmavy),
-        home: const Scaffold(body: SingleChildScrollView(child: MeteoKarta())),
+        home: const Scaffold(
+          body: SingleChildScrollView(child: Column(children: [MeteoHlavicka(), MeteoHodinyBlok(), MeteoDlazdice()])),
+        ),
       ),
     );
 
@@ -127,6 +129,7 @@ void main() {
       await tester.pumpWidget(aplikace(MockClient((_) async => http.Response(odpoved(DateTime.now().toUtc()), 200))));
       await dokonci(tester);
       expect(find.byType(HodinovyPruh), findsOneWidget);
+      expect(find.text('Tlak'), findsOneWidget);
       expect(tester.takeException(), isNull);
     });
 
@@ -149,7 +152,7 @@ void main() {
       await dokonci(tester);
       expect(dotazy.last.queryParameters['latitude'], '49.800');
 
-      final kontejner = ProviderScope.containerOf(tester.element(find.byType(MeteoKarta)));
+      final kontejner = ProviderScope.containerOf(tester.element(find.byType(MeteoHlavicka)));
       final m = kontejner.read(meteoMistaProvider.notifier).pridej('Posed u buku', 50.1234, 14.5);
       await dokonci(tester);
       expect(find.text('Posed u buku'), findsOneWidget);
@@ -157,7 +160,8 @@ void main() {
       expect(nastaveni.getString('meteo_vybrane'), m.id);
       expect(nastaveni.getString('meteo_posledni_${m.id}'), isNotNull);
 
-      await tester.tap(find.text('Poloha'));
+      expect(find.text('Moje poloha'), findsNothing);
+      kontejner.read(meteoMistaProvider.notifier).vyber(null);
       await dokonci(tester);
       expect(nastaveni.getString('meteo_vybrane'), isNull);
       expect(nastaveni.getString('meteo_mista'), contains('Posed u buku'));

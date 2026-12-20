@@ -7,51 +7,110 @@ import '../../core/poloha.dart';
 import '../../data/meteo/meteo_mista.dart';
 import '../../data/providers.dart';
 
-/// Řádek čipů nad předpovědí: aktuální poloha, uložená místa a „+“.
-class MeteoMistaVyber extends ConsumerWidget {
-  const MeteoMistaVyber({super.key});
+/// Tlačítko s názvem místa (jako v aplikacích počasí); otevře výběr míst.
+class MistoTlacitko extends ConsumerWidget {
+  const MistoTlacitko({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final stav = ref.watch(meteoMistaProvider);
-    final ovladac = ref.read(meteoMistaProvider.notifier);
-    return SizedBox(
-      height: 48,
-      child: ListView(
-        scrollDirection: Axis.horizontal,
-        children: [
-          ChoiceChip(
-            avatar: const Icon(Icons.my_location, size: 18),
-            label: const Text('Poloha'),
-            selected: stav.vybraneId == null,
-            showCheckmark: false,
-            onSelected: (_) => ovladac.vyber(null),
-          ),
-          for (final m in stav.mista) ...[
-            const SizedBox(width: 8),
-            GestureDetector(
-              onLongPress: () => _upravMisto(context, ref, m),
-              child: ChoiceChip(
-                avatar: const Icon(Icons.place_outlined, size: 18),
-                label: Text(m.nazev),
-                selected: stav.vybraneId == m.id,
-                showCheckmark: false,
-                onSelected: (_) => ovladac.vyber(m.id),
+    final vybrane = ref.watch(meteoMistaProvider.select((s) => s.vybrane));
+    final barvy = Theme.of(context).colorScheme;
+    return Material(
+      color: barvy.surfaceContainerHigh,
+      shape: const StadiumBorder(),
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: () => _vyberMista(context, ref),
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(14, 10, 10, 10),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(vybrane == null ? Icons.my_location : Icons.place_outlined, size: 20, color: barvy.primary),
+              const SizedBox(width: 8),
+              Flexible(
+                child: Text(
+                  vybrane?.nazev ?? 'Moje poloha',
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w600),
+                ),
               ),
-            ),
-          ],
-          const SizedBox(width: 8),
-          ActionChip(
-            avatar: const Icon(Icons.add, size: 18),
-            label: const Text('Místo'),
-            tooltip: 'Přidat místo pro počasí',
-            onPressed: () => _pridej(context, ref),
+              const SizedBox(width: 4),
+              Icon(Icons.expand_more, color: barvy.onSurfaceVariant),
+            ],
           ),
-        ],
+        ),
       ),
     );
   }
 }
+
+Future<void> _vyberMista(BuildContext context, WidgetRef ref) => showModalBottomSheet<void>(
+  context: context,
+  isScrollControlled: true,
+  builder: (c) => Consumer(
+    builder: (c, ref, _) {
+      final stav = ref.watch(meteoMistaProvider);
+      final ovladac = ref.read(meteoMistaProvider.notifier);
+      final barvy = Theme.of(c).colorScheme;
+      Widget polozka({
+        required IconData ikona,
+        required String nazev,
+        required bool vybrano,
+        required VoidCallback onTap,
+        VoidCallback? onUprava,
+      }) => ListTile(
+        leading: Icon(ikona, color: vybrano ? barvy.primary : null),
+        title: Text(nazev, style: TextStyle(fontWeight: vybrano ? FontWeight.w700 : null)),
+        trailing: onUprava == null
+            ? null
+            : IconButton(tooltip: 'Upravit', icon: const Icon(Icons.more_vert), onPressed: onUprava),
+        selected: vybrano,
+        onTap: onTap,
+      );
+      return SafeArea(
+        child: ConstrainedBox(
+          constraints: BoxConstraints(maxHeight: MediaQuery.sizeOf(c).height * 0.75),
+          child: ListView(
+            shrinkWrap: true,
+            children: [
+              ListTile(title: Text('Místo pro počasí', style: Theme.of(c).textTheme.titleLarge)),
+              polozka(
+                ikona: Icons.my_location,
+                nazev: 'Moje poloha',
+                vybrano: stav.vybraneId == null,
+                onTap: () {
+                  ovladac.vyber(null);
+                  Navigator.of(c).pop();
+                },
+              ),
+              for (final m in stav.mista)
+                polozka(
+                  ikona: Icons.place_outlined,
+                  nazev: m.nazev,
+                  vybrano: stav.vybraneId == m.id,
+                  onTap: () {
+                    ovladac.vyber(m.id);
+                    Navigator.of(c).pop();
+                  },
+                  onUprava: () => _upravMisto(c, ref, m),
+                ),
+              const Divider(),
+              ListTile(
+                leading: const Icon(Icons.add),
+                title: const Text('Přidat místo'),
+                onTap: () async {
+                  Navigator.of(c).pop();
+                  await _pridej(context, ref);
+                },
+              ),
+            ],
+          ),
+        ),
+      );
+    },
+  ),
+);
 
 /// Zeptá se na název a uloží místo pro počasí. Vrací true, když se uložilo.
 Future<bool> ulozMistoProPocasi(

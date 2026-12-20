@@ -34,11 +34,12 @@ void main() {
   testWidgets('obrazovka Dnes ukáže časy slunce', (tester) async {
     await tester.pumpWidget(aplikace(const DnesScreen()));
     await tester.pump();
-    expect(find.text('Východ slunce'), findsWidgets);
-    expect(find.text('Západ slunce'), findsWidgets);
-    expect(find.text('Konec občanského soumraku'), findsWidgets);
-    await tester.scrollUntilVisible(find.text('Dnes lze lovit'), 300, scrollable: find.byType(Scrollable).first);
-    expect(find.text('Měsíc'), findsOneWidget);
+    final seznam = find.byType(Scrollable).first;
+    await tester.scrollUntilVisible(find.text('Svítání'), 300, scrollable: seznam);
+    expect(find.text('Slunce'), findsOneWidget);
+    expect(find.text('Soumrak'), findsOneWidget);
+    await tester.scrollUntilVisible(find.text('Měsíc'), 300, scrollable: seznam);
+    await tester.scrollUntilVisible(find.text('Dnes lze lovit'), 300, scrollable: seznam);
     expect(find.text('Dnes lze lovit'), findsOneWidget);
   });
 
