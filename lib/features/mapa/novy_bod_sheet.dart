@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../data/providers.dart';
 import '../../data/typy.dart';
+import '../dnes/meteo_mista_vyber.dart';
 
 /// Formulář pro nové zařízení nebo místo na mapě.
 Future<void> ukazNovyBod(BuildContext context, {required double lat, required double lon}) =>
@@ -66,6 +67,14 @@ class _NovyBodSheetState extends ConsumerState<_NovyBodSheet> {
     ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Uloženo: $nazev')));
   }
 
+  /// Uloží bod jen jako místo pro předpověď počasí (ne jako zařízení).
+  Future<void> _ulozProPocasi() async {
+    final ulozeno = await ulozMistoProPocasi(context, ref, lat: widget.lat, lon: widget.lon);
+    if (!ulozeno || !mounted) return;
+    Navigator.of(context).pop();
+    ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Uloženo pro počasí na obrazovce Dnes')));
+  }
+
   @override
   Widget build(BuildContext context) {
     final text = Theme.of(context).textTheme;
@@ -125,6 +134,15 @@ class _NovyBodSheetState extends ConsumerState<_NovyBodSheet> {
                   onPressed: _ukladam ? null : _uloz,
                   icon: const Icon(Icons.check),
                   label: const Text('Uložit místo'),
+                ),
+              ),
+              const SizedBox(height: 8),
+              SizedBox(
+                width: double.infinity,
+                child: OutlinedButton.icon(
+                  onPressed: _ukladam ? null : _ulozProPocasi,
+                  icon: const Icon(Icons.air),
+                  label: const Text('Místo pro počasí'),
                 ),
               ),
             ],

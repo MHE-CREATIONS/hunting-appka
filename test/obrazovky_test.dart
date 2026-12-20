@@ -1,6 +1,9 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:intl/date_symbol_data_local.dart';
+import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
+import 'package:lovecka_appka/data/meteo/meteo.dart';
 import 'package:lovecka_appka/features/dnes/dnes_screen.dart';
 import 'package:lovecka_appka/features/doby_lovu/doby_lovu_screen.dart';
 import 'package:lovecka_appka/features/vice/vzhled_screen.dart';
@@ -19,7 +22,10 @@ void main() {
   });
 
   Widget aplikace(Widget obrazovka) => ProviderScope(
-    overrides: [nastaveniProvider.overrideWithValue(nastaveni)],
+    overrides: [
+      nastaveniProvider.overrideWithValue(nastaveni),
+      meteoKlientProvider.overrideWithValue(MeteoKlient(klient: MockClient((_) async => http.Response('', 503)))),
+    ],
     child: Consumer(
       builder: (context, ref, _) => MaterialApp(theme: motivPro(ref.watch(motivProvider)), home: obrazovka),
     ),
@@ -28,11 +34,12 @@ void main() {
   testWidgets('obrazovka Dnes ukáže časy slunce', (tester) async {
     await tester.pumpWidget(aplikace(const DnesScreen()));
     await tester.pump();
-    expect(find.text('Východ slunce'), findsWidgets);
-    expect(find.text('Západ slunce'), findsWidgets);
-    expect(find.text('Konec občanského soumraku'), findsWidgets);
-    await tester.scrollUntilVisible(find.text('Dnes lze lovit'), 300);
-    expect(find.text('Měsíc'), findsOneWidget);
+    final seznam = find.byType(Scrollable).first;
+    await tester.scrollUntilVisible(find.text('Svítání'), 300, scrollable: seznam);
+    expect(find.text('Slunce'), findsOneWidget);
+    expect(find.text('Soumrak'), findsOneWidget);
+    await tester.scrollUntilVisible(find.text('Měsíc'), 300, scrollable: seznam);
+    await tester.scrollUntilVisible(find.text('Dnes lze lovit'), 300, scrollable: seznam);
     expect(find.text('Dnes lze lovit'), findsOneWidget);
   });
 
