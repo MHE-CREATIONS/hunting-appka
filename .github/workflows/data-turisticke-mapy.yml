@@ -1,0 +1,33 @@
+name: Data turistické mapy
+
+# Stáhne čerstvá data OpenStreetMap pro přibalenou turistickou mapu honiteb.
+# Spouští se ručně a při změně seznamu honiteb. Výsledek je příloha běhu, další
+# postup je v tool/turisticka_mapa/README.md.
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - tool/turisticka_mapa/honitby.json
+      - tool/turisticka_mapa/stahnout.py
+      - .github/workflows/data-turisticke-mapy.yml
+
+permissions:
+  contents: read
+
+jobs:
+  osm:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - run: pip install -r tool/turisticka_mapa/requirements.txt
+      - run: python3 tool/turisticka_mapa/stahnout.py --jen-osm
+      - uses: actions/upload-artifact@v4
+        with:
+          name: osm
+          path: build/turisticka_mapa/*.json
+          retention-days: 14

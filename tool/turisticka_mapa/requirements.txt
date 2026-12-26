@@ -1,0 +1,8 @@
+contourpy
+imagecodecs
+numpy
+pillow
+pyproj
+scipy
+shapely
+tifffile
