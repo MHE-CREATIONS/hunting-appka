@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../data/doby_lovu.dart';
 import '../../widgets/ikony_zvere.dart';
 import '../../widgets/spolecne.dart';
+import 'druh_radek.dart';
 
 final _datum = DateFormat('d. M.', 'cs');
 
@@ -63,7 +64,13 @@ class _DobyLovuScreenState extends State<DobyLovuScreen> {
 
     // Při hledání ukážeme vždy celý přehled, ať je vidět i to, co se teď lovit nesmí.
     final prehled = _prehled || dotaz.isNotEmpty;
-    final pravidla = (prehled ? pravidlaK(den) : lzeLovitDnes(den)).where(odpovida).toList();
+    final platna = poDruzich(pravidlaK(den).where(odpovida));
+    // V pohledu „Dnes“ druhy, u kterých lze lovit aspoň něco. Zavřené kategorie
+    // zůstanou vidět tlumeně, ať je jasné, co se lovit nesmí.
+    final druhy = {
+      for (final MapEntry(key: druh, value: seznam) in platna.entries)
+        if (prehled || seznam.any((p) => p.lzeLovit(den))) druh: seznam,
+    };
     final brzy = prehled ? const <(DobaLovu, DateTime)>[] : brzyZacina(den).where((x) => odpovida(x.$1)).toList();
 
     return Scaffold(
@@ -120,17 +127,23 @@ class _DobyLovuScreenState extends State<DobyLovuScreen> {
                 style: text.bodyMedium?.copyWith(color: barvy.onSurfaceVariant),
               ),
             ),
+          const SizedBox(height: 12),
+          const LegendaKategorii(),
           for (final s in SkupinaZvere.values)
-            if (poDruzich(pravidla.where((p) => p.skupina == s)) case final druhy when druhy.isNotEmpty) ...[
+            if (druhy.entries.where((e) => e.value.first.skupina == s).toList() case final radky
+                when radky.isNotEmpty) ...[
               NadpisSekce(s.nazev),
               SkupinaKarta(
                 children: [
-                  for (final MapEntry(key: druh, value: seznam) in druhy.entries)
-                    DruhRadek(druh: druh, pravidla: seznam, den: den, prehled: prehled),
+                  if (prehled) OsaMesicu(den: den),
+                  for (final MapEntry(key: druh, value: seznam) in radky)
+                    prehled
+                        ? DruhRok(druh: druh, pravidla: seznam, den: den)
+                        : DruhDnes(druh: druh, pravidla: seznam, den: den),
                 ],
               ),
             ],
-          if (pravidla.isEmpty) const PrazdnyStav(ikona: Icons.search_off, text: 'Nic neodpovídá hledání.'),
+          if (druhy.isEmpty) const PrazdnyStav(ikona: Icons.search_off, text: 'Nic neodpovídá hledání.'),
           if (brzy.isNotEmpty) ...[
             const NadpisSekce('Brzy začíná'),
             SkupinaKarta(
@@ -139,102 +152,25 @@ class _DobyLovuScreenState extends State<DobyLovuScreen> {
                   ListTile(
                     leading: IkonaDruhu(p.druh),
                     title: Text(p.druh),
-                    subtitle: p.kategorie == null ? null : Text(p.kategorie!),
-                    trailing: Stitek('od ${formatDatum(od)}', barva: barvy.primary),
+                    trailing: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        for (final k in p.ikonyKategorii)
+                          Icon(k.ikona, size: 18, color: barvy.primary, semanticLabel: k.nazev),
+                        const SizedBox(width: 6),
+                        Text(
+                          'od ${formatDatum(od)}',
+                          style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: barvy.primary),
+                        ),
+                      ],
+                    ),
+                    onTap: () => ukazDetailDruhu(context, p.druh, platna[p.druh] ?? [p]),
                   ),
               ],
             ),
           ],
-          const SizedBox(height: Mezery.stredni),
-          const LegendaKategorii(),
         ],
       ),
-    );
-  }
-}
-
-/// Jeden druh: ikona, název a kategorie jako štítky s ikonou pohlaví.
-class DruhRadek extends StatelessWidget {
-  const DruhRadek({super.key, required this.druh, required this.pravidla, required this.den, this.prehled = false});
-
-  final String druh;
-  final List<DobaLovu> pravidla;
-  final DateTime den;
-  final bool prehled;
-
-  @override
-  Widget build(BuildContext context) {
-    final text = Theme.of(context).textTheme;
-    final lzeNeco = pravidla.any((p) => p.lzeLovit(den));
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          IkonaDruhu(
-            druh,
-            velikost: 32,
-            barva: lzeNeco ? null : Theme.of(context).colorScheme.onSurfaceVariant.withValues(alpha: 0.6),
-          ),
-          const SizedBox(width: 14),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(druh, style: text.titleMedium),
-                const SizedBox(height: 6),
-                Wrap(
-                  spacing: 6,
-                  runSpacing: 6,
-                  children: [for (final p in pravidla) _KategorieStitek(p, den: den, prehled: prehled)],
-                ),
-                for (final p in pravidla)
-                  if (p.poznamka != null)
-                    Padding(
-                      padding: const EdgeInsets.only(top: 6),
-                      child: Text(
-                        p.poznamka!,
-                        style: text.bodySmall?.copyWith(color: Theme.of(context).colorScheme.onSurfaceVariant),
-                      ),
-                    ),
-              ],
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _KategorieStitek extends StatelessWidget {
-  const _KategorieStitek(this.p, {required this.den, required this.prehled});
-
-  final DobaLovu p;
-  final DateTime den;
-  final bool prehled;
-
-  @override
-  Widget build(BuildContext context) {
-    final barvy = Theme.of(context).colorScheme;
-    final obdobi = p.obdobiK(den);
-    final lze = obdobi != null && p.platiK(den);
-    final kat = p.kategorieLovu;
-    final String doba;
-    if (prehled) {
-      doba = p.textObdobi;
-    } else if (obdobi == null || obdobi.celorocne) {
-      doba = 'celoročně';
-    } else {
-      doba = 'do ${formatDatum(obdobi.konecPro(den))}';
-    }
-    final bezIkony = kat == KategorieLovu.vse;
-    final popis = [
-      if (bezIkony && p.kategorie != null && p.kategorie != 'všechny kategorie') p.kategorie!,
-      doba,
-    ].join(' · ');
-    return Tooltip(
-      message: [p.kategorie ?? p.druh, p.textObdobi, if (p.ustanoveni != null) p.ustanoveni!].join(' · '),
-      child: Stitek(popis, ikona: bezIkony ? null : kat.ikona, barva: lze ? barvy.primary : barvy.onSurfaceVariant),
     );
   }
 }
@@ -252,7 +188,7 @@ class LegendaKategorii extends StatelessWidget {
       children: [
         Icon(k.ikona, size: 16, color: barva),
         const SizedBox(width: 4),
-        Text(k.nazev, style: styl),
+        Flexible(child: Text(k.nazev, style: styl)),
       ],
     );
     return Wrap(

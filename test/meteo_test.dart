@@ -85,6 +85,15 @@ void main() {
     expect(u.queryParameters['latitude'], '49.123');
   });
 
+  test('síla a směr větru slovy', () {
+    expect(silaVetru(0.2), 'Bezvětří');
+    expect(silaVetru(0.7), 'Vánek');
+    expect(silaVetru(3.4), 'Mírný vítr');
+    expect(odkudFouka(90), 'od východu');
+    expect(kamNesePach(90), 'na západ');
+    expect(kamNesePach(359), 'na jih');
+  });
+
   test('světové strany', () {
     expect(svetovaStrana(0), 'S');
     expect(svetovaStrana(359), 'S');
@@ -118,7 +127,9 @@ void main() {
       await dokonci(tester);
       expect(find.text('3°'), findsOneWidget);
       expect(find.text('Zataženo'), findsOneWidget);
-      expect(find.text('SZ  3,2 m/s'), findsOneWidget);
+      expect(find.textContaining('3,2 m/s', findRichText: true), findsOneWidget);
+      expect(find.text('Od severozápadu'), findsOneWidget);
+      expect(find.text('Pach na jihovýchod'), findsOneWidget);
       expect(find.textContaining('Aktualizováno'), findsOneWidget);
       expect(nastaveni.getString('meteo_posledni'), isNotNull);
     });

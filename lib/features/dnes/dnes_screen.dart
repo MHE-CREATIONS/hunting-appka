@@ -13,6 +13,7 @@ import '../../data/meteo/meteo_mista.dart';
 import '../../widgets/ikony_zvere.dart';
 import '../../widgets/spolecne.dart';
 import '../doby_lovu/doby_lovu_screen.dart' show LegendaKategorii, poDruzich;
+import '../doby_lovu/druh_radek.dart' show KonecLovu, textDnes;
 import 'astro_grafy.dart';
 import 'meteo_bloky.dart';
 
@@ -154,11 +155,16 @@ class _DnesScreenState extends ConsumerState<DnesScreen> {
                     Icons.event_available,
                     vpravo: Icon(Icons.chevron_right, color: barvy.onSurfaceVariant),
                   ),
-                  const SizedBox(height: 4),
-                  for (final MapEntry(key: druh, value: pravidla) in druhyDnes.entries)
-                    _DruhDnes(druh: druh, pravidla: pravidla, den: _ted),
                   const SizedBox(height: 8),
                   const LegendaKategorii(),
+                  const SizedBox(height: 12),
+                  for (final s in SkupinaZvere.values)
+                    if ({
+                          for (final e in druhyDnes.entries)
+                            if (e.value.first.skupina == s) e.key: e.value,
+                        }
+                        case final druhy when druhy.isNotEmpty)
+                      _SkupinaDnes(key: ValueKey(s), skupina: s, druhy: druhy, den: _ted),
                 ],
               ),
             ),
@@ -191,7 +197,63 @@ class _DnesScreenState extends ConsumerState<DnesScreen> {
   }
 }
 
-/// Kompaktní řádek druhu: silueta, název a ikony povolených kategorií.
+/// Skupina zvěře v bloku „Dnes lze lovit“, rozbalí se klepnutím.
+class _SkupinaDnes extends StatefulWidget {
+  const _SkupinaDnes({super.key, required this.skupina, required this.druhy, required this.den});
+
+  final SkupinaZvere skupina;
+  final Map<String, List<DobaLovu>> druhy;
+  final DateTime den;
+
+  @override
+  State<_SkupinaDnes> createState() => _SkupinaDnesState();
+}
+
+class _SkupinaDnesState extends State<_SkupinaDnes> {
+  late bool _otevrena = widget.skupina == SkupinaZvere.sparkata;
+
+  @override
+  Widget build(BuildContext context) {
+    final barvy = Theme.of(context).colorScheme;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Divider(height: 1, color: barvy.outlineVariant),
+        Semantics(
+          button: true,
+          expanded: _otevrena,
+          child: InkWell(
+            onTap: () => setState(() => _otevrena = !_otevrena),
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(minHeight: 48),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      widget.skupina.nazev,
+                      style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700),
+                    ),
+                  ),
+                  Text('${widget.druhy.length}', style: TextStyle(fontSize: 15, color: barvy.onSurfaceVariant)),
+                  const SizedBox(width: 4),
+                  Icon(_otevrena ? Icons.expand_less : Icons.expand_more, color: barvy.onSurfaceVariant),
+                ],
+              ),
+            ),
+          ),
+        ),
+        if (_otevrena) ...[
+          for (final MapEntry(key: druh, value: pravidla) in widget.druhy.entries)
+            _DruhDnes(druh: druh, pravidla: pravidla, den: widget.den),
+          const SizedBox(height: 8),
+        ],
+      ],
+    );
+  }
+}
+
+/// Kompaktní řádek druhu: silueta, název a tři pevné sloupce ♂, ♀ a mládě.
+/// Svítí kategorie, které se dnes smí lovit. Bez kategorií je vpravo datum konce.
 class _DruhDnes extends StatelessWidget {
   const _DruhDnes({required this.druh, required this.pravidla, required this.den});
 
@@ -202,27 +264,39 @@ class _DruhDnes extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final barvy = Theme.of(context).colorScheme;
-    final kategorie = {for (final p in pravidla) p.kategorieLovu};
-    final vse = kategorie.contains(KategorieLovu.vse) || kategorie.length >= 3;
+    final kategorie = {for (final p in pravidla) ...p.ikonyKategorii};
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 6),
       child: Row(
         children: [
           IkonaDruhu(druh, velikost: 28),
           const SizedBox(width: 12),
-          Expanded(child: Text(druh, style: Theme.of(context).textTheme.bodyLarge)),
-          if (vse)
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(druh, style: const TextStyle(fontSize: 16)),
+                KonecLovu(pravidla: pravidla, den: den),
+              ],
+            ),
+          ),
+          const SizedBox(width: 8),
+          if (kategorie.isEmpty)
             Text(
-              'vše',
-              style: TextStyle(color: barvy.primary, fontWeight: FontWeight.w700),
+              textDnes(pravidla.first, den),
+              style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: barvy.primary),
             )
           else
             for (final k in [KategorieLovu.samec, KategorieLovu.samice, KategorieLovu.mlade])
-              if (kategorie.contains(k))
-                Padding(
-                  padding: const EdgeInsets.only(left: 6),
-                  child: Icon(k.ikona, size: 22, color: barvy.primary, semanticLabel: k.nazev),
+              SizedBox(
+                width: 28,
+                child: Icon(
+                  k.ikona,
+                  size: 22,
+                  color: kategorie.contains(k) ? barvy.primary : barvy.onSurfaceVariant.withValues(alpha: 0.3),
+                  semanticLabel: '${k.nazev}: ${kategorie.contains(k) ? 'lze lovit' : 'nelze lovit'}',
                 ),
+              ),
         ],
       ),
     );
