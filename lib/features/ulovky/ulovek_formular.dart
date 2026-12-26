@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../core/poloha.dart';
 import '../../data/databaze.dart';
+import '../../data/plan_lovu.dart';
 import '../../data/providers.dart';
 import '../../data/typy.dart';
 import '../../data/zverina.dart';
@@ -29,6 +30,7 @@ class _UlovekFormularState extends ConsumerState<UlovekFormular> {
   late String _druh = widget.ulovek?.druh ?? 'Srnec obecný';
   late final _kategorie = TextEditingController(text: widget.ulovek?.kategorie);
   late Pohlavi _pohlavi = widget.ulovek?.pohlavi ?? Pohlavi.neurceno;
+  late int? _vekovaTrida = widget.ulovek?.vekovaTrida;
   late ZpusobUlovku _zpusob = widget.ulovek?.zpusob ?? ZpusobUlovku.individualni;
   late final _hmotnost = TextEditingController(text: _cislo(widget.ulovek?.hmotnostKg));
   late int? _honitbaId = widget.ulovek?.honitbaId;
@@ -96,6 +98,7 @@ class _UlovekFormularState extends ConsumerState<UlovekFormular> {
       druh: Value(_druh),
       kategorie: Value(_text(_kategorie)),
       pohlavi: Value(_pohlavi),
+      vekovaTrida: Value(maVekovouTridu(_druh, _text(_kategorie), _pohlavi) ? _vekovaTrida : null),
       zpusob: Value(_zpusob),
       hmotnostKg: Value(_naCislo(_hmotnost.text)),
       honitbaId: Value(_honitbaId),
@@ -158,6 +161,7 @@ class _UlovekFormularState extends ConsumerState<UlovekFormular> {
               _kategorie.clear();
               _jina = false;
               _pohlavi = Pohlavi.neurceno;
+              _vekovaTrida = null;
             }),
           ),
           if (navrhy.isNotEmpty) ...[
@@ -212,6 +216,24 @@ class _UlovekFormularState extends ConsumerState<UlovekFormular> {
               ],
               selected: {_pohlavi},
               onSelectionChanged: (v) => setState(() => _pohlavi = v.first),
+            ),
+          ],
+          if (maVekovouTridu(_druh, _text(_kategorie), _pohlavi)) ...[
+            const SizedBox(height: 16),
+            Text('Věková třída', style: text.labelLarge),
+            const SizedBox(height: 8),
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: [
+                for (final t in vekoveTridy(_druh).entries)
+                  ChoiceChip(
+                    label: Text('${rimsky(t.key)}. · ${t.value}'),
+                    showCheckmark: false,
+                    selected: _vekovaTrida == t.key,
+                    onSelected: (v) => setState(() => _vekovaTrida = v ? t.key : null),
+                  ),
+              ],
             ),
           ],
           const SizedBox(height: 12),

@@ -4,6 +4,7 @@ import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../data/databaze.dart';
+import '../../data/plan_lovu.dart';
 import '../../data/providers.dart';
 import '../../data/typy.dart';
 import '../../data/zverina.dart';
@@ -97,6 +98,7 @@ class UlovekDetail extends ConsumerWidget {
                 radek('Datum', formatDatumCas(u.datum)),
                 radek('Způsob', u.zpusob.nazev),
                 radek('Pohlaví', u.pohlavi == Pohlavi.neurceno ? null : u.pohlavi.nazev),
+                radek('Věková třída', u.vekovaTrida == null ? null : '${rimsky(u.vekovaTrida!)}.'),
                 radek('Hmotnost', u.hmotnostKg == null ? null : '${kg.format(u.hmotnostKg)} kg vyvrženého'),
                 radek('Honitba', honitba?.nazev),
                 radek('Plomba', plomba == null ? 'bez plomby' : popisPlomby(plomba)),

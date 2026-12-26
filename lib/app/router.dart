@@ -6,6 +6,7 @@ import '../features/doby_lovu/doby_lovu_screen.dart';
 import '../features/doklady/doklady_screen.dart';
 import '../features/honitby/honitby_screen.dart';
 import '../features/mapa/mapa_screen.dart';
+import '../features/plan_lovu/plan_lovu_screen.dart';
 import '../features/plomby/plomby_screen.dart';
 import '../features/ulovky/svu_objednavka.dart';
 import '../features/ulovky/ulovek_detail.dart';
@@ -39,6 +40,7 @@ GoRouter vytvorRouter() => GoRouter(
                   path: 'ulovek/:id',
                   builder: (_, s) => UlovekDetail(id: int.parse(s.pathParameters['id']!)),
                 ),
+                GoRoute(path: 'plan', builder: (_, _) => const PlanLovuScreen()),
                 GoRoute(
                   path: 'svu',
                   builder: (_, s) => SvuObjednavkaScreen(ulovekId: int.tryParse(s.uri.queryParameters['ulovek'] ?? '')),
@@ -57,6 +59,7 @@ GoRouter vytvorRouter() => GoRouter(
                 GoRoute(path: 'offline', builder: (_, _) => const OfflineMapyScreen()),
                 GoRoute(path: 'o-aplikaci', builder: (_, _) => const OAplikaciScreen()),
                 GoRoute(path: 'honitby', builder: (_, _) => const HonitbyScreen()),
+                GoRoute(path: 'plan', builder: (_, _) => const PlanLovuScreen()),
                 GoRoute(path: 'doklady', builder: (_, _) => const DokladyScreen()),
                 GoRoute(path: 'plomby', builder: (_, _) => const PlombyScreen()),
                 GoRoute(path: 'doby-lovu', builder: (_, _) => const DobyLovuScreen()),

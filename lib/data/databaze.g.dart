@@ -3540,6 +3540,17 @@ class $UlovkyTable extends Ulovky with TableInfo<$UlovkyTable, Ulovek> {
         requiredDuringInsert: false,
         defaultValue: Constant(Pohlavi.neurceno.name),
       ).withConverter<Pohlavi>($UlovkyTable.$converterpohlavi);
+  static const VerificationMeta _vekovaTridaMeta = const VerificationMeta(
+    'vekovaTrida',
+  );
+  @override
+  late final GeneratedColumn<int> vekovaTrida = GeneratedColumn<int>(
+    'vekova_trida',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
   @override
   late final GeneratedColumnWithTypeConverter<ZpusobUlovku, String> zpusob =
       GeneratedColumn<String>(
@@ -3681,6 +3692,7 @@ class $UlovkyTable extends Ulovky with TableInfo<$UlovkyTable, Ulovek> {
     druh,
     kategorie,
     pohlavi,
+    vekovaTrida,
     zpusob,
     hmotnostKg,
     lat,
@@ -3747,6 +3759,15 @@ class $UlovkyTable extends Ulovky with TableInfo<$UlovkyTable, Ulovek> {
       context.handle(
         _kategorieMeta,
         kategorie.isAcceptableOrUnknown(data['kategorie']!, _kategorieMeta),
+      );
+    }
+    if (data.containsKey('vekova_trida')) {
+      context.handle(
+        _vekovaTridaMeta,
+        vekovaTrida.isAcceptableOrUnknown(
+          data['vekova_trida']!,
+          _vekovaTridaMeta,
+        ),
       );
     }
     if (data.containsKey('hmotnost_kg')) {
@@ -3870,6 +3891,10 @@ class $UlovkyTable extends Ulovky with TableInfo<$UlovkyTable, Ulovek> {
           data['${effectivePrefix}pohlavi'],
         )!,
       ),
+      vekovaTrida: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}vekova_trida'],
+      ),
       zpusob: $UlovkyTable.$converterzpusob.fromSql(
         attachedDatabase.typeMapping.read(
           DriftSqlType.string,
@@ -3943,6 +3968,9 @@ class Ulovek extends DataClass implements Insertable<Ulovek> {
   final String druh;
   final String? kategorie;
   final Pohlavi pohlavi;
+
+  /// Věková třída samce spárkaté zvěře, 1 až 3 (od verze schématu 5).
+  final int? vekovaTrida;
   final ZpusobUlovku zpusob;
 
   /// Hmotnost vyvrženého kusu v kg.
@@ -3966,6 +3994,7 @@ class Ulovek extends DataClass implements Insertable<Ulovek> {
     required this.druh,
     this.kategorie,
     required this.pohlavi,
+    this.vekovaTrida,
     required this.zpusob,
     this.hmotnostKg,
     this.lat,
@@ -3997,6 +4026,9 @@ class Ulovek extends DataClass implements Insertable<Ulovek> {
       map['pohlavi'] = Variable<String>(
         $UlovkyTable.$converterpohlavi.toSql(pohlavi),
       );
+    }
+    if (!nullToAbsent || vekovaTrida != null) {
+      map['vekova_trida'] = Variable<int>(vekovaTrida);
     }
     {
       map['zpusob'] = Variable<String>(
@@ -4051,6 +4083,9 @@ class Ulovek extends DataClass implements Insertable<Ulovek> {
           ? const Value.absent()
           : Value(kategorie),
       pohlavi: Value(pohlavi),
+      vekovaTrida: vekovaTrida == null && nullToAbsent
+          ? const Value.absent()
+          : Value(vekovaTrida),
       zpusob: Value(zpusob),
       hmotnostKg: hmotnostKg == null && nullToAbsent
           ? const Value.absent()
@@ -4098,6 +4133,7 @@ class Ulovek extends DataClass implements Insertable<Ulovek> {
       pohlavi: $UlovkyTable.$converterpohlavi.fromJson(
         serializer.fromJson<String>(json['pohlavi']),
       ),
+      vekovaTrida: serializer.fromJson<int?>(json['vekovaTrida']),
       zpusob: $UlovkyTable.$converterzpusob.fromJson(
         serializer.fromJson<String>(json['zpusob']),
       ),
@@ -4130,6 +4166,7 @@ class Ulovek extends DataClass implements Insertable<Ulovek> {
       'pohlavi': serializer.toJson<String>(
         $UlovkyTable.$converterpohlavi.toJson(pohlavi),
       ),
+      'vekovaTrida': serializer.toJson<int?>(vekovaTrida),
       'zpusob': serializer.toJson<String>(
         $UlovkyTable.$converterzpusob.toJson(zpusob),
       ),
@@ -4156,6 +4193,7 @@ class Ulovek extends DataClass implements Insertable<Ulovek> {
     String? druh,
     Value<String?> kategorie = const Value.absent(),
     Pohlavi? pohlavi,
+    Value<int?> vekovaTrida = const Value.absent(),
     ZpusobUlovku? zpusob,
     Value<double?> hmotnostKg = const Value.absent(),
     Value<double?> lat = const Value.absent(),
@@ -4177,6 +4215,7 @@ class Ulovek extends DataClass implements Insertable<Ulovek> {
     druh: druh ?? this.druh,
     kategorie: kategorie.present ? kategorie.value : this.kategorie,
     pohlavi: pohlavi ?? this.pohlavi,
+    vekovaTrida: vekovaTrida.present ? vekovaTrida.value : this.vekovaTrida,
     zpusob: zpusob ?? this.zpusob,
     hmotnostKg: hmotnostKg.present ? hmotnostKg.value : this.hmotnostKg,
     lat: lat.present ? lat.value : this.lat,
@@ -4208,6 +4247,9 @@ class Ulovek extends DataClass implements Insertable<Ulovek> {
       druh: data.druh.present ? data.druh.value : this.druh,
       kategorie: data.kategorie.present ? data.kategorie.value : this.kategorie,
       pohlavi: data.pohlavi.present ? data.pohlavi.value : this.pohlavi,
+      vekovaTrida: data.vekovaTrida.present
+          ? data.vekovaTrida.value
+          : this.vekovaTrida,
       zpusob: data.zpusob.present ? data.zpusob.value : this.zpusob,
       hmotnostKg: data.hmotnostKg.present
           ? data.hmotnostKg.value
@@ -4244,6 +4286,7 @@ class Ulovek extends DataClass implements Insertable<Ulovek> {
           ..write('druh: $druh, ')
           ..write('kategorie: $kategorie, ')
           ..write('pohlavi: $pohlavi, ')
+          ..write('vekovaTrida: $vekovaTrida, ')
           ..write('zpusob: $zpusob, ')
           ..write('hmotnostKg: $hmotnostKg, ')
           ..write('lat: $lat, ')
@@ -4261,7 +4304,7 @@ class Ulovek extends DataClass implements Insertable<Ulovek> {
   }
 
   @override
-  int get hashCode => Object.hash(
+  int get hashCode => Object.hashAll([
     vytvoreno,
     zmeneno,
     id,
@@ -4270,6 +4313,7 @@ class Ulovek extends DataClass implements Insertable<Ulovek> {
     druh,
     kategorie,
     pohlavi,
+    vekovaTrida,
     zpusob,
     hmotnostKg,
     lat,
@@ -4282,7 +4326,7 @@ class Ulovek extends DataClass implements Insertable<Ulovek> {
     proskolenaOsobaCislo,
     riziko,
     poznamka,
-  );
+  ]);
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
@@ -4295,6 +4339,7 @@ class Ulovek extends DataClass implements Insertable<Ulovek> {
           other.druh == this.druh &&
           other.kategorie == this.kategorie &&
           other.pohlavi == this.pohlavi &&
+          other.vekovaTrida == this.vekovaTrida &&
           other.zpusob == this.zpusob &&
           other.hmotnostKg == this.hmotnostKg &&
           other.lat == this.lat &&
@@ -4318,6 +4363,7 @@ class UlovkyCompanion extends UpdateCompanion<Ulovek> {
   final Value<String> druh;
   final Value<String?> kategorie;
   final Value<Pohlavi> pohlavi;
+  final Value<int?> vekovaTrida;
   final Value<ZpusobUlovku> zpusob;
   final Value<double?> hmotnostKg;
   final Value<double?> lat;
@@ -4339,6 +4385,7 @@ class UlovkyCompanion extends UpdateCompanion<Ulovek> {
     this.druh = const Value.absent(),
     this.kategorie = const Value.absent(),
     this.pohlavi = const Value.absent(),
+    this.vekovaTrida = const Value.absent(),
     this.zpusob = const Value.absent(),
     this.hmotnostKg = const Value.absent(),
     this.lat = const Value.absent(),
@@ -4361,6 +4408,7 @@ class UlovkyCompanion extends UpdateCompanion<Ulovek> {
     required String druh,
     this.kategorie = const Value.absent(),
     this.pohlavi = const Value.absent(),
+    this.vekovaTrida = const Value.absent(),
     this.zpusob = const Value.absent(),
     this.hmotnostKg = const Value.absent(),
     this.lat = const Value.absent(),
@@ -4384,6 +4432,7 @@ class UlovkyCompanion extends UpdateCompanion<Ulovek> {
     Expression<String>? druh,
     Expression<String>? kategorie,
     Expression<String>? pohlavi,
+    Expression<int>? vekovaTrida,
     Expression<String>? zpusob,
     Expression<double>? hmotnostKg,
     Expression<double>? lat,
@@ -4406,6 +4455,7 @@ class UlovkyCompanion extends UpdateCompanion<Ulovek> {
       if (druh != null) 'druh': druh,
       if (kategorie != null) 'kategorie': kategorie,
       if (pohlavi != null) 'pohlavi': pohlavi,
+      if (vekovaTrida != null) 'vekova_trida': vekovaTrida,
       if (zpusob != null) 'zpusob': zpusob,
       if (hmotnostKg != null) 'hmotnost_kg': hmotnostKg,
       if (lat != null) 'lat': lat,
@@ -4431,6 +4481,7 @@ class UlovkyCompanion extends UpdateCompanion<Ulovek> {
     Value<String>? druh,
     Value<String?>? kategorie,
     Value<Pohlavi>? pohlavi,
+    Value<int?>? vekovaTrida,
     Value<ZpusobUlovku>? zpusob,
     Value<double?>? hmotnostKg,
     Value<double?>? lat,
@@ -4453,6 +4504,7 @@ class UlovkyCompanion extends UpdateCompanion<Ulovek> {
       druh: druh ?? this.druh,
       kategorie: kategorie ?? this.kategorie,
       pohlavi: pohlavi ?? this.pohlavi,
+      vekovaTrida: vekovaTrida ?? this.vekovaTrida,
       zpusob: zpusob ?? this.zpusob,
       hmotnostKg: hmotnostKg ?? this.hmotnostKg,
       lat: lat ?? this.lat,
@@ -4496,6 +4548,9 @@ class UlovkyCompanion extends UpdateCompanion<Ulovek> {
       map['pohlavi'] = Variable<String>(
         $UlovkyTable.$converterpohlavi.toSql(pohlavi.value),
       );
+    }
+    if (vekovaTrida.present) {
+      map['vekova_trida'] = Variable<int>(vekovaTrida.value);
     }
     if (zpusob.present) {
       map['zpusob'] = Variable<String>(
@@ -4551,6 +4606,7 @@ class UlovkyCompanion extends UpdateCompanion<Ulovek> {
           ..write('druh: $druh, ')
           ..write('kategorie: $kategorie, ')
           ..write('pohlavi: $pohlavi, ')
+          ..write('vekovaTrida: $vekovaTrida, ')
           ..write('zpusob: $zpusob, ')
           ..write('hmotnostKg: $hmotnostKg, ')
           ..write('lat: $lat, ')
@@ -6772,6 +6828,508 @@ class DokladyCompanion extends UpdateCompanion<Doklad> {
   }
 }
 
+class $PlanLovuTabulkaTable extends PlanLovuTabulka
+    with TableInfo<$PlanLovuTabulkaTable, PolozkaPlanuLovu> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $PlanLovuTabulkaTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _vytvorenoMeta = const VerificationMeta(
+    'vytvoreno',
+  );
+  @override
+  late final GeneratedColumn<DateTime> vytvoreno = GeneratedColumn<DateTime>(
+    'vytvoreno',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: false,
+    defaultValue: currentDateAndTime,
+  );
+  static const VerificationMeta _zmenenoMeta = const VerificationMeta(
+    'zmeneno',
+  );
+  @override
+  late final GeneratedColumn<DateTime> zmeneno = GeneratedColumn<DateTime>(
+    'zmeneno',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: false,
+    defaultValue: currentDateAndTime,
+  );
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<int> id = GeneratedColumn<int>(
+    'id',
+    aliasedName,
+    false,
+    hasAutoIncrement: true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'PRIMARY KEY AUTOINCREMENT',
+    ),
+  );
+  static const VerificationMeta _honitbaIdMeta = const VerificationMeta(
+    'honitbaId',
+  );
+  @override
+  late final GeneratedColumn<int> honitbaId = GeneratedColumn<int>(
+    'honitba_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES honitby (id) ON DELETE CASCADE',
+    ),
+  );
+  static const VerificationMeta _sezonaMeta = const VerificationMeta('sezona');
+  @override
+  late final GeneratedColumn<int> sezona = GeneratedColumn<int>(
+    'sezona',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _druhMeta = const VerificationMeta('druh');
+  @override
+  late final GeneratedColumn<String> druh = GeneratedColumn<String>(
+    'druh',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _polozkaMeta = const VerificationMeta(
+    'polozka',
+  );
+  @override
+  late final GeneratedColumn<String> polozka = GeneratedColumn<String>(
+    'polozka',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _kusuMeta = const VerificationMeta('kusu');
+  @override
+  late final GeneratedColumn<int> kusu = GeneratedColumn<int>(
+    'kusu',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    vytvoreno,
+    zmeneno,
+    id,
+    honitbaId,
+    sezona,
+    druh,
+    polozka,
+    kusu,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'plan_lovu';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<PolozkaPlanuLovu> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('vytvoreno')) {
+      context.handle(
+        _vytvorenoMeta,
+        vytvoreno.isAcceptableOrUnknown(data['vytvoreno']!, _vytvorenoMeta),
+      );
+    }
+    if (data.containsKey('zmeneno')) {
+      context.handle(
+        _zmenenoMeta,
+        zmeneno.isAcceptableOrUnknown(data['zmeneno']!, _zmenenoMeta),
+      );
+    }
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    }
+    if (data.containsKey('honitba_id')) {
+      context.handle(
+        _honitbaIdMeta,
+        honitbaId.isAcceptableOrUnknown(data['honitba_id']!, _honitbaIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_honitbaIdMeta);
+    }
+    if (data.containsKey('sezona')) {
+      context.handle(
+        _sezonaMeta,
+        sezona.isAcceptableOrUnknown(data['sezona']!, _sezonaMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_sezonaMeta);
+    }
+    if (data.containsKey('druh')) {
+      context.handle(
+        _druhMeta,
+        druh.isAcceptableOrUnknown(data['druh']!, _druhMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_druhMeta);
+    }
+    if (data.containsKey('polozka')) {
+      context.handle(
+        _polozkaMeta,
+        polozka.isAcceptableOrUnknown(data['polozka']!, _polozkaMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_polozkaMeta);
+    }
+    if (data.containsKey('kusu')) {
+      context.handle(
+        _kusuMeta,
+        kusu.isAcceptableOrUnknown(data['kusu']!, _kusuMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_kusuMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  List<Set<GeneratedColumn>> get uniqueKeys => [
+    {honitbaId, sezona, druh, polozka},
+  ];
+  @override
+  PolozkaPlanuLovu map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return PolozkaPlanuLovu(
+      vytvoreno: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}vytvoreno'],
+      )!,
+      zmeneno: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}zmeneno'],
+      )!,
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}id'],
+      )!,
+      honitbaId: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}honitba_id'],
+      )!,
+      sezona: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}sezona'],
+      )!,
+      druh: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}druh'],
+      )!,
+      polozka: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}polozka'],
+      )!,
+      kusu: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}kusu'],
+      )!,
+    );
+  }
+
+  @override
+  $PlanLovuTabulkaTable createAlias(String alias) {
+    return $PlanLovuTabulkaTable(attachedDatabase, alias);
+  }
+}
+
+class PolozkaPlanuLovu extends DataClass
+    implements Insertable<PolozkaPlanuLovu> {
+  final DateTime vytvoreno;
+  final DateTime zmeneno;
+  final int id;
+  final int honitbaId;
+
+  /// Rok, ve kterém hospodářský rok začíná (2026 = 1. 4. 2026 – 31. 3. 2027).
+  final int sezona;
+  final String druh;
+  final String polozka;
+  final int kusu;
+  const PolozkaPlanuLovu({
+    required this.vytvoreno,
+    required this.zmeneno,
+    required this.id,
+    required this.honitbaId,
+    required this.sezona,
+    required this.druh,
+    required this.polozka,
+    required this.kusu,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['vytvoreno'] = Variable<DateTime>(vytvoreno);
+    map['zmeneno'] = Variable<DateTime>(zmeneno);
+    map['id'] = Variable<int>(id);
+    map['honitba_id'] = Variable<int>(honitbaId);
+    map['sezona'] = Variable<int>(sezona);
+    map['druh'] = Variable<String>(druh);
+    map['polozka'] = Variable<String>(polozka);
+    map['kusu'] = Variable<int>(kusu);
+    return map;
+  }
+
+  PlanLovuTabulkaCompanion toCompanion(bool nullToAbsent) {
+    return PlanLovuTabulkaCompanion(
+      vytvoreno: Value(vytvoreno),
+      zmeneno: Value(zmeneno),
+      id: Value(id),
+      honitbaId: Value(honitbaId),
+      sezona: Value(sezona),
+      druh: Value(druh),
+      polozka: Value(polozka),
+      kusu: Value(kusu),
+    );
+  }
+
+  factory PolozkaPlanuLovu.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return PolozkaPlanuLovu(
+      vytvoreno: serializer.fromJson<DateTime>(json['vytvoreno']),
+      zmeneno: serializer.fromJson<DateTime>(json['zmeneno']),
+      id: serializer.fromJson<int>(json['id']),
+      honitbaId: serializer.fromJson<int>(json['honitbaId']),
+      sezona: serializer.fromJson<int>(json['sezona']),
+      druh: serializer.fromJson<String>(json['druh']),
+      polozka: serializer.fromJson<String>(json['polozka']),
+      kusu: serializer.fromJson<int>(json['kusu']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'vytvoreno': serializer.toJson<DateTime>(vytvoreno),
+      'zmeneno': serializer.toJson<DateTime>(zmeneno),
+      'id': serializer.toJson<int>(id),
+      'honitbaId': serializer.toJson<int>(honitbaId),
+      'sezona': serializer.toJson<int>(sezona),
+      'druh': serializer.toJson<String>(druh),
+      'polozka': serializer.toJson<String>(polozka),
+      'kusu': serializer.toJson<int>(kusu),
+    };
+  }
+
+  PolozkaPlanuLovu copyWith({
+    DateTime? vytvoreno,
+    DateTime? zmeneno,
+    int? id,
+    int? honitbaId,
+    int? sezona,
+    String? druh,
+    String? polozka,
+    int? kusu,
+  }) => PolozkaPlanuLovu(
+    vytvoreno: vytvoreno ?? this.vytvoreno,
+    zmeneno: zmeneno ?? this.zmeneno,
+    id: id ?? this.id,
+    honitbaId: honitbaId ?? this.honitbaId,
+    sezona: sezona ?? this.sezona,
+    druh: druh ?? this.druh,
+    polozka: polozka ?? this.polozka,
+    kusu: kusu ?? this.kusu,
+  );
+  PolozkaPlanuLovu copyWithCompanion(PlanLovuTabulkaCompanion data) {
+    return PolozkaPlanuLovu(
+      vytvoreno: data.vytvoreno.present ? data.vytvoreno.value : this.vytvoreno,
+      zmeneno: data.zmeneno.present ? data.zmeneno.value : this.zmeneno,
+      id: data.id.present ? data.id.value : this.id,
+      honitbaId: data.honitbaId.present ? data.honitbaId.value : this.honitbaId,
+      sezona: data.sezona.present ? data.sezona.value : this.sezona,
+      druh: data.druh.present ? data.druh.value : this.druh,
+      polozka: data.polozka.present ? data.polozka.value : this.polozka,
+      kusu: data.kusu.present ? data.kusu.value : this.kusu,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('PolozkaPlanuLovu(')
+          ..write('vytvoreno: $vytvoreno, ')
+          ..write('zmeneno: $zmeneno, ')
+          ..write('id: $id, ')
+          ..write('honitbaId: $honitbaId, ')
+          ..write('sezona: $sezona, ')
+          ..write('druh: $druh, ')
+          ..write('polozka: $polozka, ')
+          ..write('kusu: $kusu')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    vytvoreno,
+    zmeneno,
+    id,
+    honitbaId,
+    sezona,
+    druh,
+    polozka,
+    kusu,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is PolozkaPlanuLovu &&
+          other.vytvoreno == this.vytvoreno &&
+          other.zmeneno == this.zmeneno &&
+          other.id == this.id &&
+          other.honitbaId == this.honitbaId &&
+          other.sezona == this.sezona &&
+          other.druh == this.druh &&
+          other.polozka == this.polozka &&
+          other.kusu == this.kusu);
+}
+
+class PlanLovuTabulkaCompanion extends UpdateCompanion<PolozkaPlanuLovu> {
+  final Value<DateTime> vytvoreno;
+  final Value<DateTime> zmeneno;
+  final Value<int> id;
+  final Value<int> honitbaId;
+  final Value<int> sezona;
+  final Value<String> druh;
+  final Value<String> polozka;
+  final Value<int> kusu;
+  const PlanLovuTabulkaCompanion({
+    this.vytvoreno = const Value.absent(),
+    this.zmeneno = const Value.absent(),
+    this.id = const Value.absent(),
+    this.honitbaId = const Value.absent(),
+    this.sezona = const Value.absent(),
+    this.druh = const Value.absent(),
+    this.polozka = const Value.absent(),
+    this.kusu = const Value.absent(),
+  });
+  PlanLovuTabulkaCompanion.insert({
+    this.vytvoreno = const Value.absent(),
+    this.zmeneno = const Value.absent(),
+    this.id = const Value.absent(),
+    required int honitbaId,
+    required int sezona,
+    required String druh,
+    required String polozka,
+    required int kusu,
+  }) : honitbaId = Value(honitbaId),
+       sezona = Value(sezona),
+       druh = Value(druh),
+       polozka = Value(polozka),
+       kusu = Value(kusu);
+  static Insertable<PolozkaPlanuLovu> custom({
+    Expression<DateTime>? vytvoreno,
+    Expression<DateTime>? zmeneno,
+    Expression<int>? id,
+    Expression<int>? honitbaId,
+    Expression<int>? sezona,
+    Expression<String>? druh,
+    Expression<String>? polozka,
+    Expression<int>? kusu,
+  }) {
+    return RawValuesInsertable({
+      if (vytvoreno != null) 'vytvoreno': vytvoreno,
+      if (zmeneno != null) 'zmeneno': zmeneno,
+      if (id != null) 'id': id,
+      if (honitbaId != null) 'honitba_id': honitbaId,
+      if (sezona != null) 'sezona': sezona,
+      if (druh != null) 'druh': druh,
+      if (polozka != null) 'polozka': polozka,
+      if (kusu != null) 'kusu': kusu,
+    });
+  }
+
+  PlanLovuTabulkaCompanion copyWith({
+    Value<DateTime>? vytvoreno,
+    Value<DateTime>? zmeneno,
+    Value<int>? id,
+    Value<int>? honitbaId,
+    Value<int>? sezona,
+    Value<String>? druh,
+    Value<String>? polozka,
+    Value<int>? kusu,
+  }) {
+    return PlanLovuTabulkaCompanion(
+      vytvoreno: vytvoreno ?? this.vytvoreno,
+      zmeneno: zmeneno ?? this.zmeneno,
+      id: id ?? this.id,
+      honitbaId: honitbaId ?? this.honitbaId,
+      sezona: sezona ?? this.sezona,
+      druh: druh ?? this.druh,
+      polozka: polozka ?? this.polozka,
+      kusu: kusu ?? this.kusu,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (vytvoreno.present) {
+      map['vytvoreno'] = Variable<DateTime>(vytvoreno.value);
+    }
+    if (zmeneno.present) {
+      map['zmeneno'] = Variable<DateTime>(zmeneno.value);
+    }
+    if (id.present) {
+      map['id'] = Variable<int>(id.value);
+    }
+    if (honitbaId.present) {
+      map['honitba_id'] = Variable<int>(honitbaId.value);
+    }
+    if (sezona.present) {
+      map['sezona'] = Variable<int>(sezona.value);
+    }
+    if (druh.present) {
+      map['druh'] = Variable<String>(druh.value);
+    }
+    if (polozka.present) {
+      map['polozka'] = Variable<String>(polozka.value);
+    }
+    if (kusu.present) {
+      map['kusu'] = Variable<int>(kusu.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('PlanLovuTabulkaCompanion(')
+          ..write('vytvoreno: $vytvoreno, ')
+          ..write('zmeneno: $zmeneno, ')
+          ..write('id: $id, ')
+          ..write('honitbaId: $honitbaId, ')
+          ..write('sezona: $sezona, ')
+          ..write('druh: $druh, ')
+          ..write('polozka: $polozka, ')
+          ..write('kusu: $kusu')
+          ..write(')'))
+        .toString();
+  }
+}
+
 abstract class _$Databaze extends GeneratedDatabase {
   _$Databaze(QueryExecutor e) : super(e);
   $DatabazeManager get managers => $DatabazeManager(this);
@@ -6792,6 +7350,9 @@ abstract class _$Databaze extends GeneratedDatabase {
     this,
   );
   late final $DokladyTable doklady = $DokladyTable(this);
+  late final $PlanLovuTabulkaTable planLovuTabulka = $PlanLovuTabulkaTable(
+    this,
+  );
   @override
   Iterable<TableInfo<Table, Object?>> get allTables =>
       allSchemaEntities.whereType<TableInfo<Table, Object?>>();
@@ -6806,6 +7367,7 @@ abstract class _$Databaze extends GeneratedDatabase {
     vysetreniTabulka,
     nalozeniTabulka,
     doklady,
+    planLovuTabulka,
   ];
   @override
   StreamQueryUpdateRules get streamUpdateRules => const StreamQueryUpdateRules([
@@ -6857,6 +7419,13 @@ abstract class _$Databaze extends GeneratedDatabase {
         limitUpdateKind: UpdateKind.delete,
       ),
       result: [TableUpdate('nalozeni', kind: UpdateKind.delete)],
+    ),
+    WritePropagation(
+      on: TableUpdateQuery.onTableName(
+        'honitby',
+        limitUpdateKind: UpdateKind.delete,
+      ),
+      result: [TableUpdate('plan_lovu', kind: UpdateKind.delete)],
     ),
   ]);
 }
@@ -6959,6 +7528,26 @@ final class $$HonitbyTableReferences
     ).filter((f) => f.honitbaId.id.sqlEquals($_itemColumn<int>('id')!));
 
     final cache = $_typedResult.readTableOrNull(_ulovkyRefsTable($_db));
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: cache),
+    );
+  }
+
+  static MultiTypedResultKey<$PlanLovuTabulkaTable, List<PolozkaPlanuLovu>>
+  _planLovuTabulkaRefsTable(_$Databaze db) => MultiTypedResultKey.fromTable(
+    db.planLovuTabulka,
+    aliasName: 'honitby__id__plan_lovu__honitba_id',
+  );
+
+  $$PlanLovuTabulkaTableProcessedTableManager get planLovuTabulkaRefs {
+    final manager = $$PlanLovuTabulkaTableTableManager(
+      $_db,
+      $_db.planLovuTabulka,
+    ).filter((f) => f.honitbaId.id.sqlEquals($_itemColumn<int>('id')!));
+
+    final cache = $_typedResult.readTableOrNull(
+      _planLovuTabulkaRefsTable($_db),
+    );
     return ProcessedTableManager(
       manager.$state.copyWith(prefetchedData: cache),
     );
@@ -7130,6 +7719,31 @@ class $$HonitbyTableFilterComposer extends Composer<_$Databaze, $HonitbyTable> {
           }) => $$UlovkyTableFilterComposer(
             $db: $db,
             $table: $db.ulovky,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+
+  Expression<bool> planLovuTabulkaRefs(
+    Expression<bool> Function($$PlanLovuTabulkaTableFilterComposer f) f,
+  ) {
+    final $$PlanLovuTabulkaTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.planLovuTabulka,
+      getReferencedColumn: (t) => t.honitbaId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$PlanLovuTabulkaTableFilterComposer(
+            $db: $db,
+            $table: $db.planLovuTabulka,
             $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
             joinBuilder: joinBuilder,
             $removeJoinBuilderFromRootComposer:
@@ -7393,6 +8007,31 @@ class $$HonitbyTableAnnotationComposer
     );
     return f(composer);
   }
+
+  Expression<T> planLovuTabulkaRefs<T extends Object>(
+    Expression<T> Function($$PlanLovuTabulkaTableAnnotationComposer a) f,
+  ) {
+    final $$PlanLovuTabulkaTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.planLovuTabulka,
+      getReferencedColumn: (t) => t.honitbaId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$PlanLovuTabulkaTableAnnotationComposer(
+            $db: $db,
+            $table: $db.planLovuTabulka,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
 }
 
 class $$HonitbyTableTableManager
@@ -7412,6 +8051,7 @@ class $$HonitbyTableTableManager
             bool zonyRefs,
             bool zarizeniTabulkaRefs,
             bool ulovkyRefs,
+            bool planLovuTabulkaRefs,
           })
         > {
   $$HonitbyTableTableManager(_$Databaze db, $HonitbyTable table)
@@ -7518,6 +8158,7 @@ class $$HonitbyTableTableManager
                 zonyRefs = false,
                 zarizeniTabulkaRefs = false,
                 ulovkyRefs = false,
+                planLovuTabulkaRefs = false,
               }) {
                 return PrefetchHooks(
                   db: db,
@@ -7525,6 +8166,7 @@ class $$HonitbyTableTableManager
                     if (zonyRefs) db.zony,
                     if (zarizeniTabulkaRefs) db.zarizeniTabulka,
                     if (ulovkyRefs) db.ulovky,
+                    if (planLovuTabulkaRefs) db.planLovuTabulka,
                   ],
                   addJoins: null,
                   getPrefetchedDataCallback: (items) async {
@@ -7585,6 +8227,26 @@ class $$HonitbyTableTableManager
                           referencedColumn: 'honitba_id',
                           typedResults: items,
                         ),
+                      if (planLovuTabulkaRefs)
+                        await $_getPrefetchedDataByColumns<
+                          Honitba,
+                          $HonitbyTable,
+                          PolozkaPlanuLovu,
+                          $PlanLovuTabulkaTable
+                        >(
+                          currentTable: table,
+                          referencedTable: $$HonitbyTableReferences
+                              ._planLovuTabulkaRefsTable(db),
+                          managerFromTypedResult: (p0) =>
+                              $$HonitbyTableReferences(
+                                db,
+                                table,
+                                p0,
+                              ).planLovuTabulkaRefs,
+                          currentColumn: 'id',
+                          referencedColumn: 'honitba_id',
+                          typedResults: items,
+                        ),
                     ];
                   },
                 );
@@ -7609,6 +8271,7 @@ typedef $$HonitbyTableProcessedTableManager =
         bool zonyRefs,
         bool zarizeniTabulkaRefs,
         bool ulovkyRefs,
+        bool planLovuTabulkaRefs,
       })
     >;
 typedef $$ZonyTableCreateCompanionBuilder = ZonyCompanion Function({
@@ -9322,6 +9985,7 @@ typedef $$UlovkyTableCreateCompanionBuilder = UlovkyCompanion Function({
   required String druh,
   Value<String?> kategorie,
   Value<Pohlavi> pohlavi,
+  Value<int?> vekovaTrida,
   Value<ZpusobUlovku> zpusob,
   Value<double?> hmotnostKg,
   Value<double?> lat,
@@ -9344,6 +10008,7 @@ typedef $$UlovkyTableUpdateCompanionBuilder = UlovkyCompanion Function({
   Value<String> druh,
   Value<String?> kategorie,
   Value<Pohlavi> pohlavi,
+  Value<int?> vekovaTrida,
   Value<ZpusobUlovku> zpusob,
   Value<double?> hmotnostKg,
   Value<double?> lat,
@@ -9480,6 +10145,11 @@ class $$UlovkyTableFilterComposer extends Composer<_$Databaze, $UlovkyTable> {
         column: $table.pohlavi,
         builder: (column) => ColumnWithTypeConverterFilters(column),
       );
+
+  ColumnFilters<int> get vekovaTrida => $composableBuilder(
+    column: $table.vekovaTrida,
+    builder: (column) => ColumnFilters(column),
+  );
 
   ColumnWithTypeConverterFilters<ZpusobUlovku, ZpusobUlovku, String>
   get zpusob => $composableBuilder(
@@ -9677,6 +10347,11 @@ class $$UlovkyTableOrderingComposer extends Composer<_$Databaze, $UlovkyTable> {
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<int> get vekovaTrida => $composableBuilder(
+    column: $table.vekovaTrida,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<String> get zpusob => $composableBuilder(
     column: $table.zpusob,
     builder: (column) => ColumnOrderings(column),
@@ -9808,6 +10483,11 @@ class $$UlovkyTableAnnotationComposer
 
   GeneratedColumnWithTypeConverter<Pohlavi, String> get pohlavi =>
       $composableBuilder(column: $table.pohlavi, builder: (column) => column);
+
+  GeneratedColumn<int> get vekovaTrida => $composableBuilder(
+    column: $table.vekovaTrida,
+    builder: (column) => column,
+  );
 
   GeneratedColumnWithTypeConverter<ZpusobUlovku, String> get zpusob =>
       $composableBuilder(column: $table.zpusob, builder: (column) => column);
@@ -9990,6 +10670,7 @@ class $$UlovkyTableTableManager
                 Value<String> druh = const Value.absent(),
                 Value<String?> kategorie = const Value.absent(),
                 Value<Pohlavi> pohlavi = const Value.absent(),
+                Value<int?> vekovaTrida = const Value.absent(),
                 Value<ZpusobUlovku> zpusob = const Value.absent(),
                 Value<double?> hmotnostKg = const Value.absent(),
                 Value<double?> lat = const Value.absent(),
@@ -10011,6 +10692,7 @@ class $$UlovkyTableTableManager
                 druh: druh,
                 kategorie: kategorie,
                 pohlavi: pohlavi,
+                vekovaTrida: vekovaTrida,
                 zpusob: zpusob,
                 hmotnostKg: hmotnostKg,
                 lat: lat,
@@ -10034,6 +10716,7 @@ class $$UlovkyTableTableManager
                 required String druh,
                 Value<String?> kategorie = const Value.absent(),
                 Value<Pohlavi> pohlavi = const Value.absent(),
+                Value<int?> vekovaTrida = const Value.absent(),
                 Value<ZpusobUlovku> zpusob = const Value.absent(),
                 Value<double?> hmotnostKg = const Value.absent(),
                 Value<double?> lat = const Value.absent(),
@@ -10055,6 +10738,7 @@ class $$UlovkyTableTableManager
                 druh: druh,
                 kategorie: kategorie,
                 pohlavi: pohlavi,
+                vekovaTrida: vekovaTrida,
                 zpusob: zpusob,
                 hmotnostKg: hmotnostKg,
                 lat: lat,
@@ -11461,6 +12145,377 @@ typedef $$DokladyTableProcessedTableManager =
       Doklad,
       PrefetchHooks Function()
     >;
+typedef $$PlanLovuTabulkaTableCreateCompanionBuilder =
+    PlanLovuTabulkaCompanion Function({
+      Value<DateTime> vytvoreno,
+      Value<DateTime> zmeneno,
+      Value<int> id,
+      required int honitbaId,
+      required int sezona,
+      required String druh,
+      required String polozka,
+      required int kusu,
+    });
+typedef $$PlanLovuTabulkaTableUpdateCompanionBuilder =
+    PlanLovuTabulkaCompanion Function({
+      Value<DateTime> vytvoreno,
+      Value<DateTime> zmeneno,
+      Value<int> id,
+      Value<int> honitbaId,
+      Value<int> sezona,
+      Value<String> druh,
+      Value<String> polozka,
+      Value<int> kusu,
+    });
+
+final class $$PlanLovuTabulkaTableReferences
+    extends
+        BaseReferences<_$Databaze, $PlanLovuTabulkaTable, PolozkaPlanuLovu> {
+  $$PlanLovuTabulkaTableReferences(
+    super.$_db,
+    super.$_table,
+    super.$_typedResult,
+  );
+
+  static $HonitbyTable _honitbaIdTable(_$Databaze db) =>
+      db.honitby.createAlias('plan_lovu__honitba_id__honitby__id');
+
+  $$HonitbyTableProcessedTableManager get honitbaId {
+    final $_column = $_itemColumn<int>('honitba_id')!;
+
+    final manager = $$HonitbyTableTableManager(
+      $_db,
+      $_db.honitby,
+    ).filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_honitbaIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
+}
+
+class $$PlanLovuTabulkaTableFilterComposer
+    extends Composer<_$Databaze, $PlanLovuTabulkaTable> {
+  $$PlanLovuTabulkaTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<DateTime> get vytvoreno => $composableBuilder(
+    column: $table.vytvoreno,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get zmeneno => $composableBuilder(
+    column: $table.zmeneno,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get sezona => $composableBuilder(
+    column: $table.sezona,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get druh => $composableBuilder(
+    column: $table.druh,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get polozka => $composableBuilder(
+    column: $table.polozka,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get kusu => $composableBuilder(
+    column: $table.kusu,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  $$HonitbyTableFilterComposer get honitbaId {
+    final $$HonitbyTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.honitbaId,
+      referencedTable: $db.honitby,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$HonitbyTableFilterComposer(
+            $db: $db,
+            $table: $db.honitby,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$PlanLovuTabulkaTableOrderingComposer
+    extends Composer<_$Databaze, $PlanLovuTabulkaTable> {
+  $$PlanLovuTabulkaTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<DateTime> get vytvoreno => $composableBuilder(
+    column: $table.vytvoreno,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get zmeneno => $composableBuilder(
+    column: $table.zmeneno,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get sezona => $composableBuilder(
+    column: $table.sezona,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get druh => $composableBuilder(
+    column: $table.druh,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get polozka => $composableBuilder(
+    column: $table.polozka,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get kusu => $composableBuilder(
+    column: $table.kusu,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  $$HonitbyTableOrderingComposer get honitbaId {
+    final $$HonitbyTableOrderingComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.honitbaId,
+      referencedTable: $db.honitby,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$HonitbyTableOrderingComposer(
+            $db: $db,
+            $table: $db.honitby,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$PlanLovuTabulkaTableAnnotationComposer
+    extends Composer<_$Databaze, $PlanLovuTabulkaTable> {
+  $$PlanLovuTabulkaTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<DateTime> get vytvoreno =>
+      $composableBuilder(column: $table.vytvoreno, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get zmeneno =>
+      $composableBuilder(column: $table.zmeneno, builder: (column) => column);
+
+  GeneratedColumn<int> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<int> get sezona =>
+      $composableBuilder(column: $table.sezona, builder: (column) => column);
+
+  GeneratedColumn<String> get druh =>
+      $composableBuilder(column: $table.druh, builder: (column) => column);
+
+  GeneratedColumn<String> get polozka =>
+      $composableBuilder(column: $table.polozka, builder: (column) => column);
+
+  GeneratedColumn<int> get kusu =>
+      $composableBuilder(column: $table.kusu, builder: (column) => column);
+
+  $$HonitbyTableAnnotationComposer get honitbaId {
+    final $$HonitbyTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.honitbaId,
+      referencedTable: $db.honitby,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$HonitbyTableAnnotationComposer(
+            $db: $db,
+            $table: $db.honitby,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$PlanLovuTabulkaTableTableManager
+    extends
+        RootTableManager<
+          _$Databaze,
+          $PlanLovuTabulkaTable,
+          PolozkaPlanuLovu,
+          $$PlanLovuTabulkaTableFilterComposer,
+          $$PlanLovuTabulkaTableOrderingComposer,
+          $$PlanLovuTabulkaTableAnnotationComposer,
+          $$PlanLovuTabulkaTableCreateCompanionBuilder,
+          $$PlanLovuTabulkaTableUpdateCompanionBuilder,
+          (PolozkaPlanuLovu, $$PlanLovuTabulkaTableReferences),
+          PolozkaPlanuLovu,
+          PrefetchHooks Function({bool honitbaId})
+        > {
+  $$PlanLovuTabulkaTableTableManager(_$Databaze db, $PlanLovuTabulkaTable table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$PlanLovuTabulkaTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$PlanLovuTabulkaTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$PlanLovuTabulkaTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<DateTime> vytvoreno = const Value.absent(),
+                Value<DateTime> zmeneno = const Value.absent(),
+                Value<int> id = const Value.absent(),
+                Value<int> honitbaId = const Value.absent(),
+                Value<int> sezona = const Value.absent(),
+                Value<String> druh = const Value.absent(),
+                Value<String> polozka = const Value.absent(),
+                Value<int> kusu = const Value.absent(),
+              }) => PlanLovuTabulkaCompanion(
+                vytvoreno: vytvoreno,
+                zmeneno: zmeneno,
+                id: id,
+                honitbaId: honitbaId,
+                sezona: sezona,
+                druh: druh,
+                polozka: polozka,
+                kusu: kusu,
+              ),
+          createCompanionCallback:
+              ({
+                Value<DateTime> vytvoreno = const Value.absent(),
+                Value<DateTime> zmeneno = const Value.absent(),
+                Value<int> id = const Value.absent(),
+                required int honitbaId,
+                required int sezona,
+                required String druh,
+                required String polozka,
+                required int kusu,
+              }) => PlanLovuTabulkaCompanion.insert(
+                vytvoreno: vytvoreno,
+                zmeneno: zmeneno,
+                id: id,
+                honitbaId: honitbaId,
+                sezona: sezona,
+                druh: druh,
+                polozka: polozka,
+                kusu: kusu,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$PlanLovuTabulkaTable, PolozkaPlanuLovu>(table),
+                  $$PlanLovuTabulkaTableReferences(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: ({honitbaId = false}) {
+            return PrefetchHooks(
+              db: db,
+              explicitlyWatchedTables: [],
+              addJoins:
+                  <
+                    T extends TableManagerState<
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic
+                    >
+                  >(state) {
+                    if (honitbaId) {
+                      state = state.withJoin(
+                        currentTable: table,
+                        currentColumn: table.honitbaId,
+                        referencedTable: $$PlanLovuTabulkaTableReferences
+                            ._honitbaIdTable(db),
+                        referencedColumn: $$PlanLovuTabulkaTableReferences
+                            ._honitbaIdTable(db)
+                            .id,
+                      ) as T;
+                    }
+
+                    return state;
+                  },
+              getPrefetchedDataCallback: (items) async {
+                return [];
+              },
+            );
+          },
+        ),
+      );
+}
+
+typedef $$PlanLovuTabulkaTableProcessedTableManager =
+    ProcessedTableManager<
+      _$Databaze,
+      $PlanLovuTabulkaTable,
+      PolozkaPlanuLovu,
+      $$PlanLovuTabulkaTableFilterComposer,
+      $$PlanLovuTabulkaTableOrderingComposer,
+      $$PlanLovuTabulkaTableAnnotationComposer,
+      $$PlanLovuTabulkaTableCreateCompanionBuilder,
+      $$PlanLovuTabulkaTableUpdateCompanionBuilder,
+      (PolozkaPlanuLovu, $$PlanLovuTabulkaTableReferences),
+      PolozkaPlanuLovu,
+      PrefetchHooks Function({bool honitbaId})
+    >;
 
 class $DatabazeManager {
   final _$Databaze _db;
@@ -11482,4 +12537,6 @@ class $DatabazeManager {
       $$NalozeniTabulkaTableTableManager(_db, _db.nalozeniTabulka);
   $$DokladyTableTableManager get doklady =>
       $$DokladyTableTableManager(_db, _db.doklady);
+  $$PlanLovuTabulkaTableTableManager get planLovuTabulka =>
+      $$PlanLovuTabulkaTableTableManager(_db, _db.planLovuTabulka);
 }
