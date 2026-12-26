@@ -66,3 +66,63 @@ Souradnice zKrovaka(double x, double y) {
   }
   return (lat: lat / _stupen, lon: math.atan2(wy, wx) / _stupen);
 }
+
+/// Opačný převod, z WGS 84 do Krovaka. Zpřesňuje odhad, dokud převod zpátky
+/// nevrátí zadané místo (každý krok zmenší chybu asi sedmkrát).
+({double x, double y}) doKrovaka(Souradnice s, {({double x, double y}) odhad = (x: -700000, y: -1000000)}) {
+  var (:x, :y) = odhad;
+  const metruNaStupen = 111320.0;
+  for (var i = 0; i < 20; i++) {
+    final ted = zKrovaka(x, y);
+    final dx = (s.lon - ted.lon) * metruNaStupen * math.cos(s.lat * _stupen);
+    final dy = (s.lat - ted.lat) * metruNaStupen;
+    x += dx;
+    y += dy;
+    if (dx.abs() < 0.1 && dy.abs() < 0.1) break;
+  }
+  return (x: x, y: y);
+}
+
+/// Obdélník v metrech Krovaka. Vyhledávání NLI jím popisuje, kde honitba leží.
+class ObdelnikKrovak {
+  const ObdelnikKrovak(this.xMin, this.yMin, this.xMax, this.yMax);
+
+  /// Nejmenší obdélník kolem tvaru.
+  factory ObdelnikKrovak.kolem(Polygon p) {
+    var xMin = double.infinity, yMin = double.infinity;
+    var xMax = double.negativeInfinity, yMax = double.negativeInfinity;
+    ({double x, double y})? minuly;
+    for (final r in p.prstence) {
+      for (final s in r) {
+        // Sousední body jsou blízko, takže minulý je dobrý první odhad.
+        final k = minuly == null ? doKrovaka(s) : doKrovaka(s, odhad: minuly);
+        minuly = k;
+        xMin = math.min(xMin, k.x);
+        xMax = math.max(xMax, k.x);
+        yMin = math.min(yMin, k.y);
+        yMax = math.max(yMax, k.y);
+      }
+    }
+    return ObdelnikKrovak(xMin, yMin, xMax, yMax);
+  }
+
+  final double xMin;
+  final double yMin;
+  final double xMax;
+  final double yMax;
+
+  /// Zeměpisný výřez, do kterého se obdélník celý vejde. Krovak je proti
+  /// zeměpisné síti pootočený, proto se převádějí všechny čtyři rohy.
+  Vyrez get vyrez => Polygon([
+    [zKrovaka(xMin, yMin), zKrovaka(xMin, yMax), zKrovaka(xMax, yMax), zKrovaka(xMax, yMin)],
+  ]).obalka;
+
+  bool shodny(ObdelnikKrovak o, double odchylka) =>
+      (xMin - o.xMin).abs() < odchylka &&
+      (yMin - o.yMin).abs() < odchylka &&
+      (xMax - o.xMax).abs() < odchylka &&
+      (yMax - o.yMax).abs() < odchylka;
+
+  bool obsahuje(ObdelnikKrovak o, double odchylka) =>
+      o.xMin > xMin - odchylka && o.yMin > yMin - odchylka && o.xMax < xMax + odchylka && o.yMax < yMax + odchylka;
+}

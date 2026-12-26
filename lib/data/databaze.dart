@@ -200,8 +200,8 @@ class Databaze extends _$Databaze {
   /// Uloží honitbu stažené z NLI i s údaji uživatele.
   Future<int> ulozHonitbuZNli(DetailHonitby d) async {
     var hranice = d.tvar.toGeojson();
-    // Obrys z mapy (náhrada při výpadku NLI) nesmí přepsat hranici, kterou už
-    // máme celou, ta může být přesná.
+    // Obrys z mapy (náhrada při výpadku NLI) nepřepíše hranici, která s ním
+    // souhlasí, protože ta uložená může být přesná. Jinou hranici opraví.
     if (d.zMapy) {
       final stavajici =
           await (select(honitby)
@@ -209,7 +209,7 @@ class Databaze extends _$Databaze {
                 ..limit(1))
               .getSingleOrNull();
       final puvodni = stavajici?.hraniceGeojson;
-      if (puvodni != null && Polygon.zGeojson(puvodni).plochaHa > d.tvar.plochaHa * 0.97) hranice = puvodni;
+      if (puvodni != null && _skoroStejne(Polygon.zGeojson(puvodni), d.tvar)) hranice = puvodni;
     }
     return ulozHonitbu(
       nazev: d.nazev,
@@ -221,6 +221,13 @@ class Databaze extends _$Databaze {
       uzivatelPsc: d.uzivatel?.psc,
       uzivatelIc: d.uzivatel?.ic,
     );
+  }
+
+  /// Plocha se liší nejvýš o 2 % a okraje nejvýš o tisícinu stupně (100 m).
+  static bool _skoroStejne(Polygon a, Polygon b) {
+    final o = a.obalka, p = b.obalka;
+    return (a.plochaHa - b.plochaHa).abs() < b.plochaHa * 0.02 &&
+        [o.jih - p.jih, o.sever - p.sever, o.zapad - p.zapad, o.vychod - p.vychod].every((r) => r.abs() < 0.001);
   }
 
   Future<void> smazHonitbu(int id) => (delete(honitby)..where((t) => t.id.equals(id))).go();

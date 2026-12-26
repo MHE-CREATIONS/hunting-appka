@@ -15,10 +15,6 @@ String formatHa(double? ha) => ha == null ? '' : '${_ha.format(ha)} ha';
 
 /// Co uživateli říct po uložení honitby z NLI.
 String zpravaOUlozeni(DetailHonitby d) {
-  if (d.neuplna) {
-    return 'Honitba ${d.nazev} je uložená, ale jen část: ${formatHa(d.tvar.plochaHa)} '
-        'z ${formatHa(d.vymeraHa)}. Přesnou hranici teď NLI neposlal.';
-  }
   if (d.zMapy) return 'Honitba ${d.nazev} je uložená podle obrysu z mapy. Přesnou hranici teď NLI neposlal.';
   return 'Honitba ${d.nazev} je uložená a bude vidět i bez signálu.';
 }
@@ -120,7 +116,7 @@ class _HonitbaVBodeSheet extends ConsumerStatefulWidget {
 }
 
 class _HonitbaVBodeSheetState extends ConsumerState<_HonitbaVBodeSheet> {
-  late final Future<List<InfoHonitby>> _info = ref.read(nliKlientProvider).honitbyVBode(widget.bod);
+  late final Future<InfoHonitby?> _info = ref.read(nliKlientProvider).honitbaVBode(widget.bod);
   bool _ukladam = false;
   String? _chyba;
 
@@ -130,9 +126,7 @@ class _HonitbaVBodeSheetState extends ConsumerState<_HonitbaVBodeSheet> {
       _chyba = null;
     });
     try {
-      final detail = await ref
-          .read(nliKlientProvider)
-          .stahniHonitbu(h.kod, nazev: h.nazev, vymeraHa: h.vymeraHa, bod: widget.bod);
+      final detail = await ref.read(nliKlientProvider).stahniHonitbu(h.kod, nazev: h.nazev, vymeraHa: h.vymeraHa);
       await ref.read(databazeProvider).ulozHonitbuZNli(detail);
       if (!mounted) return;
       Navigator.pop(context);
@@ -172,20 +166,19 @@ class _HonitbaVBodeSheetState extends ConsumerState<_HonitbaVBodeSheet> {
             if (snap.hasError) {
               return Padding(
                 padding: const EdgeInsets.all(8),
-                child: Text(
-                  'Službu NLI se nepodařilo zastihnout. Honitbu jde vybrat jen s internetem.',
-                  style: text.bodyLarge,
-                ),
+                child: Text(switch (snap.error) {
+                  ChybaNli(:final zprava) => zprava,
+                  _ => 'Službu NLI se nepodařilo zastihnout. Honitbu jde vybrat jen s internetem.',
+                }, style: text.bodyLarge),
               );
             }
-            final seznam = snap.data ?? const [];
-            if (seznam.isEmpty) {
+            final h = snap.data;
+            if (h == null) {
               return Padding(
                 padding: const EdgeInsets.all(8),
                 child: Text('Tady podle NLI žádná honitba není.', style: text.bodyLarge),
               );
             }
-            final h = seznam.first;
             return Column(
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.start,

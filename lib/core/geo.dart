@@ -59,30 +59,6 @@ class Polygon {
     return uvnitr;
   }
 
-  /// Bod bezpečně uvnitř: střed nejširšího úseku na některé z vodorovných čar.
-  Souradnice? get bodUvnitr {
-    final o = obalka;
-    Souradnice? nejlepsi;
-    var sirka = 0.0;
-    for (var i = 1; i < 10; i++) {
-      final lat = o.jih + (o.sever - o.jih) * i / 10;
-      final pruseciky = <double>[
-        for (final r in prstence)
-          for (var k = 0, j = r.length - 1; k < r.length; j = k++)
-            if ((r[k].lat > lat) != (r[j].lat > lat))
-              (r[j].lon - r[k].lon) * (lat - r[k].lat) / (r[j].lat - r[k].lat) + r[k].lon,
-      ]..sort();
-      for (var k = 0; k + 1 < pruseciky.length; k += 2) {
-        final s = pruseciky[k + 1] - pruseciky[k];
-        if (s > sirka) {
-          sirka = s;
-          nejlepsi = (lat: lat, lon: pruseciky[k] + s / 2);
-        }
-      }
-    }
-    return nejlepsi;
-  }
-
   Vyrez get obalka {
     var jih = 90.0, zapad = 180.0, sever = -90.0, vychod = -180.0;
     for (final r in prstence) {
