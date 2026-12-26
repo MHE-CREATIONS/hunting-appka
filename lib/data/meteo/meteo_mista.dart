@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../theme/motiv_controller.dart';
+import 'meteo.dart';
 
 /// Trvale uložené místo, pro které se dá zobrazit počasí.
 class MeteoMisto {
@@ -86,7 +87,7 @@ class MeteoMistaController extends Notifier<MeteoMistaStav> {
   );
 
   void smaz(String id) {
-    ref.read(nastaveniProvider).remove('meteo_posledni_$id');
+    ref.read(nastaveniProvider).remove(MeteoMezipamet.klic(id));
     _uloz(
       MeteoMistaStav(
         mista: state.mista.where((m) => m.id != id).toList(),

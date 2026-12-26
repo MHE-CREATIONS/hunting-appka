@@ -11,6 +11,8 @@ class NliMezipamet {
   NliMezipamet({Future<Directory> Function()? adresar}) : _adresar = adresar ?? getApplicationSupportDirectory;
 
   final Future<Directory> Function() _adresar;
+
+  /// Obsah souboru po prvním načtení. Soubor se pak už jen přepisuje.
   List<_Oblast>? _oblasti;
 
   Future<File> _soubor() async => File('${(await _adresar()).path}/nli_obrysy.json');

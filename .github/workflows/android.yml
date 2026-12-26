@@ -4,12 +4,14 @@ name: Sestavení pro Android
 # - Změna v hlavní větvi (main): nové vydání „Verze …“, odkaz
 #   https://github.com/mhe-creations/hunting-appka/releases/latest vede vždy na nejnovější.
 # - Pull request: testovací předběžné vydání „Test PR #…“, které se při
-#   každé další změně v PR přepíše.
+#   každé další změně v PR přepíše a po uzavření PR smaže.
+# Vydání z main se drží posledních 5, starší se mažou (každé má kolem 60 MB).
 
 on:
   push:
     branches: [main]
   pull_request:
+    types: [opened, synchronize, reopened, closed]
   workflow_dispatch:
 
 permissions:
@@ -23,7 +25,19 @@ env:
   FLUTTER_VERSION: "3.50.1"
 
 jobs:
+  uklid:
+    name: Smazání testovacího vydání uzavřeného PR
+    if: github.event_name == 'pull_request' && github.event.action == 'closed'
+    runs-on: ubuntu-latest
+    steps:
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          TAG: test-pr-${{ github.event.pull_request.number }}
+        run: gh release delete "$TAG" --cleanup-tag --yes || echo "Vydání $TAG neexistuje."
+
   apk:
+    if: github.event.action != 'closed'
     runs-on: ubuntu-latest
     timeout-minutes: 45
     steps:
@@ -78,7 +92,7 @@ jobs:
         with:
           name: huntxp-apk
           path: vystup/*.apk
-          retention-days: 30
+          retention-days: 7
 
       - name: Vydání pro instalaci do telefonu (main)
         if: github.event_name != 'pull_request'
@@ -91,6 +105,17 @@ jobs:
             --title "Verze ${{ steps.verze.outputs.jmeno }} (sestavení ${{ steps.verze.outputs.cislo }})" \
             --notes "Instalace: otevřete tuto stránku v telefonu, klepněte na soubor .apk a potvrďte instalaci. Změny: ${ZPRAVA%%$'\n'*}" \
             --latest
+
+      - name: Smazání starých vydání (zůstává 5 posledních)
+        if: github.event_name != 'pull_request'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release list --limit 100 --json tagName,createdAt \
+            --jq '[.[] | select(.tagName | startswith("build-"))] | sort_by(.createdAt) | reverse | .[5:][].tagName' |
+          while read -r tag; do
+            gh release delete "$tag" --cleanup-tag --yes
+          done
 
       - name: Testovací vydání pro pull request
         if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository

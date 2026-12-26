@@ -20,7 +20,7 @@ enum SkupinaZvere {
 enum KategorieLovu {
   samec('samec'),
   samice('samice'),
-  mlade('mláďata do 2 let'),
+  mlade('mládě / zvěř do 2 let'),
   vse('všechny kategorie');
 
   const KategorieLovu(this.nazev);
@@ -82,6 +82,7 @@ class DobaLovu {
     required this.obdobi,
     this.kategorie,
     this.poznamka,
+    this.vyhled,
     this.ustanoveni,
     this.platiOd,
     this.platiDo,
@@ -94,6 +95,9 @@ class DobaLovu {
 
   /// Výjimky a omezení (bažantnice, lov na tahu…).
   final String? poznamka;
+
+  /// Budoucí změna pravidla. Ukazuje se jen v detailu druhu.
+  final String? vyhled;
   final String? ustanoveni;
   final DateTime? platiOd;
   final DateTime? platiDo;
@@ -107,6 +111,17 @@ class DobaLovu {
     _ => KategorieLovu.vse,
   };
 
+  /// Kategorie jako ikony. Pravidlo pro více kategorií najednou vrátí všechny
+  /// tři, druh bez rozlišení pohlaví a věku prázdný seznam.
+  List<KategorieLovu> get ikonyKategorii => switch (kategorie) {
+    'všechny kategorie' ||
+    'jelen, laň, kolouch' ||
+    'kamzík, kamzice, kamzíče' ||
+    'kozel, koza, kůzle' => const [KategorieLovu.samec, KategorieLovu.samice, KategorieLovu.mlade],
+    null => const [],
+    _ => [kategorieLovu],
+  };
+
   bool platiK(DateTime d) {
     final den = DateTime(d.year, d.month, d.day);
     return (platiOd == null || !den.isBefore(platiOd!)) && (platiDo == null || !den.isAfter(platiDo!));
@@ -116,6 +131,18 @@ class DobaLovu {
 
   /// Období, které právě platí (nebo null).
   Obdobi? obdobiK(DateTime d) => obdobi.where((o) => o.obsahuje(d)).firstOrNull;
+
+  /// Kolik dní zbývá do konce právě běžícího období (0 = poslední den).
+  /// Null, když se teď lovit nesmí nebo doba lovu platí celý rok.
+  int? dniDoKonce(DateTime d) {
+    final o = platiK(d) ? obdobiK(d) : null;
+    if (o == null || o.celorocne) return null;
+    final k = o.konecPro(d);
+    return DateTime.utc(k.year, k.month, k.day).difference(DateTime.utc(d.year, d.month, d.day)).inDays;
+  }
+
+  /// Nejbližší začátek některého z období po dni [d].
+  DateTime pristiZacatek(DateTime d) => obdobi.map((o) => o.pristiZacatek(d)).reduce((a, b) => a.isBefore(b) ? a : b);
 
   String get textObdobi => obdobi.map((o) => o.text).join(' a ');
 }
@@ -258,7 +285,7 @@ final dobyLovu = <DobaLovu>[
     skupina: SkupinaZvere.sparkata,
     obdobi: const [Obdobi(1, 10, 31, 12)],
     ustanoveni: '§ 2a',
-    poznamka: 'Od 1. 4. 2030 do 30. 11.',
+    vyhled: 'Od 1. 4. 2030 bude doba lovu končit už 30. 11.',
     platiDo: _do2030,
   ),
   DobaLovu(

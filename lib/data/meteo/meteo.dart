@@ -1,3 +1,11 @@
+/// Předpověď počasí z Open-Meteo: stažení, rozbor a uložení pro použití bez
+/// signálu. Slovní popisy jsou v `meteo_popisy.dart`, uložená místa
+/// v `meteo_mista.dart`.
+///
+/// Průběh načtení řídí [meteoProvider]: nejdřív hned ukáže uloženou předpověď
+/// a novou stáhne na pozadí.
+library;
+
 import 'dart:convert';
 import 'dart:math' as math;
 
@@ -40,6 +48,18 @@ class MeteoHodina {
   final int? kod;
 }
 
+/// Odkud předpověď je a co se s ní děje.
+enum StavPredpovedi {
+  /// Stažená před chvílí.
+  aktualni,
+
+  /// Uložená z dřívějška, nová se právě stahuje.
+  obnovujeSe,
+
+  /// Uložená z dřívějška, novou se stáhnout nepodařilo.
+  bezSpojeni,
+}
+
 /// Předpověď pro jedno místo.
 class MeteoPredpoved {
   const MeteoPredpoved({
@@ -49,7 +69,7 @@ class MeteoPredpoved {
     required this.aktualni,
     required this.hodiny,
     this.tlakPred3h,
-    this.zMezipameti = false,
+    this.stav = StavPredpovedi.aktualni,
   });
 
   final DateTime stazeno;
@@ -63,20 +83,19 @@ class MeteoPredpoved {
   /// Tlak před třemi hodinami, pro tendenci.
   final double? tlakPred3h;
 
-  /// True, když se nepodařilo stáhnout novou a zobrazujeme uloženou.
-  final bool zMezipameti;
+  final StavPredpovedi stav;
 
   /// Změna tlaku za 3 h v hPa (kladná = roste).
   double? get tendenceTlaku => aktualni.tlak == null || tlakPred3h == null ? null : aktualni.tlak! - tlakPred3h!;
 
-  MeteoPredpoved jakoZMezipameti() => MeteoPredpoved(
+  MeteoPredpoved seStavem(StavPredpovedi stav) => MeteoPredpoved(
     stazeno: stazeno,
     lat: lat,
     lon: lon,
     aktualni: aktualni,
     hodiny: hodiny,
     tlakPred3h: tlakPred3h,
-    zMezipameti: true,
+    stav: stav,
   );
 
   /// Rozbor odpovědi Open-Meteo (timeformat=unixtime).
@@ -217,7 +236,13 @@ class MeteoChyba implements Exception {
 /// Poslední stažená předpověď v nastavení, aby bylo co ukázat bez signálu.
 class MeteoMezipamet {
   /// [misto] je id uloženého místa, null = aktuální poloha.
-  MeteoMezipamet(this._nastaveni, {String? misto}) : _klic = misto == null ? 'meteo_posledni' : 'meteo_posledni_$misto';
+  MeteoMezipamet(this._nastaveni, {String? misto}) : _klic = klic(misto);
+
+  /// Pro údržbu, která prochází všechny uložené klíče.
+  MeteoMezipamet.zKlice(this._nastaveni, this._klic);
+
+  /// Klíč v nastavení. Klíče všech míst začínají stejně jako klíč aktuální polohy.
+  static String klic(String? misto) => misto == null ? 'meteo_posledni' : 'meteo_posledni_$misto';
 
   final SharedPreferences _nastaveni;
   final String _klic;
@@ -257,39 +282,53 @@ class MeteoVynutit {
 final meteoVynutitProvider = Provider<MeteoVynutit>((ref) => MeteoVynutit());
 
 /// Předpověď pro vybrané uložené místo, jinak pro polohu telefonu (nebo střed ČR).
-/// Bez signálu vrací uloženou.
-final meteoProvider = FutureProvider<MeteoPredpoved?>(retry: (_, _) => null, (ref) async {
+///
+/// Posílá postupně:
+///  1. uloženou předpověď hned, ještě než telefon zjistí polohu (to může trvat
+///     i 15 s), se stavem [StavPredpovedi.obnovujeSe],
+///  2. čerstvou ze sítě, nebo bez signálu tutéž uloženou se stavem
+///     [StavPredpovedi.bezSpojeni].
+///
+/// Při ručním obnovení se krok 1 přeskočí, na obrazovce už předpověď je.
+final meteoProvider = StreamProvider<MeteoPredpoved>(retry: (_, _) => null, (ref) async* {
   final vybrane = ref.watch(meteoMistaProvider.select((s) => s.vybrane));
-  final Souradnice misto;
-  if (vybrane != null) {
-    misto = (lat: vybrane.lat, lon: vybrane.lon);
-  } else {
-    misto = await ref.watch(posledniPolohaProvider.future) ?? stredCR;
-  }
-  final mezipamet = MeteoMezipamet(ref.read(nastaveniProvider), misto: vybrane?.id);
-  final ted = DateTime.now();
-
-  final ulozena = mezipamet.nacti(ted: ted);
+  final poloha = vybrane == null ? ref.watch(posledniPolohaProvider.future) : null;
+  final klient = ref.watch(meteoKlientProvider);
+  final mezipamet = MeteoMezipamet(ref.watch(nastaveniProvider), misto: vybrane?.id);
   final vynuceno = ref.read(meteoVynutitProvider).vezmi();
-  // Čerstvá uložená předpověď pro totéž místo (do 20 min a 3 km) stačí.
+
+  final ted = DateTime.now();
+  var ulozena = mezipamet.nacti(ted: ted);
+  // Předpověď, která už celá uplynula, nemá co ukázat.
+  if (ulozena != null && ulozena.hodiny.isEmpty) ulozena = null;
+  if (ulozena != null && !vynuceno) yield ulozena.seStavem(StavPredpovedi.obnovujeSe);
+
+  final Souradnice misto = vybrane != null ? (lat: vybrane.lat, lon: vybrane.lon) : await poloha ?? stredCR;
+
+  // Uložená předpověď pro totéž místo (do 20 min a 3 km) ještě stačí.
   if (!vynuceno &&
       ulozena != null &&
       ted.difference(ulozena.stazeno).inMinutes < 20 &&
       vzdalenostKm(ulozena.lat, ulozena.lon, misto.lat, misto.lon) < 3) {
-    return ulozena;
+    yield ulozena;
+    return;
   }
+  final MeteoPredpoved nova;
   try {
-    final telo = await ref.read(meteoKlientProvider).stahni(misto.lat, misto.lon);
-    final p = MeteoPredpoved.zOpenMeteo(jsonDecode(telo) as Map<String, dynamic>, stazeno: ted, ted: ted);
+    final telo = await klient.stahni(misto.lat, misto.lon);
+    nova = MeteoPredpoved.zOpenMeteo(jsonDecode(telo) as Map<String, dynamic>, stazeno: ted, ted: ted);
+    // Místo mohl uživatel mezitím smazat, pak už nic neukládáme.
+    if (!ref.mounted) return;
     await mezipamet.uloz(telo, ted);
-    return p;
   } on Object {
-    // Uloženou ukážeme, jen když ještě obsahuje budoucí hodiny.
-    if (ulozena != null && ulozena.hodiny.isNotEmpty) return ulozena.jakoZMezipameti();
-    rethrow;
+    if (ulozena == null) rethrow;
+    yield ulozena.seStavem(StavPredpovedi.bezSpojeni);
+    return;
   }
+  yield nova;
 });
 
+/// Vzdálenost dvou míst po povrchu Země (haversinův vzorec).
 double vzdalenostKm(double lat1, double lon1, double lat2, double lon2) {
   const r = 6371.0;
   double rad(double x) => x * math.pi / 180;
@@ -298,34 +337,3 @@ double vzdalenostKm(double lat1, double lon1, double lat2, double lon2) {
       math.pow(math.sin(dLat / 2), 2) + math.cos(rad(lat1)) * math.cos(rad(lat2)) * math.pow(math.sin(dLon / 2), 2);
   return 2 * r * math.asin(math.sqrt(a));
 }
-
-/// Světová strana, odkud vítr fouká (S, SV, V, …).
-String svetovaStrana(double stupne) {
-  const strany = ['S', 'SV', 'V', 'JV', 'J', 'JZ', 'Z', 'SZ'];
-  return strany[((stupne % 360) / 45).round() % 8];
-}
-
-/// Popis počasí podle WMO kódu.
-String popisPocasi(int? kod) => switch (kod) {
-  0 => 'Jasno',
-  1 => 'Skoro jasno',
-  2 => 'Polojasno',
-  3 => 'Zataženo',
-  45 || 48 => 'Mlha',
-  51 || 53 || 55 => 'Mrholení',
-  56 || 57 => 'Mrznoucí mrholení',
-  61 => 'Slabý déšť',
-  63 => 'Déšť',
-  65 => 'Silný déšť',
-  66 || 67 => 'Mrznoucí déšť',
-  71 => 'Slabé sněžení',
-  73 => 'Sněžení',
-  75 => 'Silné sněžení',
-  77 => 'Sněhová zrna',
-  80 || 81 => 'Přeháňky',
-  82 => 'Silné přeháňky',
-  85 || 86 => 'Sněhové přeháňky',
-  95 => 'Bouřka',
-  96 || 99 => 'Bouřka s kroupami',
-  _ => '–',
-};

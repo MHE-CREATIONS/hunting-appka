@@ -1,3 +1,9 @@
+/// Zvolený motiv (tmavý, noční, denní) a úložiště drobných nastavení.
+///
+/// Do nastavení (SharedPreferences) patří jen malé hodnoty, celé se načítá
+/// při startu. Záznamy patří do databáze.
+library;
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 

@@ -1,3 +1,6 @@
+/// Poloha telefonu: oprávnění a poslední známé místo.
+library;
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:geolocator/geolocator.dart';
 

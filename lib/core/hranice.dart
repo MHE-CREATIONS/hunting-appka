@@ -1,3 +1,10 @@
+/// Rozdělení hranic sousedních honiteb na vlastní a společné úseky.
+///
+/// Postup: každá hranice se rozdělí do čtvercové mřížky, takže hledání
+/// nejbližšího souseda neprochází všechny body, a po sobě jdoucí úseky se
+/// stejným sousedem se spojí do jedné čáry. Běží mimo hlavní vlákno.
+library;
+
 import 'dart:math' as math;
 
 import 'geo.dart';

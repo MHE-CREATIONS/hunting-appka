@@ -3,7 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../../core/geo.dart';
+import '../../core/formaty.dart';
 import '../../data/barvy_honiteb.dart';
 import '../../data/databaze.dart';
 import '../../data/providers.dart';
@@ -18,8 +18,6 @@ class HonitbyScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final honitby = ref.watch(honitbyProvider).value ?? const <Honitba>[];
-
     return Scaffold(
       appBar: AppBar(
         title: const Text('Honitby'),
@@ -42,21 +40,24 @@ class HonitbyScreen extends ConsumerWidget {
         icon: const Icon(Icons.search),
         label: const Text('Najít honitbu'),
       ),
-      body: honitby.isEmpty
-          ? const PrazdnyStav(
-              ikona: Icons.forest_outlined,
-              text: 'Zatím nemáte uloženou honitbu.\nNajděte ji podle názvu nebo kódu.',
-            )
-          : ListView(
-              padding: Mezery.obrazovkaSFab,
-              children: [
-                for (final h in honitby)
-                  Padding(
-                    padding: const EdgeInsets.only(bottom: 12),
-                    child: _HonitbaKarta(h, vsechny: honitby),
-                  ),
-              ],
-            ),
+      body: CastObrazovky(
+        ref.watch(honitbyProvider),
+        obsah: (honitby) => honitby.isEmpty
+            ? const PrazdnyStav(
+                ikona: Icons.forest_outlined,
+                text: 'Zatím nemáte uloženou honitbu.\nNajděte ji podle názvu nebo kódu.',
+              )
+            : ListView(
+                padding: Mezery.obrazovkaSFab,
+                children: [
+                  for (final h in honitby)
+                    Padding(
+                      padding: const EdgeInsets.only(bottom: 12),
+                      child: _HonitbaKarta(h, vsechny: honitby),
+                    ),
+                ],
+              ),
+      ),
     );
   }
 }
@@ -86,7 +87,6 @@ class _HonitbaKarta extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final text = Theme.of(context).textTheme;
     final barvy = Theme.of(context).colorScheme;
-    final tvar = h.hraniceGeojson == null ? null : Polygon.zGeojson(h.hraniceGeojson!);
     final barva = barvaHonitby(h, vsechny);
     return Card(
       child: Padding(
@@ -129,10 +129,10 @@ class _HonitbaKarta extends ConsumerWidget {
             ),
             const SizedBox(height: 8),
             VolbaBarvyHonitby(h: h, vsechny: vsechny),
-            if (tvar != null)
+            if (h.hraniceGeojson != null)
               TextButton.icon(
                 onPressed: () {
-                  ref.read(cilMapyProvider.notifier).ukaz(tvar.obalka);
+                  ref.read(cilMapyProvider.notifier).ukaz(h.tvar!.obalka);
                   context.go('/mapa');
                 },
                 icon: const Icon(Icons.map_outlined),
@@ -193,7 +193,7 @@ Future<void> upravUzivateleHonitby(BuildContext context, WidgetRef ref, Honitba 
     ),
   );
   if (ulozit ?? false) {
-    final v = [for (final c in pole.values) c.text.trim().isEmpty ? null : c.text.trim()];
+    final v = pole.values.map(textNeboNull).toList();
     await ref
         .read(databazeProvider)
         .upravHonitbu(

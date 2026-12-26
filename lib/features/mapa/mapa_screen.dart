@@ -58,6 +58,8 @@ class _MapaScreenState extends ConsumerState<MapaScreen> {
   /// Výřez, pro který už máme obrysy NLI, a obrysy samotné (přežijí změnu stylu).
   Vyrez? _nliVyrez;
   List<Polygon> _nliObrysy = const [];
+
+  /// Číslo posledního dotazu. Starší odpověď, která dorazí později, se zahodí.
   int _nliPozadavek = 0;
 
   @override
@@ -89,7 +91,10 @@ class _MapaScreenState extends ConsumerState<MapaScreen> {
             initialCameraPosition: _kamera,
             myLocationEnabled: poloha == StavPolohy.povoleno,
             myLocationTrackingMode: _sledujiPolohu ? MyLocationTrackingMode.tracking : MyLocationTrackingMode.none,
-            myLocationRenderMode: MyLocationRenderMode.compass,
+            // Směr telefonu jde ukázat jen s povolenou polohou, jinak MapLibre spadne na kontrole.
+            myLocationRenderMode: poloha == StavPolohy.povoleno
+                ? MyLocationRenderMode.compass
+                : MyLocationRenderMode.normal,
             compassEnabled: true,
             compassViewPosition: CompassViewPosition.topLeft,
             compassViewMargins: const Point(16, 120),
@@ -171,6 +176,9 @@ class _MapaScreenState extends ConsumerState<MapaScreen> {
     );
   }
 
+  /// Doplní do mapy zdroje a vrstvy aplikace. MapLibre je při každé změně
+  /// podkladu zahodí, proto se vkládají znovu. Pořadí vrstev = pořadí volání,
+  /// poslední je nahoře: katastr, hranice NLI, moje honitby, zařízení.
   Future<void> _poNacteniStylu() async {
     final mapa = _mapa;
     if (mapa == null) return;
@@ -314,6 +322,7 @@ class _MapaScreenState extends ConsumerState<MapaScreen> {
     if (cil != null) await _ukazCil(cil);
   }
 
+  /// Zapne a vypne vrstvy podle nastavení (list Vrstvy mapy).
   Future<void> _pouzijNastaveni() async {
     final mapa = _mapa;
     if (mapa == null || !_stylNacten) return;
@@ -325,6 +334,7 @@ class _MapaScreenState extends ConsumerState<MapaScreen> {
     if (n.hraniceHoniteb) await _nactiObrysyNli();
   }
 
+  /// Posune mapu na výřez, o který požádala jiná obrazovka ([cilMapyProvider]).
   Future<void> _ukazCil(Vyrez? cil) async {
     final mapa = _mapa;
     if (cil == null || mapa == null || !_stylNacten) return;
@@ -366,20 +376,24 @@ class _MapaScreenState extends ConsumerState<MapaScreen> {
     if (nacteny != null && nacteny.obsahuje(viditelny)) return;
     final vyrez = viditelny.rozsir(0.5);
     final pozadavek = ++_nliPozadavek;
+    // Se slabým signálem čeká dotaz na NLI i minutu, proto nejdřív ukážeme
+    // hranice uložené s offline mapou (když tu nějaké jsou).
+    final ulozene = await ref.read(nliMezipametProvider).obrysy(vyrez);
+    if (pozadavek != _nliPozadavek || !mounted) return;
+    if (ulozene.isNotEmpty) await _ukazObrysyNli(ulozene);
     try {
       final obrysy = await ref.read(nliKlientProvider).obrysyVeVyrezu(vyrez);
       if (pozadavek != _nliPozadavek || !mounted) return;
       _nliVyrez = vyrez;
-      _nliObrysy = obrysy;
-      if (_stylNacten) await _mapa?.setGeoJsonSource(_zdrojNli, _obrysyGeojson(obrysy));
+      await _ukazObrysyNli(obrysy);
     } on Exception {
-      // Bez signálu nebo výpadek NLI: ukážeme hranice uložené s offline mapou
-      // a služba se zkusí znovu při dalším posunu mapy.
-      final ulozene = await ref.read(nliMezipametProvider).obrysy(vyrez);
-      if (pozadavek != _nliPozadavek || !mounted || ulozene.isEmpty) return;
-      _nliObrysy = ulozene;
-      if (_stylNacten) await _mapa?.setGeoJsonSource(_zdrojNli, _obrysyGeojson(ulozene));
+      // Bez signálu nebo výpadek NLI: zkusí se to znovu při dalším posunu mapy.
     }
+  }
+
+  Future<void> _ukazObrysyNli(List<Polygon> obrysy) async {
+    _nliObrysy = obrysy;
+    if (_stylNacten) await _mapa?.setGeoJsonSource(_zdrojNli, _obrysyGeojson(obrysy));
   }
 
   static Map<String, dynamic> _obrysyGeojson(List<Polygon> obrysy) => {
@@ -418,10 +432,7 @@ class _MapaScreenState extends ConsumerState<MapaScreen> {
   /// velké honitby mají tisíce bodů).
   Future<void> _spocitejHranice(List<Honitba> honitby) async {
     final pozadavek = ++_hranicePozadavek;
-    final tvary = {
-      for (final h in honitby)
-        if (h.hraniceGeojson != null) h.id: Polygon.zGeojson(h.hraniceGeojson!),
-    };
+    final tvary = {for (final h in honitby) h.id: ?h.tvar};
     final barvy = {for (final h in honitby) h.id: hexBarvy(barvaHonitby(h, honitby))};
     final useky = tvary.length < 2 ? _bezSousedu(tvary) : await compute(rozdelHranice, tvary);
     if (pozadavek != _hranicePozadavek || !mounted) return;
@@ -480,6 +491,7 @@ class _MapaScreenState extends ConsumerState<MapaScreen> {
     await ukazNovyBod(context, lat: souradnice.latitude, lon: souradnice.longitude);
   }
 
+  /// Klepnutí: nejdřív zařízení, pak moje honitba, nakonec dotaz na NLI.
   Future<void> _klepnuti(Point<double> bod, LatLng souradnice) async {
     final mapa = _mapa;
     if (mapa == null || !_stylNacten) return;
@@ -495,7 +507,7 @@ class _MapaScreenState extends ConsumerState<MapaScreen> {
     final s = (lat: souradnice.latitude, lon: souradnice.longitude);
     // Uvnitř uložené honitby ukážeme ji, jinak se zeptáme NLI.
     for (final h in ref.read(honitbyProvider).value ?? const <Honitba>[]) {
-      if (h.hraniceGeojson != null && Polygon.zGeojson(h.hraniceGeojson!).obsahuje(s)) {
+      if (h.tvar?.obsahuje(s) ?? false) {
         await ukazUlozenouHonitbu(context, h);
         return;
       }

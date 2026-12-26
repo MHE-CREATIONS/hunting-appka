@@ -1,5 +1,9 @@
+/// Jak se honitba kreslí na mapě: barva a tvar hranice.
+library;
+
 import 'package:material_ui/material_ui.dart';
 
+import '../core/geo.dart';
 import 'databaze.dart';
 
 /// Barvy hranic honiteb. Dobře viditelné na mapě, ortofotu i ve tmě.
@@ -22,3 +26,14 @@ Color barvaHonitby(Honitba h, List<Honitba> vsechny) {
 }
 
 String hexBarvy(Color c) => '#${(c.toARGB32() & 0xFFFFFF).toRadixString(16).padLeft(6, '0')}';
+
+final _tvary = Expando<Polygon>();
+
+extension TvarHonitby on Honitba {
+  /// Hranice jako polygon, null = honitba hranici nemá. Hranice mívá tisíce
+  /// bodů, proto se z textu rozebere jen jednou a drží se, dokud žije záznam.
+  Polygon? get tvar {
+    final text = hraniceGeojson;
+    return text == null ? null : _tvary[this] ??= Polygon.zGeojson(text);
+  }
+}

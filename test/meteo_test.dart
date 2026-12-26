@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -7,6 +8,7 @@ import 'package:http/testing.dart';
 import 'package:intl/date_symbol_data_local.dart';
 import 'package:lovecka_appka/data/meteo/meteo.dart';
 import 'package:lovecka_appka/data/meteo/meteo_mista.dart';
+import 'package:lovecka_appka/data/meteo/meteo_popisy.dart';
 import 'package:lovecka_appka/features/dnes/meteo_bloky.dart';
 import 'package:lovecka_appka/theme/motiv_controller.dart';
 import 'package:lovecka_appka/theme/motivy.dart';
@@ -85,6 +87,15 @@ void main() {
     expect(u.queryParameters['latitude'], '49.123');
   });
 
+  test('síla a směr větru slovy', () {
+    expect(silaVetru(0.2), 'Bezvětří');
+    expect(silaVetru(0.7), 'Vánek');
+    expect(silaVetru(3.4), 'Mírný vítr');
+    expect(odkudFouka(90), 'od východu');
+    expect(kamNesePach(90), 'na západ');
+    expect(kamNesePach(359), 'na jih');
+  });
+
   test('světové strany', () {
     expect(svetovaStrana(0), 'S');
     expect(svetovaStrana(359), 'S');
@@ -118,7 +129,9 @@ void main() {
       await dokonci(tester);
       expect(find.text('3°'), findsOneWidget);
       expect(find.text('Zataženo'), findsOneWidget);
-      expect(find.text('SZ  3,2 m/s'), findsOneWidget);
+      expect(find.textContaining('3,2 m/s', findRichText: true), findsOneWidget);
+      expect(find.text('Od severozápadu'), findsOneWidget);
+      expect(find.text('Pach na jihovýchod'), findsOneWidget);
       expect(find.textContaining('Aktualizováno'), findsOneWidget);
       expect(nastaveni.getString('meteo_posledni'), isNotNull);
     });
@@ -139,6 +152,42 @@ void main() {
       await tester.pumpWidget(aplikace(MockClient((_) async => throw http.ClientException('offline'))));
       await dokonci(tester);
       expect(find.textContaining('Bez spojení'), findsOneWidget);
+      expect(find.text('3°'), findsOneWidget);
+    });
+
+    testWidgets('uloženou předpověď ukáže hned a novou doplní', (tester) async {
+      final stazeno = DateTime.now().subtract(const Duration(hours: 2));
+      await MeteoMezipamet(nastaveni).uloz(odpoved(stazeno.toUtc()), stazeno);
+      final sit = Completer<http.Response>();
+      await tester.pumpWidget(aplikace(MockClient((_) => sit.future)));
+      await dokonci(tester);
+      expect(find.text('3°'), findsOneWidget);
+      expect(find.textContaining('načítám novou'), findsOneWidget);
+
+      sit.complete(http.Response(odpoved(DateTime.now().toUtc()), 200));
+      await dokonci(tester);
+      expect(find.textContaining('Aktualizováno'), findsOneWidget);
+    });
+
+    testWidgets('po přepnutí místa neukazuje počasí předchozího', (tester) async {
+      final sit = Completer<http.Response>();
+      var dotazu = 0;
+      await tester.pumpWidget(
+        aplikace(
+          MockClient(
+            (_) => dotazu++ == 0 ? Future.value(http.Response(odpoved(DateTime.now().toUtc()), 200)) : sit.future,
+          ),
+        ),
+      );
+      await dokonci(tester);
+      expect(find.text('3°'), findsOneWidget);
+      final kontejner = ProviderScope.containerOf(tester.element(find.byType(MeteoHlavicka)));
+      kontejner.read(meteoMistaProvider.notifier).pridej('Posed u buku', 50.1, 14.5);
+      await dokonci(tester);
+      expect(dotazu, 2);
+      expect(find.text('3°'), findsNothing);
+      sit.complete(http.Response(odpoved(DateTime.now().toUtc()), 200));
+      await dokonci(tester);
       expect(find.text('3°'), findsOneWidget);
     });
 

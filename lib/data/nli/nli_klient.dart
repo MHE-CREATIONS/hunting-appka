@@ -1,4 +1,16 @@
+/// Služby Národního lesnického institutu (NLI) s hranicemi honiteb.
+///
+/// NLI nemá jedno rozhraní, které by umělo všechno, proto se používají tři:
+///  - WMS: rychlá mapa hranic pro výřez (jako obrázek SVG) a „co je v bodě“,
+///  - WFS: přesný tvar a údaje jedné honitby, zato pomalé (kolem 10 s),
+///  - ServiceMap: vyhledávání, jediné vrací názvy se správnou diakritikou.
+///
+/// Adresy jsou v `mapove_zdroje.dart`. Jestli služby odpovídají, hlídá na
+/// GitHubu workflow „Kontrola mapových zdrojů“.
+library;
+
 import 'dart:convert';
+import 'dart:isolate';
 import 'dart:math' as math;
 
 import 'package:http/http.dart' as http;
@@ -98,8 +110,14 @@ class NliKlient {
     if (odpoved.statusCode != 200) throw ChybaNli('Služba NLI odpověděla chybou ${odpoved.statusCode}.');
     final text = utf8.decode(odpoved.bodyBytes);
     if (!text.contains('<svg')) throw const ChybaNli('Služba NLI nevrátila mapu hranic.');
-    return parsujSvgHonitby(text, vyrez, sirkaPx: sirkaPx, vyskaPx: vyskaPx);
+    return _svgStranou(text, vyrez, sirkaPx, vyskaPx);
   }
+
+  /// Rozbor velké mapy trvá desítky milisekund a běží při každém větším posunu
+  /// mapy. V samostatném vlákně (isolate) kvůli němu mapa neškubne. Metoda je
+  /// statická schválně: jinak by se do vlákna posílal i HTTP klient a to nejde.
+  static Future<List<Polygon>> _svgStranou(String svg, Vyrez vyrez, int sirkaPx, int vyskaPx) =>
+      Isolate.run(() => parsujSvgHonitby(svg, vyrez, sirkaPx: sirkaPx, vyskaPx: vyskaPx));
 
   /// Tvar honitby, ve které leží [bod]. Výřez se zvětšuje, dokud se celá
   /// honitba nevejde (služba ořezává tvary na okraji výřezu).
@@ -190,6 +208,7 @@ class DetailHonitby {
   final UzivatelHonitby? uzivatel;
 }
 
+/// Vyhledání a stažení konkrétní honitby (služby ServiceMap a WFS).
 extension NliHonitby on NliKlient {
   /// Najde honitby podle části názvu nebo kódu (stejně jako portál NLI).
   Future<List<NavrhHonitby>> hledej(String fraze, {int pocet = 20}) async {
@@ -315,12 +334,16 @@ extension NliHonitby on NliKlient {
         )
         .timeout(const Duration(seconds: 120));
     if (odpoved.statusCode != 200) throw ChybaNli('Služba NLI odpověděla chybou ${odpoved.statusCode}.');
-    final data = jsonDecode(utf8.decode(odpoved.bodyBytes)) as Map<String, dynamic>;
+    return _wfsStranou(utf8.decode(odpoved.bodyBytes));
+  }
+
+  static Future<List<Polygon>> _wfsStranou(String json) => Isolate.run(() {
+    final data = jsonDecode(json) as Map<String, dynamic>;
     return [
       for (final f in (data['features'] as List? ?? const []))
         if (_polygonZMercatoru((f as Map)['geometry'] as Map?) case final Polygon p) p,
     ];
-  }
+  });
 
   /// Obrysy pro offline oblast: přesně z WFS, při chybě z mapy SVG.
   Future<List<Polygon>> obrysyProOffline(Vyrez v) async {

@@ -1,3 +1,6 @@
+import 'dart:async';
+
+import 'package:flutter/services.dart' show PlatformException;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:maplibre_gl/maplibre_gl.dart';
 import 'package:material_ui/material_ui.dart';
@@ -12,7 +15,7 @@ import '../../core/geo.dart';
 /// Stažení mapy pro použití bez signálu.
 ///
 /// Stahuje se aktuální výřez z obrazovky Mapa ve zvoleném podkladu,
-/// v přiblížení 8 až 15 (rastrové podklady do 16).
+/// v přiblížení 8 až 15.
 class OfflineMapyScreen extends ConsumerStatefulWidget {
   const OfflineMapyScreen({super.key});
 
@@ -50,7 +53,58 @@ class _OfflineMapyScreenState extends ConsumerState<OfflineMapyScreen> {
   static LatLngBounds _hranice(Vyrez v) =>
       LatLngBounds(southwest: LatLng(v.jih, v.zapad), northeast: LatLng(v.sever, v.vychod));
 
+  /// Stáhne jeden styl mapy a počká, až je celý v telefonu.
+  ///
+  /// `downloadOfflineRegion` se vrací hned po založení oblasti, konec stahování
+  /// hlásí až událost [Success] nebo [Error]. Nedokončenou oblast smaže, aby
+  /// v telefonu nezabírala místo.
+  static Future<void> _stahniStyl(
+    OfflineRegionDefinition oblast,
+    Map<String, dynamic> metadata,
+    ValueChanged<double> prubeh,
+  ) async {
+    final hotovo = Completer<void>();
+    // Chyba může přijít dřív, než na ni níž začneme čekat.
+    hotovo.future.ignore();
+    final zalozena = await downloadOfflineRegion(
+      oblast,
+      metadata: metadata,
+      onEvent: (udalost) {
+        if (hotovo.isCompleted) return;
+        switch (udalost) {
+          case InProgress():
+            prubeh(
+              udalost.requiredResourceCount > 0
+                  ? udalost.completedResourceCount / udalost.requiredResourceCount
+                  : (udalost.progress / 100).clamp(0.0, 1.0),
+            );
+          case Success():
+            hotovo.complete();
+          case Error():
+            hotovo.completeError(udalost.cause);
+        }
+      },
+    );
+    try {
+      await hotovo.future;
+    } on PlatformException {
+      try {
+        await deleteOfflineRegion(zalozena.id);
+      } on PlatformException {
+        // Některé chyby oblast smažou samy.
+      }
+      rethrow;
+    }
+  }
+
   Future<void> _stahni(Vyrez vyrez, Podklad podklad, String nazev) async {
+    // Stahování doběhne, i když uživatel obrazovku opustí. Pak už `ref` nejde
+    // použít, proto si služby vezmeme předem.
+    final nli = ref.read(nliKlientProvider);
+    final mezipamet = ref.read(nliMezipametProvider);
+    // Stejný název a podklad znamená aktualizaci: starou mapu smažeme, až bude
+    // nová celá stažená.
+    final stare = _oblasti.where((o) => o.metadata['nazev'] == nazev && o.metadata['podklad'] == podklad.name).toList();
     setState(() {
       _prubeh = 0;
       _chyba = null;
@@ -60,40 +114,36 @@ class _OfflineMapyScreenState extends ConsumerState<OfflineMapyScreen> {
       // Základní mapa má tmavý a světlý styl, stáhnou se oba.
       final styly = podklad.stylyOffline;
       for (var i = 0; i < styly.length; i++) {
-        await downloadOfflineRegion(
+        await _stahniStyl(
           OfflineRegionDefinition(
             bounds: _hranice(vyrez),
             mapStyleUrl: styly[i],
             minZoom: 8,
             maxZoom: podklad.maxZoomOffline,
           ),
-          metadata: {
-            'nazev': nazev,
-            'podklad': podklad.name,
-            'styl': styly[i],
-            'stazeno': DateTime.now().toIso8601String(),
-          },
-          onEvent: (udalost) {
-            if (!mounted) return;
-            if (udalost is InProgress) {
-              final podil = udalost.requiredResourceCount > 0
-                  ? udalost.completedResourceCount / udalost.requiredResourceCount
-                  : (udalost.progress / 100).clamp(0.0, 1.0);
-              setState(() => _prubeh = (i + podil) / styly.length);
-            } else if (udalost is Error) {
-              setState(() => _chyba = 'Stažení se nepovedlo: ${udalost.cause.message ?? udalost.cause.code}');
-            }
+          {'nazev': nazev, 'podklad': podklad.name, 'styl': styly[i], 'stazeno': DateTime.now().toIso8601String()},
+          (podil) {
+            if (mounted) setState(() => _prubeh = (i + podil) / styly.length);
           },
         );
+      }
+      for (final o in stare) {
+        try {
+          await deleteOfflineRegion(o.id);
+        } on PlatformException {
+          // Stejný výřez nahradí MapLibre sám, starou oblast pak už nenajdeme.
+        }
       }
       // Hranice honiteb NLI pro tuto oblast, aby byly vidět i bez signálu.
       if (mounted) setState(() => _stahujiHranice = true);
       try {
-        final obrysy = await ref.read(nliKlientProvider).obrysyProOffline(vyrez);
-        await ref.read(nliMezipametProvider).uloz(_klic(nazev, podklad.name), vyrez, obrysy);
+        final obrysy = await nli.obrysyProOffline(vyrez);
+        await mezipamet.uloz(_klic(nazev, podklad.name), vyrez, obrysy);
       } on Exception {
         if (mounted) setState(() => _chyba = 'Mapa je stažená, ale hranice honiteb NLI se stáhnout nepodařilo.');
       }
+    } on PlatformException catch (e) {
+      if (mounted) setState(() => _chyba = 'Stažení se nepovedlo: ${e.message ?? e.code}');
     } on Exception catch (e) {
       if (mounted) setState(() => _chyba = 'Stažení se nepovedlo: $e');
     }
@@ -115,13 +165,32 @@ class _OfflineMapyScreenState extends ConsumerState<OfflineMapyScreen> {
     await _nactiOblasti();
   }
 
+  /// Navrhne „Moje honitba“, a když už taková mapa je, „Moje honitba 2“ atd.
+  String _volnyNazev(Podklad podklad) {
+    final pouzite = {
+      for (final o in _oblasti)
+        if (o.metadata['podklad'] == podklad.name) o.metadata['nazev'],
+    };
+    const zaklad = 'Moje honitba';
+    if (!pouzite.contains(zaklad)) return zaklad;
+    var cislo = 2;
+    while (pouzite.contains('$zaklad $cislo')) {
+      cislo++;
+    }
+    return '$zaklad $cislo';
+  }
+
   Future<void> _zeptejNazevAStahni(Vyrez vyrez, Podklad podklad) async {
-    final ovladac = TextEditingController(text: 'Moje honitba');
+    final ovladac = TextEditingController(text: _volnyNazev(podklad));
     final nazev = await showDialog<String>(
       context: context,
       builder: (c) => AlertDialog(
         title: const Text('Název oblasti'),
-        content: TextField(controller: ovladac, autofocus: true),
+        content: TextField(
+          controller: ovladac,
+          autofocus: true,
+          decoration: const InputDecoration(helperText: 'Stejný název nahradí dříve staženou mapu', helperMaxLines: 2),
+        ),
         actions: [
           TextButton(onPressed: () => Navigator.pop(c), child: const Text('Zrušit')),
           TextButton(onPressed: () => Navigator.pop(c, ovladac.text.trim()), child: const Text('Stáhnout')),

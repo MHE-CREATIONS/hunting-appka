@@ -2,13 +2,13 @@ import 'package:drift/drift.dart' show Value;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/formaty.dart';
 import '../../data/databaze.dart';
 import '../../data/providers.dart';
 import '../../data/typy.dart';
 import '../../data/zverina.dart';
-import 'soubory.dart';
+import '../../data/soubory.dart';
 import 'ulovek_detail.dart' show UpozorneniSeznam;
-import 'ulovek_formular.dart';
 
 /// Záznam o naložení s kusem (§ 51 odst. 1: evidence prodeje a vlastní spotřeby).
 Future<void> ukazNalozeni(BuildContext context, {required Ulovek ulovek, Nalozeni? nalozeni}) =>
@@ -34,13 +34,10 @@ class _NalozeniSheetState extends ConsumerState<_NalozeniSheet> {
   late DateTime _datum = widget.puvodni?.datum ?? DateTime.now();
   late final _odberatel = TextEditingController(text: widget.puvodni?.odberatel);
   late final _adresa = TextEditingController(text: widget.puvodni?.odberatelAdresa);
-  late final _mnozstvi = TextEditingController(text: _c(widget.puvodni?.mnozstviKg));
-  late final _cena = TextEditingController(text: _c(widget.puvodni?.cenaKc));
+  late final _mnozstvi = TextEditingController(text: formatCislo(widget.puvodni?.mnozstviKg));
+  late final _cena = TextEditingController(text: formatCislo(widget.puvodni?.cenaKc));
   late final _poznamka = TextEditingController(text: widget.puvodni?.poznamka);
   late String? _doklad = widget.puvodni?.doklad;
-
-  static String _c(double? v) => v == null ? '' : v.toString().replaceAll(RegExp(r'\.0$'), '').replaceAll('.', ',');
-  static double? _n(String s) => double.tryParse(s.replaceAll(',', '.').replaceAll(' ', ''));
 
   @override
   void dispose() {
@@ -58,7 +55,6 @@ class _NalozeniSheetState extends ConsumerState<_NalozeniSheet> {
   };
 
   Future<void> _uloz() async {
-    String? t(TextEditingController c) => c.text.trim().isEmpty ? null : c.text.trim();
     await ref
         .read(databazeProvider)
         .ulozNalozeni(
@@ -67,12 +63,12 @@ class _NalozeniSheetState extends ConsumerState<_NalozeniSheet> {
             typ: Value(_typ),
             odberatelTyp: Value(_typ == TypNalozeni.prodejVKuzi ? _odberatelTyp : null),
             datum: Value(_datum),
-            odberatel: Value(t(_odberatel)),
-            odberatelAdresa: Value(t(_adresa)),
-            mnozstviKg: Value(_n(_mnozstvi.text)),
-            cenaKc: Value(_typ == TypNalozeni.vlastniSpotreba ? null : _n(_cena.text)),
+            odberatel: Value(textNeboNull(_odberatel)),
+            odberatelAdresa: Value(textNeboNull(_adresa)),
+            mnozstviKg: Value(cisloZTextu(_mnozstvi.text)),
+            cenaKc: Value(_typ == TypNalozeni.vlastniSpotreba ? null : cisloZTextu(_cena.text)),
             doklad: Value(_doklad),
-            poznamka: Value(t(_poznamka)),
+            poznamka: Value(textNeboNull(_poznamka)),
           ),
           id: widget.puvodni?.id,
         );
@@ -183,7 +179,7 @@ class _NalozeniSheetState extends ConsumerState<_NalozeniSheet> {
                 title: Text(_doklad == null ? 'Připojit doklad (PDF nebo fotka)' : Dokumenty.jmeno(_doklad!)),
                 onTap: _doklad == null
                     ? () async {
-                        final c = await Dokumenty.vyberAUloz('doklady', 'doklad');
+                        final c = await Dokumenty.vyberAUloz(Dokumenty.slozkaDoklady, 'doklad');
                         if (c != null) setState(() => _doklad = c);
                       }
                     : () => Dokumenty.otevri(_doklad!),

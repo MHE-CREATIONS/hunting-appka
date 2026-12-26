@@ -1,16 +1,14 @@
 import 'package:drift/drift.dart' show Value;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/formaty.dart';
 import '../../data/databaze.dart';
 import '../../data/providers.dart';
 import '../../widgets/spolecne.dart';
 import '../zarizeni/doplneni.dart';
 
-final _datum = DateFormat('d. M. y', 'cs');
-final _cislo = NumberFormat('0.##', 'cs');
-
+/// Detail zařízení nebo místa: poznámka, doplňování s odhadem a historie, poloha.
 Future<void> ukazDetailZarizeni(BuildContext context, Zarizeni z) =>
     showModalBottomSheet<void>(context: context, isScrollControlled: true, builder: (_) => _DetailZarizeni(z.id));
 
@@ -68,7 +66,7 @@ class _DetailZarizeni extends ConsumerWidget {
                       Expanded(
                         child: _Udaj(
                           popis: 'Naposledy',
-                          hodnota: odhad.posledni == null ? '–' : _datum.format(odhad.posledni!.datum),
+                          hodnota: odhad.posledni == null ? '–' : formatDatum(odhad.posledni!.datum),
                         ),
                       ),
                       Expanded(
@@ -76,7 +74,7 @@ class _DetailZarizeni extends ConsumerWidget {
                           popis: odhad.zOdhadu ? 'Spotřeba (odhad)' : 'Spotřeba',
                           hodnota: odhad.spotrebaZaDen == null
                               ? 'nastavit'
-                              : '${_cislo.format(odhad.spotrebaZaDen)} ${odhad.posledni?.jednotka ?? z.jednotka ?? 'kg'}/den',
+                              : '${formatCislo(odhad.spotrebaZaDen)} ${odhad.posledni?.jednotka ?? z.jednotka ?? 'kg'}/den',
                           onTap: () => _nastavSpotrebu(context, ref, z),
                         ),
                       ),
@@ -108,7 +106,7 @@ class _DetailZarizeni extends ConsumerWidget {
                       trailing: Row(
                         mainAxisSize: MainAxisSize.min,
                         children: [
-                          Text(_datum.format(d.datum)),
+                          Text(formatDatum(d.datum)),
                           IconButton(
                             tooltip: 'Smazat záznam',
                             icon: const Icon(Icons.close, size: 20),
@@ -121,7 +119,7 @@ class _DetailZarizeni extends ConsumerWidget {
               ],
               const NadpisSekce('Poloha'),
               Text(
-                '${z.lat.toStringAsFixed(5)} N, ${z.lon.toStringAsFixed(5)} E · přidáno ${_datum.format(z.vytvoreno)}',
+                '${z.lat.toStringAsFixed(5)} N, ${z.lon.toStringAsFixed(5)} E · přidáno ${formatDatum(z.vytvoreno)}',
                 style: text.bodyMedium?.copyWith(color: barvy.onSurfaceVariant),
               ),
             ],
@@ -132,7 +130,7 @@ class _DetailZarizeni extends ConsumerWidget {
   }
 
   Future<void> _nastavSpotrebu(BuildContext context, WidgetRef ref, Zarizeni z) async {
-    final ovladac = TextEditingController(text: z.denniSpotreba == null ? '' : _cislo.format(z.denniSpotreba));
+    final ovladac = TextEditingController(text: formatCislo(z.denniSpotreba));
     final vysledek = await showDialog<String>(
       context: context,
       builder: (c) => AlertDialog(
@@ -154,7 +152,7 @@ class _DetailZarizeni extends ConsumerWidget {
     );
     ovladac.dispose();
     if (vysledek == null) return;
-    final v = double.tryParse(vysledek.replaceAll(',', '.').trim());
+    final v = cisloZTextu(vysledek);
     await ref.read(databazeProvider).upravZarizeni(z.id, ZarizeniTabulkaCompanion(denniSpotreba: Value(v)));
   }
 

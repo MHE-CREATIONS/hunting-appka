@@ -1,3 +1,8 @@
+/// Stavební prvky používané na více obrazovkách (karty, nadpisy, štítky,
+/// prázdné stavy). Než přidáte nový, podívejte se sem.
+library;
+
+import 'package:flutter_riverpod/flutter_riverpod.dart' show AsyncValue, AsyncValueExtensions;
 import 'package:material_ui/material_ui.dart';
 
 import '../theme/mhe_barvy.dart';
@@ -60,45 +65,6 @@ class Pripravujeme extends StatelessWidget {
   }
 }
 
-/// Obrazovka „připravujeme“ pro položky, které přijdou v dalších etapách.
-class PripravujemeScreen extends StatelessWidget {
-  const PripravujemeScreen({super.key, required this.nazev, required this.popis, required this.ikona});
-
-  final String nazev;
-  final String popis;
-  final IconData ikona;
-
-  @override
-  Widget build(BuildContext context) {
-    final barvy = Theme.of(context).colorScheme;
-    final text = Theme.of(context).textTheme;
-    return Scaffold(
-      appBar: AppBar(title: Text(nazev)),
-      body: Center(
-        child: Padding(
-          padding: const EdgeInsets.all(32),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Icon(ikona, size: 64, color: barvy.primary),
-              const SizedBox(height: 16),
-              Text(nazev, style: text.headlineSmall, textAlign: TextAlign.center),
-              const SizedBox(height: 8),
-              Text(
-                popis,
-                style: text.bodyLarge?.copyWith(color: barvy.onSurfaceVariant),
-                textAlign: TextAlign.center,
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-/// Zástupný prvek za logo MHE, dokud nedorazí SVG soubory z finálního balíku.
-/// Záměrně nenapodobuje skutečné logo: je to jen kruh slunce nad obzorem.
 /// Symbol MHE (jelen se sluncem). V nočním režimu se kreslí jen červeně.
 class LogoMhe extends StatelessWidget {
   const LogoMhe({super.key, this.velikost = 160});
@@ -283,6 +249,62 @@ class Stitek extends StatelessWidget {
           ),
         ],
       ),
+    );
+  }
+}
+
+/// Část obrazovky, která čeká na data. Ostatní části se mezitím normálně
+/// ukážou. Z databáze jsou data za zlomek sekundy, proto místo kolečka, které
+/// by jen probliklo, zůstává volné místo. Chyba se ukáže textem.
+class CastObrazovky<T> extends StatelessWidget {
+  const CastObrazovky(this.stav, {super.key, required this.obsah, this.vyska = 72});
+
+  final AsyncValue<T> stav;
+  final Widget Function(T data) obsah;
+  final double vyska;
+
+  @override
+  Widget build(BuildContext context) => switch (stav) {
+    AsyncValue(:final value, hasValue: true) => obsah(value as T),
+    AsyncValue(:final error?) => Padding(
+      padding: const EdgeInsets.all(Mezery.stredni),
+      child: Text('Nepodařilo se načíst: $error', style: TextStyle(color: Theme.of(context).colorScheme.error)),
+    ),
+    _ => SizedBox(height: vyska),
+  };
+}
+
+/// Seznam, který ukáže prvních [davka] řádků a další přidá tlačítkem. Kdyby se
+/// vykreslily najednou stovky řádků, obrazovka by se otevírala znatelně déle.
+class SeznamPoCastech extends StatefulWidget {
+  const SeznamPoCastech({super.key, required this.pocet, required this.radek, this.davka = 20});
+
+  final int pocet;
+  final Widget Function(BuildContext context, int index) radek;
+  final int davka;
+
+  @override
+  State<SeznamPoCastech> createState() => _SeznamPoCastechState();
+}
+
+class _SeznamPoCastechState extends State<SeznamPoCastech> {
+  late int _ukazano = widget.davka;
+
+  @override
+  Widget build(BuildContext context) {
+    final zbyva = widget.pocet - _ukazano;
+    return SkupinaKarta(
+      children: [
+        for (var i = 0; i < widget.pocet && i < _ukazano; i++) widget.radek(context, i),
+        if (zbyva > 0)
+          SizedBox(
+            width: double.infinity,
+            child: TextButton(
+              onPressed: () => setState(() => _ukazano += widget.davka),
+              child: Text('Zobrazit další (zbývá $zbyva)'),
+            ),
+          ),
+      ],
     );
   }
 }

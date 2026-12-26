@@ -6,7 +6,7 @@ import '../zarizeni/doplneni.dart';
 
 /// Rychlá volba záznamu z prostředního tlačítka (+).
 Future<void> ukazZaznam(BuildContext context) =>
-    showModalBottomSheet<void>(context: context, builder: (_) => const _ZaznamSheet());
+    showModalBottomSheet<void>(context: context, isScrollControlled: true, builder: (_) => const _ZaznamSheet());
 
 class _ZaznamSheet extends StatelessWidget {
   const _ZaznamSheet();
@@ -30,7 +30,7 @@ class _ZaznamSheet extends StatelessWidget {
     );
 
     return SafeArea(
-      child: Padding(
+      child: SingleChildScrollView(
         padding: const EdgeInsets.fromLTRB(8, 0, 8, 8),
         child: Column(
           mainAxisSize: MainAxisSize.min,

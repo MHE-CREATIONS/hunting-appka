@@ -2,9 +2,11 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../widgets/spolecne.dart';
 
+/// Verze, zdroje dat a licence. Nový zdroj dat sem patří vždy uvést.
 class OAplikaciScreen extends StatelessWidget {
   const OAplikaciScreen({super.key});
 
+  /// Verzi doplní GitHub při sestavení (`--dart-define=VERZE_APLIKACE`).
   static const verze = String.fromEnvironment('VERZE_APLIKACE', defaultValue: 'vývojová verze');
 
   @override

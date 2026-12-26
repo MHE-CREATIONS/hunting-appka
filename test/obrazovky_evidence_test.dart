@@ -8,6 +8,7 @@ import 'package:lovecka_appka/data/providers.dart';
 import 'package:lovecka_appka/data/typy.dart';
 import 'package:lovecka_appka/features/denik/denik_screen.dart';
 import 'package:lovecka_appka/features/doklady/doklady_screen.dart';
+import 'package:lovecka_appka/features/zaznam/zaznam_sheet.dart';
 import 'package:lovecka_appka/theme/motivy.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -74,5 +75,45 @@ void main() {
     expect(find.text('Vnadiště u buku'), findsOneWidget);
     expect(find.textContaining('Doplněno'), findsOneWidget);
     await konec(tester);
+  });
+
+  testWidgets('deník ukáže nejdřív 20 úlovků, další na klepnutí', (tester) async {
+    tester.view.physicalSize = const Size(1080, 12000);
+    tester.view.devicePixelRatio = 3;
+    addTearDown(tester.view.reset);
+    await tester.runAsync(
+      () => db.batch(
+        (b) => b.insertAll(db.ulovky, [
+          for (var i = 0; i < 25; i++) UlovkyCompanion.insert(datum: DateTime(2026, 1, i + 1), druh: 'Liška obecná'),
+        ]),
+      ),
+    );
+    await nacti(tester, aplikace(const DenikScreen()));
+    expect(find.text('ÚLOVKY · 25'), findsOneWidget);
+    expect(find.text('Liška obecná'), findsNWidgets(20));
+    await tester.tap(find.text('Zobrazit další (zbývá 5)'));
+    await tester.pump();
+    expect(find.text('Liška obecná'), findsNWidgets(25));
+    expect(find.textContaining('Zobrazit další'), findsNothing);
+    await konec(tester);
+  });
+
+  testWidgets('nabídka Záznam se vejde na S25 i s velkým písmem', (tester) async {
+    tester.view.physicalSize = const Size(1080, 2340);
+    tester.view.devicePixelRatio = 3;
+    tester.platformDispatcher.textScaleFactorTestValue = 1.4;
+    addTearDown(tester.view.reset);
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+    await tester.pumpWidget(
+      aplikace(
+        Builder(
+          builder: (c) => TextButton(onPressed: () => ukazZaznam(c), child: const Text('Otevřít')),
+        ),
+      ),
+    );
+    await tester.tap(find.text('Otevřít'));
+    await tester.pumpAndSettle();
+    expect(find.text('Výstřel a nástřel'), findsOneWidget);
+    expect(tester.takeException(), isNull);
   });
 }

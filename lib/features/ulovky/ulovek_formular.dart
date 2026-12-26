@@ -1,9 +1,9 @@
 import 'package:drift/drift.dart' show Value;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/formaty.dart';
 import '../../core/poloha.dart';
 import '../../data/databaze.dart';
 import '../../data/plan_lovu.dart';
@@ -11,9 +11,6 @@ import '../../data/providers.dart';
 import '../../data/typy.dart';
 import '../../data/zverina.dart';
 import '../../widgets/ikony_zvere.dart';
-
-final _datumCas = DateFormat('d. M. y H:mm', 'cs');
-final _datum = DateFormat('d. M. y', 'cs');
 
 /// Nový úlovek nebo úprava existujícího.
 class UlovekFormular extends ConsumerStatefulWidget {
@@ -32,7 +29,7 @@ class _UlovekFormularState extends ConsumerState<UlovekFormular> {
   late Pohlavi _pohlavi = widget.ulovek?.pohlavi ?? Pohlavi.neurceno;
   late int? _vekovaTrida = widget.ulovek?.vekovaTrida;
   late ZpusobUlovku _zpusob = widget.ulovek?.zpusob ?? ZpusobUlovku.individualni;
-  late final _hmotnost = TextEditingController(text: _cislo(widget.ulovek?.hmotnostKg));
+  late final _hmotnost = TextEditingController(text: formatCislo(widget.ulovek?.hmotnostKg));
   late int? _honitbaId = widget.ulovek?.honitbaId;
   late int? _plombaId = widget.ulovek?.plombaId;
   late final _lovec = TextEditingController(text: widget.ulovek?.lovec);
@@ -53,10 +50,6 @@ class _UlovekFormularState extends ConsumerState<UlovekFormular> {
 
   KategorieZvere? _vybranaKategorie(List<KategorieZvere> navrhy) =>
       _jina ? null : navrhy.where((k) => k.nazev == _kategorie.text).firstOrNull;
-
-  static String _cislo(double? v) => v == null ? '' : NumberFormat('0.#', 'cs').format(v);
-  static double? _naCislo(String s) => double.tryParse(s.replaceAll(',', '.').trim());
-  static String? _text(TextEditingController c) => c.text.trim().isEmpty ? null : c.text.trim();
 
   @override
   void initState() {
@@ -96,22 +89,22 @@ class _UlovekFormularState extends ConsumerState<UlovekFormular> {
     final data = UlovkyCompanion(
       datum: Value(_datum),
       druh: Value(_druh),
-      kategorie: Value(_text(_kategorie)),
+      kategorie: Value(textNeboNull(_kategorie)),
       pohlavi: Value(_pohlavi),
-      vekovaTrida: Value(maVekovouTridu(_druh, _text(_kategorie), _pohlavi) ? _vekovaTrida : null),
+      vekovaTrida: Value(maVekovouTridu(_druh, textNeboNull(_kategorie), _pohlavi) ? _vekovaTrida : null),
       zpusob: Value(_zpusob),
-      hmotnostKg: Value(_naCislo(_hmotnost.text)),
+      hmotnostKg: Value(cisloZTextu(_hmotnost.text)),
       honitbaId: Value(_honitbaId),
       plombaId: Value(_plombaId),
-      lovec: Value(_text(_lovec)),
-      cisloPovolenky: Value(_text(_povolenka)),
+      lovec: Value(textNeboNull(_lovec)),
+      cisloPovolenky: Value(textNeboNull(_povolenka)),
       lat: Value(_poloha?.lat),
       lon: Value(_poloha?.lon),
       prohlidkaDatum: Value(_prohlednuto ? _prohlidka : null),
-      proskolenaOsoba: Value(_prohlednuto ? _text(_osoba) : null),
-      proskolenaOsobaCislo: Value(_prohlednuto ? _text(_osobaCislo) : null),
+      proskolenaOsoba: Value(_prohlednuto ? textNeboNull(_osoba) : null),
+      proskolenaOsobaCislo: Value(_prohlednuto ? textNeboNull(_osobaCislo) : null),
       riziko: Value(_prohlednuto && _riziko),
-      poznamka: Value(_text(_poznamka)),
+      poznamka: Value(textNeboNull(_poznamka)),
     );
     final id = await ref.read(databazeProvider).ulozUlovek(data, id: widget.ulovek?.id);
     if (!mounted) return;
@@ -146,7 +139,7 @@ class _UlovekFormularState extends ConsumerState<UlovekFormular> {
             contentPadding: EdgeInsets.zero,
             leading: const Icon(Icons.schedule),
             title: const Text('Datum a čas ulovení'),
-            subtitle: Text(_datumCas.format(_datum), style: text.bodyLarge),
+            subtitle: Text(formatDatumCas(_datum), style: text.bodyLarge),
             onTap: () async {
               final d = await _vyberDatumCas(_datum);
               if (d != null) setState(() => _datum = d);
@@ -218,7 +211,7 @@ class _UlovekFormularState extends ConsumerState<UlovekFormular> {
               onSelectionChanged: (v) => setState(() => _pohlavi = v.first),
             ),
           ],
-          if (maVekovouTridu(_druh, _text(_kategorie), _pohlavi)) ...[
+          if (maVekovouTridu(_druh, textNeboNull(_kategorie), _pohlavi)) ...[
             const SizedBox(height: 16),
             Text('Věková třída', style: text.labelLarge),
             const SizedBox(height: 8),
@@ -310,7 +303,7 @@ class _UlovekFormularState extends ConsumerState<UlovekFormular> {
             ListTile(
               contentPadding: EdgeInsets.zero,
               title: const Text('Datum prohlídky'),
-              subtitle: Text(_datumCas.format(_prohlidka)),
+              subtitle: Text(formatDatumCas(_prohlidka)),
               onTap: () async {
                 final d = await _vyberDatumCas(_prohlidka);
                 if (d != null) setState(() => _prohlidka = d);
@@ -350,7 +343,5 @@ class _UlovekFormularState extends ConsumerState<UlovekFormular> {
   }
 }
 
+/// Označení plomby, např. „A 0101 (2026)“.
 String popisPlomby(Plomba p) => [if (p.serie != null) p.serie!, p.cislo, '(${p.rok})'].join(' ');
-
-String formatDatum(DateTime d) => _datum.format(d);
-String formatDatumCas(DateTime d) => _datumCas.format(d);
