@@ -10,6 +10,7 @@ import '../../data/providers.dart';
 import '../../theme/motiv_controller.dart';
 import '../../widgets/spolecne.dart';
 import '../mapa/mapa_stav.dart';
+import '../mapa/styl_server.dart';
 import '../../core/geo.dart';
 
 /// Stažení mapy pro použití bez signálu.
@@ -110,14 +111,16 @@ class _OfflineMapyScreenState extends ConsumerState<OfflineMapyScreen> {
       _chyba = null;
     });
     await setOfflineTileCountLimit(100000);
+    StylServer? server;
     try {
       // Základní mapa má tmavý a světlý styl, stáhnou se oba.
       final styly = podklad.stylyOffline;
+      if (styly.any((s) => s.startsWith('assets/'))) server = await StylServer.spust();
       for (var i = 0; i < styly.length; i++) {
         await _stahniStyl(
           OfflineRegionDefinition(
             bounds: _hranice(vyrez),
-            mapStyleUrl: styly[i],
+            mapStyleUrl: styly[i].startsWith('assets/') ? server!.adresa(styly[i]) : styly[i],
             minZoom: 8,
             maxZoom: podklad.maxZoomOffline,
           ),
@@ -146,6 +149,8 @@ class _OfflineMapyScreenState extends ConsumerState<OfflineMapyScreen> {
       if (mounted) setState(() => _chyba = 'Stažení se nepovedlo: ${e.message ?? e.code}');
     } on Exception catch (e) {
       if (mounted) setState(() => _chyba = 'Stažení se nepovedlo: $e');
+    } finally {
+      await server?.zavri();
     }
     if (mounted) {
       setState(() {

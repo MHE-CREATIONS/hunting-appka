@@ -16,6 +16,7 @@ Testovací verze z rozpracovaných změn (pull requestů) jsou v [seznamu vydán
 ## Co aplikace umí
 
 - **Mapa**: turistická, topografická (ČÚZK), základní a ortofoto. Vrstvy hranice honiteb (NLI), katastr a vlastní zařízení. Noční červený režim jedním tlačítkem.
+- **Turistická mapa honiteb**: Dobřeň a Dražejov s okolím aspoň 750 m jsou přibalené v aplikaci, fungují bez signálu.
 - **Offline mapy**: *Více → Offline mapy* stáhne viditelný výřez i s hranicemi honiteb.
 - **Honitby**: vyhledání v evidenci NLI, uložení přesné hranice a údajů uživatele do telefonu.
 - **Zařízení a místa**: dlouhým stiskem na mapě přidáte posed, vnadiště, krmelec a další. U doplňovaných zařízení aplikace odhadne, kdy zásoba dojde.
@@ -45,6 +46,7 @@ Aplikace se podepisuje testovacím klíčem `android/app/podpis/testovaci-podpis
 ## Zdroje dat a licence
 
 - Mapa © přispěvatelé [OpenStreetMap](https://www.openstreetmap.org/copyright) (ODbL), dlaždice [OpenFreeMap](https://openfreemap.org).
+- Turistická mapa HuntXP: data OpenStreetMap (ODbL) a výškopis DMR 5G © ČÚZK (CC BY 4.0), postup v [tool/turisticka_mapa](tool/turisticka_mapa/README.md).
 - Ortofoto © [ČÚZK](https://cuzk.gov.cz).
 - Hranice honiteb © [Národní lesnický institut](https://nli.gov.cz). Zakreslení není právně závazné.
 - Písma Noto Sans, Noto Serif Display a Inter, licence SIL Open Font License 1.1 (`assets/fonts/`).

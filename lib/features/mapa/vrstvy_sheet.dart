@@ -77,6 +77,7 @@ class _VrstvySheet extends ConsumerWidget {
             ),
             const SizedBox(height: 4),
             Text(
+              'Turistická mapa okolí honiteb Dobřeň a Dražejov je v aplikaci i bez signálu. '
               'Každý podklad jde stáhnout pro použití bez signálu v části Více › Offline mapy.',
               style: text.bodyMedium?.copyWith(color: barvy.onSurfaceVariant),
             ),

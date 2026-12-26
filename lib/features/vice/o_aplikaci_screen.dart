@@ -32,7 +32,7 @@ class OAplikaciScreen extends StatelessWidget {
           const SizedBox(height: 8),
           odstavec(
             'Mapa © přispěvatelé OpenStreetMap (licence ODbL), dlaždice OpenFreeMap. '
-            'Turistická mapa © OpenTopoMap (CC-BY-SA).',
+            'Turistická mapa HuntXP: OpenStreetMap a výškopis ČÚZK (DMR 5G).',
           ),
           odstavec('Ortofoto, Základní topografická mapa a katastrální mapa © ČÚZK (CC BY 4.0).'),
           odstavec(

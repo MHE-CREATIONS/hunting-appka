@@ -2,6 +2,7 @@
 /// na který se má mapa posunout.
 library;
 
+import 'package:flutter/services.dart' show rootBundle;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/geo.dart';
@@ -59,6 +60,11 @@ class NastaveniMapyController extends Notifier<NastaveniMapy> {
     p.setBool(_klicKatastr, n.katastr);
   }
 }
+
+/// Styl mapy s doplněnými adresami přibalených souborů, podle cesty v assets.
+final vlastniStylProvider = FutureProvider.family<String, String>(
+  (ref, cesta) => MapoveZdroje.nactiVlastniStyl(rootBundle, cesta),
+);
 
 /// Naposledy viditelný výřez mapy. Používá ho stažení offline mapy.
 final vyrezMapyProvider = NotifierProvider<VyrezMapyController, Vyrez?>(VyrezMapyController.new);

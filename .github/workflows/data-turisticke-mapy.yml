@@ -1,0 +1,39 @@
+name: Data turistické mapy
+
+# Stáhne čerstvá data OpenStreetMap pro přibalenou turistickou mapu honiteb.
+# Spouští se ručně a při změně seznamu honiteb, vždy na pracovní větvi: stažená
+# data uloží do tool/turisticka_mapa/zdroje/ novým commitem. Další postup je
+# v tool/turisticka_mapa/README.md.
+
+on:
+  workflow_dispatch:
+  push:
+    branches-ignore: [main]
+    paths:
+      - tool/turisticka_mapa/honitby.json
+      - tool/turisticka_mapa/stahnout.py
+      - .github/workflows/data-turisticke-mapy.yml
+
+permissions:
+  contents: write
+
+jobs:
+  osm:
+    if: github.ref_name != 'main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - run: pip install -r tool/turisticka_mapa/requirements.txt
+      - run: python3 tool/turisticka_mapa/stahnout.py --jen-osm
+      - name: Uložení dat do větve
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add tool/turisticka_mapa/zdroje
+          git diff --cached --quiet && { echo "Data se nezměnila."; exit 0; }
+          git commit -m "Turistická mapa: aktuální data OpenStreetMap"
+          git push
