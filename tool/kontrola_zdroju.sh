@@ -12,8 +12,8 @@ echo "== Základní mapa OpenFreeMap =="
 for s in liberty dark; do echo "styl $s: $(stav "https://tiles.openfreemap.org/styles/$s")"; done
 
 echo
-echo "== Turistická mapa OpenTopoMap (dlaždice z=13, Praha) =="
-for sub in a b c; do echo "$sub: $(stav "https://$sub.tile.opentopomap.org/13/4422/2776.png")"; done
+echo "== Dlaždice OpenFreeMap (kreslí turistickou mapu mimo přibalené honitby) =="
+stav "https://tiles.openfreemap.org/planet"; echo
 
 echo
 echo "== Ortofoto ČÚZK (dlaždice z=12) =="

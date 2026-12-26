@@ -219,14 +219,16 @@ class Styl:
         self.popisek("h-nazvy-toku", z, v("tok", ["has", "nazev"]), 13, nazev, 11.5, "text_voda", podel=True)
         self.popisek("h-nazvy-silnic", z, v("cesta", ["has", "nazev"]), 15, nazev, 11, podel=True)
         self.popisek("h-cisla-silnic", z, v("cesta", ["has", "cislo"]), 12, ["get", "cislo"], 10, tucne=True, podel=True)
-        self.popisek("h-nazvy-ploch", z, v("nazev"), 13.5, nazev, 12, "text_les")
+        for druh, barva in (("voda", "text_voda"), ("les", "text_les"), ("mokrad", "text_voda"), ("skala", "text")):
+            self.popisek(f"h-nazvy-{druh}", z, v("nazev", je("druh", druh)), 13.5, nazev, 12, barva)
         drobne = ["zavora", "krizek", "parkoviste", "pristresek", "rozcestnik"]
         dulezite = ["posed", "krmelec", "pramen", "vyhlidka", "jeskyne", "kostel", "zricenina"]
         for skupina, druhy, od_z in [("drobne", drobne, 14.5), ("dulezite", dulezite, 13.3)]:
             self.popisek(f"h-body-{skupina}", z, v("bod", je("druh", *druhy)), od_z,
                          ["step", ["zoom"], "", 15, ["coalesce", nazev, ""]], 11, ikona=["get", "druh"])  # fmt: skip
         self.popisek("h-vrcholy", z, v("bod", je("druh", "vrchol")), 12, [
-            "concat", ["coalesce", nazev, ""], ["case", ["has", "vyska"], ["concat", "\n", ["to-string", ["get", "vyska"]]], ""],
+            "concat", ["coalesce", nazev, ""], ["case", ["all", ["has", "nazev"], ["has", "vyska"]], "\n", ""],
+            ["to-string", ["coalesce", ["get", "vyska"], ""]],
         ], 11.5, ikona="vrchol")  # fmt: skip
         self.popisek("h-mistni-nazvy", z, v("sidlo", je("druh", "locality", "isolated_dwelling", "farm")), 13.3, nazev, 12)
         self.popisek("h-obce", z, v("sidlo", je("druh", "village", "hamlet", "suburb")), 10.5, nazev,
@@ -237,11 +239,11 @@ class Styl:
         zdroje = {
             "svet": {"type": "vector", "url": "https://tiles.openfreemap.org/planet"},
             "honitby": {
-                "type": "geojson", "data": f"{AKTIVA}/turisticka/osm.geojson", "maxzoom": 16, "tolerance": 0.2,
+                "type": "geojson", "data": f"{AKTIVA}/turisticka/osm.geojson", "maxzoom": 16, "tolerance": 0.1,
                 "attribution": "© přispěvatelé OpenStreetMap",
             },
             "vrstevnice": {
-                "type": "geojson", "data": f"{AKTIVA}/turisticka/vrstevnice.geojson", "maxzoom": 15, "tolerance": 0.3,
+                "type": "geojson", "data": f"{AKTIVA}/turisticka/vrstevnice.geojson", "maxzoom": 16, "tolerance": 0.1,
                 "attribution": "Výškopis © ČÚZK (DMR 5G)",
             },
         }  # fmt: skip

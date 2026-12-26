@@ -54,6 +54,8 @@ Obrazovka nikdy nečeká na uložení, aby se překreslila: zapíše do databáz
 
 **Přidat obrazovku.** Složka v `lib/features/`, adresa v `lib/app/router.dart`, odkaz ve `vice_screen.dart`.
 
+**Přidat honitbu do turistické mapy nebo změnit její vzhled.** Postup je v `tool/turisticka_mapa/README.md`.
+
 **Změnit barvy nebo písmo.** `lib/theme/`. Každou změnu zkontrolujte i v nočním červeném motivu.
 
 ## Aby aplikace zůstala rychlá

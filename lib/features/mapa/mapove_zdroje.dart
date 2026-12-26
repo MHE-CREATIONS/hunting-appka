@@ -1,11 +1,13 @@
 import 'dart:io' show Platform;
 
+import 'package:flutter/services.dart' show AssetBundle;
+
 import '../../theme/motivy.dart';
 
 /// Mapové podklady. Každý podklad je samostatný styl mapy, takže jde stáhnout
 /// pro offline použití.
 enum Podklad {
-  turisticka('Turistická', 'Vrstevnice, lesní cesty a stezky'),
+  turisticka('Turistická', 'Lesní cesty, značené trasy, vrstevnice a posedy'),
   topograficka('Topografická', 'Státní mapa ČÚZK, podrobná a aktuální'),
   zakladni('Základní', 'Jednoduchá mapa, tmavá v nočním režimu'),
   ortofoto('Ortofoto', 'Letecké snímky ČÚZK');
@@ -17,7 +19,7 @@ enum Podklad {
 
   /// Styl pro zobrazení v aplikaci (adresa nebo cesta k assetu).
   String styl(Motiv motiv) => switch (this) {
-    turisticka => 'assets/mapy/turisticka.json',
+    turisticka => motiv == Motiv.denni ? 'assets/mapy/turisticka_denni.json' : 'assets/mapy/turisticka_tmava.json',
     topograficka => 'assets/mapy/ztm.json',
     ortofoto => 'assets/mapy/ortofoto.json',
     zakladni => motiv == Motiv.denni ? MapoveZdroje.stylSvetly : MapoveZdroje.stylTmavy,
@@ -25,7 +27,9 @@ enum Podklad {
 
   /// Styly ke stažení pro offline použití (adresy, kterým rozumí MapLibre).
   List<String> get stylyOffline => switch (this) {
-    turisticka => [MapoveZdroje.assetUrl('assets/mapy/turisticka.json')],
+    // Turistická kreslí mimo přibalené honitby stejné dlaždice OpenFreeMap jako
+    // základní mapa, stačí proto stáhnout světlý styl základní mapy.
+    turisticka => [MapoveZdroje.stylSvetly],
     topograficka => [MapoveZdroje.assetUrl('assets/mapy/ztm.json')],
     ortofoto => [MapoveZdroje.assetUrl('assets/mapy/ortofoto.json')],
     zakladni => [MapoveZdroje.stylTmavy, MapoveZdroje.stylSvetly],
@@ -34,7 +38,15 @@ enum Podklad {
   /// Nejvyšší stažené přiblížení. Mapa se dál umí přiblížit, jen zvětšuje.
   double get maxZoomOffline => 15;
 
-  bool get rastrovy => this != zakladni;
+  bool get rastrovy => this == topograficka || this == ortofoto;
+
+  /// Styl odkazuje na soubory přibalené v aplikaci. Musí se proto před použitím
+  /// doplnit jejich adresa, viz [MapoveZdroje.nactiVlastniStyl].
+  bool get vlastniStyl => this == turisticka;
+
+  /// Písmo popisků, které aplikace kreslí přes podklad. Turistická má písma
+  /// přibalená (fungují bez signálu), ostatní je berou z OpenFreeMap.
+  String get pismo => vlastniStyl ? 'NotoSans-Regular' : 'Noto Sans Regular';
 }
 
 abstract final class MapoveZdroje {
@@ -44,6 +56,10 @@ abstract final class MapoveZdroje {
 
   /// Adresa stylu přibaleného v aplikaci, jak ji čte MapLibre na Androidu.
   static String assetUrl(String cesta) => Platform.isAndroid ? 'asset://flutter_assets/$cesta' : 'asset://$cesta';
+
+  /// Načte přibalený styl a doplní do něj adresu složky assets v telefonu.
+  static Future<String> nactiVlastniStyl(AssetBundle balicek, String cesta) async =>
+      (await balicek.loadString(cesta)).replaceAll('{aktiva}', assetUrl('assets'));
 
   /// Hranice honiteb, webová mapová služba NLI (Národní lesnický institut).
   /// Zakreslení není právně závazné a NLI neručí za úplnost.

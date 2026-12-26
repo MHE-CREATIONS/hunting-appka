@@ -73,6 +73,9 @@ class _MapaScreenState extends ConsumerState<MapaScreen> {
   Widget build(BuildContext context) {
     final motiv = ref.watch(motivProvider);
     final podklad = ref.watch(nastaveniMapyProvider.select((n) => n.podklad));
+    final cestaStylu = podklad.styl(motiv);
+    // Vlastní styl se nejdřív načte z aplikace (zlomek sekundy), do té doby je null.
+    final styl = podklad.vlastniStyl ? ref.watch(vlastniStylProvider(cestaStylu)).value : cestaStylu;
     final poloha = ref.watch(stavPolohyProvider);
     final barvy = Theme.of(context).colorScheme;
 
@@ -84,33 +87,34 @@ class _MapaScreenState extends ConsumerState<MapaScreen> {
     return Scaffold(
       body: Stack(
         children: [
-          MapLibreMap(
-            // Změna podkladu nebo světlý/tmavý styl = nová mapa se stejnou kamerou.
-            key: ValueKey('${podklad.name}-${motiv == Motiv.denni}'),
-            styleString: podklad.styl(motiv),
-            initialCameraPosition: _kamera,
-            myLocationEnabled: poloha == StavPolohy.povoleno,
-            myLocationTrackingMode: _sledujiPolohu ? MyLocationTrackingMode.tracking : MyLocationTrackingMode.none,
-            // Směr telefonu jde ukázat jen s povolenou polohou, jinak MapLibre spadne na kontrole.
-            myLocationRenderMode: poloha == StavPolohy.povoleno
-                ? MyLocationRenderMode.compass
-                : MyLocationRenderMode.normal,
-            compassEnabled: true,
-            compassViewPosition: CompassViewPosition.topLeft,
-            compassViewMargins: const Point(16, 120),
-            attributionButtonPosition: AttributionButtonPosition.bottomLeft,
-            logoEnabled: false,
-            trackCameraPosition: true,
-            onMapCreated: (c) {
-              _mapa = c;
-              _stylNacten = false;
-            },
-            onStyleLoadedCallback: _poNacteniStylu,
-            onMapLongClick: (_, souradnice) => _novyBod(souradnice),
-            onMapClick: _klepnuti,
-            onCameraIdle: _kameraStoji,
-            onCameraTrackingDismissed: () => setState(() => _sledujiPolohu = false),
-          ),
+          if (styl != null)
+            MapLibreMap(
+              // Změna podkladu nebo světlý/tmavý styl = nová mapa se stejnou kamerou.
+              key: ValueKey('${podklad.name}-${motiv == Motiv.denni}'),
+              styleString: styl,
+              initialCameraPosition: _kamera,
+              myLocationEnabled: poloha == StavPolohy.povoleno,
+              myLocationTrackingMode: _sledujiPolohu ? MyLocationTrackingMode.tracking : MyLocationTrackingMode.none,
+              // Směr telefonu jde ukázat jen s povolenou polohou, jinak MapLibre spadne na kontrole.
+              myLocationRenderMode: poloha == StavPolohy.povoleno
+                  ? MyLocationRenderMode.compass
+                  : MyLocationRenderMode.normal,
+              compassEnabled: true,
+              compassViewPosition: CompassViewPosition.topLeft,
+              compassViewMargins: const Point(16, 120),
+              attributionButtonPosition: AttributionButtonPosition.bottomLeft,
+              logoEnabled: false,
+              trackCameraPosition: true,
+              onMapCreated: (c) {
+                _mapa = c;
+                _stylNacten = false;
+              },
+              onStyleLoadedCallback: _poNacteniStylu,
+              onMapLongClick: (_, souradnice) => _novyBod(souradnice),
+              onMapClick: _klepnuti,
+              onCameraIdle: _kameraStoji,
+              onCameraTrackingDismissed: () => setState(() => _sledujiPolohu = false),
+            ),
           // Noční režim: červený tlumicí filtr přes celou mapu.
           if (motiv == Motiv.nocni)
             const IgnorePointer(
@@ -305,7 +309,7 @@ class _MapaScreenState extends ConsumerState<MapaScreen> {
       _vrstvaPopisky,
       SymbolLayerProperties(
         textField: ['get', 'nazev'],
-        textFont: ['Noto Sans Regular'],
+        textFont: [podklad.pismo],
         textSize: 13,
         textOffset: [0, 1.3],
         textAnchor: 'top',

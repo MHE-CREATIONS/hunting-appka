@@ -39,6 +39,9 @@ flutter:
   assets:
     - assets/brand/
     - assets/mapy/
+    - assets/mapy/turisticka/
+    - assets/mapy/pisma/NotoSans-Regular/
+    - assets/mapy/pisma/NotoSans-Bold/
 
   fonts:
     - family: NotoSans

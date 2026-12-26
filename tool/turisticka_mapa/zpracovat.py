@@ -240,7 +240,7 @@ def zpracuj_vysky(oblast, uzemi):
     od = int(np.ceil(hladke.min() / KROK_VRSTEVNIC)) * KROK_VRSTEVNIC
     for vyska in range(od, int(hladke.max()) + 1, KROK_VRSTEVNIC):
         for body in generator.lines(vyska):
-            c = LineString(body).simplify(0.8 * meritko(lat)).intersection(ramec)
+            c = LineString(body).simplify(1.0 * meritko(lat)).intersection(ramec)
             for cast in getattr(c, "geoms", [c]):
                 if cast.geom_type != "LineString" or cast.length < 50 * meritko(lat):
                     continue
@@ -259,11 +259,14 @@ def zpracuj_vysky(oblast, uzemi):
     stin = np.clip((rovina - osvit) / rovina, 0, 1) * 150
     jas = np.clip((osvit - rovina) / (1 - rovina), 0, 1) * 90
     odstin = np.where(jas > stin, 255, 40).astype(np.uint8)
-    obrazek = Image.fromarray(np.dstack([odstin, np.maximum(stin, jas).astype(np.uint8)]), "LA")
+    # Průhlednost po osmi stupních: rozdíl není vidět a soubor je o polovinu menší.
+    pruhlednost = np.maximum(stin, jas).astype(np.uint8) // 8 * 8
+    odstin[pruhlednost == 0] = 255
+    obrazek = Image.fromarray(np.dstack([odstin, pruhlednost]), "LA")
     bx0, by0, bx1, by1 = ramec.bounds
     vyrez = (round((bx0 - x0) / krok), round((y1 - by1) / krok), round((bx1 - x0) / krok), round((y1 - by0) / krok))
     obrazek = obrazek.crop(vyrez)
-    obrazek = obrazek.resize((obrazek.width // 2, obrazek.height // 2), Image.Resampling.BOX)
+    obrazek = obrazek.resize((obrazek.width // 2, obrazek.height // 2), Image.Resampling.NEAREST)
     obrazek.save(VYSTUP / f"stinovani-{oblast}.png", optimize=True)
     # Přesný rámec obrázku po zaokrouhlení na buňky modelu.
     return prvky, box(x0 + vyrez[0] * krok, y1 - vyrez[3] * krok, x0 + vyrez[2] * krok, y1 - vyrez[1] * krok)
