@@ -25,13 +25,14 @@ enum Podklad {
     zakladni => motiv == Motiv.denni ? MapoveZdroje.stylSvetly : MapoveZdroje.stylTmavy,
   };
 
-  /// Styly ke stažení pro offline použití (adresy, kterým rozumí MapLibre).
+  /// Styly ke stažení pro offline použití: adresa https, nebo cesta v assets
+  /// (tu při stahování zpřístupní `StylServer`).
   List<String> get stylyOffline => switch (this) {
     // Turistická kreslí mimo přibalené honitby stejné dlaždice OpenFreeMap jako
     // základní mapa, stačí proto stáhnout světlý styl základní mapy.
     turisticka => [MapoveZdroje.stylSvetly],
-    topograficka => [MapoveZdroje.assetUrl('assets/mapy/ztm.json')],
-    ortofoto => [MapoveZdroje.assetUrl('assets/mapy/ortofoto.json')],
+    topograficka => ['assets/mapy/ztm.json'],
+    ortofoto => ['assets/mapy/ortofoto.json'],
     zakladni => [MapoveZdroje.stylTmavy, MapoveZdroje.stylSvetly],
   };
 
