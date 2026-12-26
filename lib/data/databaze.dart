@@ -282,8 +282,12 @@ class Databaze extends _$Databaze {
         await m.createTable(doklady);
       }
       if (z < 5) {
-        // Tabulka úlovků vznikla ve verzi 3, tam už sloupec je.
-        if (z >= 3) await m.addColumn(ulovky, ulovky.vekovaTrida);
+        // Sloupec může existovat i ve verzi 4, když se mezitím nainstalovalo
+        // testovací sestavení se starší databází.
+        final sloupce = await customSelect('PRAGMA table_info(ulovky)').get();
+        if (!sloupce.any((r) => r.read<String>('name') == 'vekova_trida')) {
+          await m.addColumn(ulovky, ulovky.vekovaTrida);
+        }
         await m.createTable(planLovuTabulka);
       }
     },

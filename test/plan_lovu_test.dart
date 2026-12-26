@@ -203,4 +203,19 @@ void main() {
     expect(await db.sledujPlanLovu().first, isEmpty);
     await db.close();
   });
+
+  test('návrat ze staršího testovacího sestavení nerozbije databázi', () async {
+    final slozka = await Directory.systemTemp.createTemp('plan_lovu');
+    addTearDown(() => slozka.delete(recursive: true));
+    final soubor = File('${slozka.path}/db.sqlite');
+    var db = Databaze(NativeDatabase(soubor));
+    final h = await db.ulozHonitbu(nazev: 'Bukový vrch', kod: 'CZ1', hraniceGeojson: '{}');
+    await db.ulozPlanDruhu(honitbaId: h, sezona: 2026, druh: 'Muflon', kusy: {'samec1': 2});
+    // Starší sestavení jen přepíše číslo verze, tabulky zůstanou.
+    await db.customStatement('PRAGMA user_version = 4');
+    await db.close();
+    db = Databaze(NativeDatabase(soubor));
+    expect((await db.sledujPlanLovu().first).single.kusu, 2);
+    await db.close();
+  });
 }
