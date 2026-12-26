@@ -11,6 +11,8 @@ on:
     paths:
       - tool/kontrola_zdroju.sh
       - tool/pruzkum_portalu_nli.sh
+      - tool/zive_ulozeni_test.dart
+      - lib/data/nli/**
       - .github/workflows/kontrola-zdroju.yml
 
 permissions:
@@ -26,3 +28,10 @@ jobs:
         run: tool/kontrola_zdroju.sh
       - name: Průzkum portálu NLI Myslivost
         run: tool/pruzkum_portalu_nli.sh
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: "3.50.1"
+          channel: stable
+          cache: true
+      - name: Uložení honitby kódem aplikace
+        run: flutter test tool/zive_ulozeni_test.dart

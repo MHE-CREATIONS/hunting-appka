@@ -126,8 +126,18 @@ class _HonitbaVBodeSheetState extends ConsumerState<_HonitbaVBodeSheet> {
       await ref.read(databazeProvider).ulozHonitbuZNli(detail);
       if (!mounted) return;
       Navigator.pop(context);
-      ScaffoldMessenger.of(context)
-          .showSnackBar(SnackBar(content: Text('Honitba ${detail.nazev} je uložená a bude vidět i bez signálu.')));
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            detail.neuplna
+                ? 'Honitba ${detail.nazev} je uložená, ale jen část: ${formatHa(detail.tvar.plochaHa)} '
+                      'z ${formatHa(detail.vymeraHa)}. Přesnou hranici teď NLI neposlal.'
+                : detail.zMapy
+                ? 'Honitba ${detail.nazev} je uložená podle obrysu z mapy. Přesnou hranici teď NLI neposlal.'
+                : 'Honitba ${detail.nazev} je uložená a bude vidět i bez signálu.',
+          ),
+        ),
+      );
     } on Exception catch (e) {
       if (mounted) {
         setState(() {
