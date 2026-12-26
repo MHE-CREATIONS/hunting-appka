@@ -8,7 +8,8 @@ from shapely import transform
 from shapely.geometry import box
 
 KOREN = Path(__file__).resolve().parents[2]
-PRACOVNI = KOREN / "build" / "turisticka_mapa"
+PRACOVNI = KOREN / "build" / "turisticka_mapa"  # výškový model, velký, do repozitáře nepatří
+ZDROJE = Path(__file__).parent / "zdroje"
 VYSTUP = KOREN / "assets" / "mapy" / "turisticka"
 
 # O kolik metrů mapa přesahuje hranici honitby. Zadání je aspoň 500 m.
@@ -41,7 +42,7 @@ def meritko(lat):
 
 def rozsah(kod):
     """Obdélník v EPSG:3857, do kterého se vejde celá honitba (podle NLI)."""
-    x0, y0, x1, y1 = json.loads((PRACOVNI / f"rozsah_{kod}.json").read_text("utf-8"))
+    x0, y0, x1, y1 = json.loads((ZDROJE / f"rozsah_{kod}.json").read_text("utf-8"))
     return box(x0, y0, x1, y1)
 
 

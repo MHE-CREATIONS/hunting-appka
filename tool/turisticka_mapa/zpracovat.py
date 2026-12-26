@@ -6,6 +6,7 @@
   uzemi.json          kde mapa je (čte ho i aplikace)
 """
 
+import gzip
 import json
 import re
 from collections import defaultdict
@@ -18,7 +19,7 @@ from shapely import make_valid, set_precision
 from shapely.geometry import LineString, Point, Polygon, box, mapping
 from shapely.ops import linemerge, polygonize, unary_union
 
-from spolecne import PRACOVNI, VYSTUP, meritko, na_wgs, oblasti
+from spolecne import PRACOVNI, VYSTUP, ZDROJE, meritko, na_wgs, oblasti
 
 KROK_VRSTEVNIC = 5
 HLAVNI_VRSTEVNICE = 25
@@ -142,7 +143,7 @@ class Sberac:
 
 
 def zpracuj_osm(oblast, uzemi):
-    data = json.loads((PRACOVNI / f"osm_{oblast}.json").read_text("utf-8"))["elements"]
+    data = json.loads(gzip.decompress((ZDROJE / f"osm_{oblast}.json.gz").read_bytes()))["elements"]
     s = Sberac(na_wgs(uzemi))
 
     # Které barvy značek vedou po které cestě.

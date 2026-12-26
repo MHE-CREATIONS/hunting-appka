@@ -1,8 +1,10 @@
 """Stáhne zdroje mapy: rozsah honiteb (NLI), OpenStreetMap a výškový model ČÚZK.
 
-Co už je stažené, se znovu nestahuje. Pro nová data smažte build/turisticka_mapa/.
+Co už je stažené, se znovu nestahuje. Pro nová data smažte zdroje/osm_*
+(a build/turisticka_mapa/ pro výškopis).
 """
 
+import gzip
 import io
 import json
 import math
@@ -17,7 +19,7 @@ import numpy as np
 import tifffile
 from pyproj import Transformer
 
-from spolecne import PRACOVNI, honitby, meritko, na_wgs, oblasti
+from spolecne import PRACOVNI, ZDROJE, honitby, meritko, na_wgs, oblasti
 
 UA = {"User-Agent": "huntxp-mapa/1.0"}
 HLEDANI = "https://gp.nli.gov.cz/ws.Map/ServiceMap.svc/SuggestHoni"
@@ -45,7 +47,7 @@ def stahni(url, data=None, pokusu=6):
 def stahni_rozsah(kod):
     """Rozsah honitby z vyhledávání NLI. Přesný tvar (WFS) pro výřez mapy
     nepotřebujeme a ta služba bývá přetížená."""
-    soubor = PRACOVNI / f"rozsah_{kod}.json"
+    soubor = ZDROJE / f"rozsah_{kod}.json"
     if soubor.exists():
         return
     odpoved = json.loads(stahni(f"{HLEDANI}?{urllib.parse.urlencode({'Count': 5, 'Phrase': kod})}"))
@@ -58,7 +60,7 @@ def stahni_rozsah(kod):
 
 
 def stahni_osm(oblast, uzemi):
-    soubor = PRACOVNI / f"osm_{oblast}.json"
+    soubor = ZDROJE / f"osm_{oblast}.json.gz"
     if soubor.exists():
         return
     x0, y0, x1, y1 = na_wgs(uzemi).bounds
@@ -76,7 +78,7 @@ out geom;"""
     vysledek = json.loads(data)
     if vysledek.get("remark"):
         raise SystemExit(f"Overpass nedokončil dotaz: {vysledek['remark']}")
-    soubor.write_bytes(data)
+    soubor.write_bytes(gzip.compress(data, mtime=0))
 
 
 def stahni_vysky(oblast, uzemi):
@@ -115,6 +117,7 @@ def stahni_vysky(oblast, uzemi):
 
 if __name__ == "__main__":
     PRACOVNI.mkdir(parents=True, exist_ok=True)
+    ZDROJE.mkdir(exist_ok=True)
     for h in honitby():
         stahni_rozsah(h["kod"])
     for oblast, clenove, uzemi in oblasti():
