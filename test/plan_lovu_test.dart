@@ -26,16 +26,6 @@ void main() {
       expect(nazevSezony(2099), '2099/00');
     });
 
-    test('sele, lončák a krocan mají období od 25. 4., kňour a bachyně od 1. 4.', () {
-      final d = DateTime(2027, 4, 24);
-      expect(sezonaDne(d, druh: 'Prase divoké', klic: 'mlade'), 2026);
-      expect(sezonaDne(d, druh: 'Prase divoké', klic: 'loncak'), 2026);
-      expect(sezonaDne(d, druh: 'Krocan divoký', klic: 'samec'), 2026);
-      expect(sezonaDne(d, druh: 'Prase divoké', klic: 'samice'), 2027);
-      expect(sezonaDne(d, druh: 'Srnec obecný', klic: 'mlade'), 2027);
-      expect(sezonaDne(DateTime(2027, 4, 25), druh: 'Prase divoké', klic: 'mlade'), 2027);
-    });
-
     test('zbývající dny počítají i dnešek a jen v běžícím roce', () {
       expect(zbyvaDni(2026, DateTime(2027, 3, 31, 23)), 1);
       expect(zbyvaDni(2026, DateTime(2026, 12, 26)), 96);
@@ -55,7 +45,7 @@ void main() {
         'Srna',
         'Srnče',
       ]);
-      expect(polozkyPlanu('Prase divoké').map((p) => p.klic), ['samec2', 'samec3', 'samice', 'loncak', 'mlade']);
+      expect(polozkyPlanu('Prase divoké').map((p) => p.klic), ['samec1', 'samec2', 'samec3', 'samice', 'mlade']);
       expect(polozkyPlanu('Zajíc polní').single.klic, 'celkem');
     });
   });
@@ -124,6 +114,35 @@ void main() {
       expect(srnci.dohledano, 1);
       final liska = v.firstWhere((d) => d.druh == 'Liška obecná');
       expect((liska.plan, liska.uloveno, liska.skupina), (0, 1, SkupinaZvere.srstnata));
+    });
+
+    test('lončák se počítá podle pohlaví jako v tiskopisu Mysl 1', () async {
+      await ulovek('Prase divoké', kategorie: 'lončák', pohlavi: Pohlavi.samec);
+      await ulovek('Prase divoké', kategorie: 'lončák', pohlavi: Pohlavi.samice);
+      await ulovek('Prase divoké', kategorie: 'lončák');
+      await ulovek('Prase divoké', kategorie: 'sele', pohlavi: Pohlavi.samec);
+      final prase = (await plneni()).single;
+      expect(
+        {for (final p in prase.polozky) p.polozka.klic: p.uloveno},
+        {'samec1': 1, 'samec2': 0, 'samec3': 0, 'samice': 1, 'mlade': 1},
+      );
+      expect(prase.nezarazeno.length, 1);
+    });
+
+    test('sele, lončák a krocan mají období od 25. 4., ostatní od 1. 4.', () async {
+      final d = DateTime(2027, 4, 24);
+      Future<int> sezona(String druh, String kategorie, Pohlavi p, [DateTime? datum]) async {
+        final id = await ulovek(druh, kategorie: kategorie, pohlavi: p, datum: datum ?? d);
+        return sezonaKusu((await db.sledujUlovek(id).first)!);
+      }
+
+      expect(await sezona('Prase divoké', 'sele', Pohlavi.neurceno), 2026);
+      expect(await sezona('Prase divoké', 'lončák', Pohlavi.samec), 2026);
+      expect(await sezona('Prase divoké', 'lončák', Pohlavi.samice), 2026);
+      expect(await sezona('Krocan divoký', 'krůta', Pohlavi.samice), 2026);
+      expect(await sezona('Prase divoké', 'bachyně', Pohlavi.samice), 2027);
+      expect(await sezona('Srnec obecný', 'srnče', Pohlavi.samice), 2027);
+      expect(await sezona('Prase divoké', 'sele', Pohlavi.samec, DateTime(2027, 4, 25)), 2027);
     });
 
     test('kusy z jiné honitby se nepočítají', () async {
@@ -210,12 +229,13 @@ void main() {
     final soubor = File('${slozka.path}/db.sqlite');
     var db = Databaze(NativeDatabase(soubor));
     final h = await db.ulozHonitbu(nazev: 'Bukový vrch', kod: 'CZ1', hraniceGeojson: '{}');
-    await db.ulozPlanDruhu(honitbaId: h, sezona: 2026, druh: 'Muflon', kusy: {'samec1': 2});
+    await db.ulozPlanDruhu(honitbaId: h, sezona: 2026, druh: 'Prase divoké', kusy: {'loncak': 2});
     // Starší sestavení jen přepíše číslo verze, tabulky zůstanou.
     await db.customStatement('PRAGMA user_version = 4');
     await db.close();
     db = Databaze(NativeDatabase(soubor));
-    expect((await db.sledujPlanLovu().first).single.kusu, 2);
+    final radek = (await db.sledujPlanLovu().first).single;
+    expect((radek.polozka, radek.kusu), ('samec1', 2)); // převod dřívějšího řádku lončáka
     await db.close();
   });
 }

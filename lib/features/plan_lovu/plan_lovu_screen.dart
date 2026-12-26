@@ -74,9 +74,7 @@ class _PlanLovuScreenState extends ConsumerState<PlanLovuScreen> {
         : plneniPlanu(honitbaId: h.id, sezona: _sezona, plan: plan, ulovky: ulovky);
     final vPlanu = druhy.where((d) => d.plan > 0).toList();
     final mimoPlan = druhy.where((d) => d.plan == 0).toList();
-    final bezHonitby = ulovky
-        .where((u) => u.honitbaId == null && sezonaDne(u.datum, druh: u.druh, klic: klicKusu(u)) == _sezona)
-        .length;
+    final bezHonitby = ulovky.where((u) => u.honitbaId == null && sezonaKusu(u) == _sezona).length;
     final lonskyPlan = h != null && plan.any((p) => p.honitbaId == h.id && p.sezona == _sezona - 1);
 
     return Scaffold(
@@ -94,8 +92,8 @@ class _PlanLovuScreenState extends ConsumerState<PlanLovuScreen> {
                   'od 25. 4. do 24. 4. (§ 2 vyhlášky č. 553/2004 Sb.). Aplikace podle toho kusy zařadí sama.',
               'Když uživatel honitby nesplní celkový lov druhu spárkaté zvěře podle plánu a tím dojde k překročení '
                   'normovaného stavu, jde o přestupek (§ 64 odst. 3 písm. d) zákona).',
-              'Lončák se v aplikaci počítá jako samostatný řádek bez ohledu na pohlaví. Ve vyhlášce je lončák '
-                  'I. věkovou třídou kňoura.',
+              'Lončák se počítá podle pohlaví jako v tiskopisu Mysl 1: samec do I. věkové třídy kňourů, samice mezi '
+                  'bachyně. Proto u lončáka vyplňte pohlaví.',
             ],
           ),
         ],
