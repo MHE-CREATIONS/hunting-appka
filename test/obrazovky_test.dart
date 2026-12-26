@@ -55,6 +55,29 @@ void main() {
     expect(find.text('Holub hřivnáč'), findsOneWidget);
   });
 
+  for (final (pismo, rok) in [(1.0, false), (1.0, true), (1.4, false), (1.4, true)]) {
+    testWidgets('doby lovu se vejdou na S25 (písmo $pismo, celý rok $rok)', (tester) async {
+      tester.view
+        ..physicalSize = const Size(1080, 12000)
+        ..devicePixelRatio = 3;
+      tester.platformDispatcher.textScaleFactorTestValue = pismo;
+      addTearDown(tester.view.reset);
+      addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+      await tester.pumpWidget(aplikace(DobyLovuScreen(den: DateTime(2026, 12, 26))));
+      if (rok) {
+        await tester.tap(find.text('Celý rok'));
+        await tester.pumpAndSettle();
+      }
+      expect(find.text('Kamzík horský'), findsOneWidget);
+      expect(find.textContaining('kamzice'), findsNothing);
+      expect(tester.takeException(), isNull);
+
+      await tester.tap(find.text('Kamzík horský'));
+      await tester.pumpAndSettle();
+      expect(find.textContaining('kamzice'), findsOneWidget);
+    });
+  }
+
   testWidgets('doby lovu: hledání bez diakritiky', (tester) async {
     await tester.pumpWidget(aplikace(DobyLovuScreen(den: DateTime(2026, 11, 28))));
     await tester.enterText(find.byType(TextField), 'liska');
