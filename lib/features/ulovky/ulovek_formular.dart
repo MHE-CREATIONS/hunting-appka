@@ -27,10 +27,12 @@ class UlovekFormular extends ConsumerStatefulWidget {
 
 class _UlovekFormularState extends ConsumerState<UlovekFormular> {
   late DateTime _datum = widget.ulovek?.datum ?? DateTime.now();
-  late String _druh = widget.ulovek?.druh ?? 'Srnec obecný';
-  late final _kategorie = TextEditingController(text: widget.ulovek?.kategorie);
-  late Pohlavi _pohlavi = widget.ulovek?.pohlavi ?? Pohlavi.neurceno;
-  late int? _vekovaTrida = widget.ulovek?.vekovaTrida;
+  // Povinná pole: u nového úlovku nejsou předvyplněná, aby se nic neuložilo omylem.
+  late String? _druh = widget.ulovek?.druh;
+  late Pohlavi? _pohlavi = _puvodniPohlavi();
+  late VekovaKategorie? _vek = widget.ulovek == null ? null : vekUlovku(widget.ulovek!, _pohlavi);
+  bool _ukazChyby = false;
+  final _posun = ScrollController();
   late ZpusobUlovku _zpusob = widget.ulovek?.zpusob ?? ZpusobUlovku.individualni;
   late final _hmotnost = TextEditingController(text: _cislo(widget.ulovek?.hmotnostKg));
   late int? _honitbaId = widget.ulovek?.honitbaId;
@@ -43,16 +45,40 @@ class _UlovekFormularState extends ConsumerState<UlovekFormular> {
   late final _osoba = TextEditingController(text: widget.ulovek?.proskolenaOsoba);
   late final _osobaCislo = TextEditingController(text: widget.ulovek?.proskolenaOsobaCislo);
   late bool _riziko = widget.ulovek?.riziko ?? false;
-  late final _poznamka = TextEditingController(text: widget.ulovek?.poznamka);
+  late final _poznamka = TextEditingController(text: _puvodniPoznamka());
   bool _ukladam = false;
 
-  /// Kategorie zadaná ručně (není mezi nabídnutými).
-  late bool _jina =
-      (widget.ulovek?.kategorie?.isNotEmpty ?? false) &&
-      !kategorieDruhu(widget.ulovek!.druh).any((k) => k.nazev == widget.ulovek!.kategorie);
+  /// Dřívější záznam bez pohlaví ho může mít dané kategorií (srna, bachyně…).
+  Pohlavi? _puvodniPohlavi() {
+    final u = widget.ulovek;
+    if (u == null) return null;
+    if (u.pohlavi != Pohlavi.neurceno) return u.pohlavi;
+    final zKategorie = kategorieDruhu(u.druh).where((k) => k.nazev == u.kategorie).firstOrNull?.pohlavi;
+    return zKategorie ?? (_smiBytNeurceno(u.druh, u.zpusob) ? Pohlavi.neurceno : null);
+  }
 
-  KategorieZvere? _vybranaKategorie(List<KategorieZvere> navrhy) =>
-      _jina ? null : navrhy.where((k) => k.nazev == _kategorie.text).firstOrNull;
+  /// Dříve šlo kategorii napsat ručně (např. špičák). Aby se úpravou
+  /// neztratila, přesune se do poznámky.
+  String? _puvodniPoznamka() {
+    final u = widget.ulovek;
+    final rucni = u?.kategorie;
+    if (rucni == null || rucni.isEmpty || kategorieDruhu(u!.druh).any((k) => k.nazev == rucni)) return u?.poznamka;
+    return [if (u.poznamka != null) u.poznamka!, 'Kategorie: $rucni'].join('\n');
+  }
+
+  /// U spárkaté zvěře se pohlaví určit musí, kromě nalezených uhynulých kusů.
+  static bool _smiBytNeurceno(String druh, ZpusobUlovku zpusob) => !jeSparkata(druh) || zpusob == ZpusobUlovku.nalezeny;
+
+  bool get _chybiVek => _druh != null && _vek == null && vekoveKategorie(_druh!, _pohlavi).isNotEmpty;
+
+  bool get _chybiPohlavi =>
+      _pohlavi == null || (_druh != null && _pohlavi == Pohlavi.neurceno && !_smiBytNeurceno(_druh!, _zpusob));
+
+  void _zmenPohlavi(Pohlavi p) => setState(() {
+    _pohlavi = p;
+    // Mládě a lončák zůstanou, ostatní věk je u druhého pohlaví jiný.
+    _vek = vekoveKategorie(_druh!, p).where((v) => v.kategorie == _vek?.kategorie).firstOrNull;
+  });
 
   static String _cislo(double? v) => v == null ? '' : NumberFormat('0.#', 'cs').format(v);
   static double? _naCislo(String s) => double.tryParse(s.replaceAll(',', '.').trim());
@@ -73,7 +99,8 @@ class _UlovekFormularState extends ConsumerState<UlovekFormular> {
 
   @override
   void dispose() {
-    for (final c in [_kategorie, _hmotnost, _lovec, _povolenka, _osoba, _osobaCislo, _poznamka]) {
+    _posun.dispose();
+    for (final c in [_hmotnost, _lovec, _povolenka, _osoba, _osobaCislo, _poznamka]) {
       c.dispose();
     }
     super.dispose();
@@ -92,13 +119,20 @@ class _UlovekFormularState extends ConsumerState<UlovekFormular> {
   }
 
   Future<void> _uloz() async {
+    if (_druh == null || _chybiPohlavi || _chybiVek) {
+      setState(() => _ukazChyby = true);
+      await _posun.animateTo(0, duration: const Duration(milliseconds: 250), curve: Curves.easeOut);
+      return;
+    }
+    final kategorie =
+        _vek?.kategorie ?? kategorieDruhu(_druh!).where((k) => !k.mlade && k.pohlavi == _pohlavi).firstOrNull?.nazev;
     setState(() => _ukladam = true);
     final data = UlovkyCompanion(
       datum: Value(_datum),
-      druh: Value(_druh),
-      kategorie: Value(_text(_kategorie)),
-      pohlavi: Value(_pohlavi),
-      vekovaTrida: Value(maVekovouTridu(_druh, _text(_kategorie), _pohlavi) ? _vekovaTrida : null),
+      druh: Value(_druh!),
+      kategorie: Value(kategorie),
+      pohlavi: Value(_pohlavi!),
+      vekovaTrida: Value(_vek?.trida),
       zpusob: Value(_zpusob),
       hmotnostKg: Value(_naCislo(_hmotnost.text)),
       honitbaId: Value(_honitbaId),
@@ -129,17 +163,24 @@ class _UlovekFormularState extends ConsumerState<UlovekFormular> {
     final honitby = ref.watch(honitbyProvider).value ?? const <Honitba>[];
     final plomby = ref.watch(plombyProvider).value ?? const <Plomba>[];
     final dostupne = plomby.where((p) => p.stav == StavPlomby.volna || p.id == widget.ulovek?.plombaId).toList();
-    final sparkata = jeSparkata(_druh);
-    final navrhy = kategorieDruhu(_druh);
+    final druh = _druh;
+    final sparkata = druh != null && jeSparkata(druh);
+    final vekove = druh == null ? const <VekovaKategorie>[] : vekoveKategorie(druh, _pohlavi);
 
     Widget nadpis(String s) => Padding(
       padding: const EdgeInsets.only(top: 20, bottom: 8),
       child: Text(s, style: text.titleMedium?.copyWith(color: barvy.primary)),
     );
 
+    Widget chyba(String s) => Padding(
+      padding: const EdgeInsets.only(top: 6),
+      child: Text(s, style: text.bodySmall?.copyWith(color: barvy.error)),
+    );
+
     return Scaffold(
       appBar: AppBar(title: Text(widget.ulovek == null ? 'Nový úlovek' : 'Upravit úlovek')),
       body: ListView(
+        controller: _posun,
         padding: const EdgeInsets.fromLTRB(16, 8, 16, 100),
         children: [
           ListTile(
@@ -153,91 +194,67 @@ class _UlovekFormularState extends ConsumerState<UlovekFormular> {
             },
           ),
           DropdownButtonFormField<String>(
-            initialValue: druhyZvere.contains(_druh) ? _druh : 'Jiný druh',
-            decoration: const InputDecoration(labelText: 'Druh'),
+            isExpanded: true,
+            initialValue: druh == null || druhyZvere.contains(druh) ? druh : 'Jiný druh',
+            decoration: InputDecoration(
+              labelText: 'Druh *',
+              errorText: _ukazChyby && druh == null ? 'Vyberte druh' : null,
+            ),
             items: [for (final d in druhyZvere) DropdownMenuItem(value: d, child: Text(d))],
             onChanged: (v) => setState(() {
-              _druh = v!;
-              _kategorie.clear();
-              _jina = false;
-              _pohlavi = Pohlavi.neurceno;
-              _vekovaTrida = null;
+              _druh = v;
+              _pohlavi = null;
+              _vek = null;
             }),
           ),
-          if (navrhy.isNotEmpty) ...[
+          if (druh != null) ...[
             const SizedBox(height: 16),
-            Text('Kategorie', style: text.labelLarge),
-            const SizedBox(height: 8),
-            Wrap(
-              spacing: 8,
-              runSpacing: 8,
-              children: [
-                for (final k in navrhy)
-                  ChoiceChip(
-                    avatar: Icon(k.mlade ? Icons.child_care : k.pohlavi!.ikona, size: 18),
-                    label: Text(k.nazev),
-                    showCheckmark: false,
-                    selected: !_jina && _kategorie.text == k.nazev,
-                    onSelected: (_) => setState(() {
-                      _jina = false;
-                      _kategorie.text = k.nazev;
-                      if (k.pohlavi != null) _pohlavi = k.pohlavi!;
-                    }),
-                  ),
-                ChoiceChip(
-                  label: const Text('Jiná'),
-                  showCheckmark: false,
-                  selected: _jina,
-                  onSelected: (_) => setState(() {
-                    _jina = true;
-                    _kategorie.clear();
-                  }),
-                ),
-              ],
-            ),
-            if (_jina) ...[
-              const SizedBox(height: 12),
-              TextField(
-                controller: _kategorie,
-                autofocus: true,
-                decoration: const InputDecoration(labelText: 'Kategorie (např. špičák, lončák)'),
-              ),
-            ],
-          ],
-          // Pohlaví jen tam, kde neplyne z kategorie (mláďata, jiná kategorie, druhy bez kategorií).
-          if (_vybranaKategorie(navrhy)?.pohlavi == null) ...[
-            const SizedBox(height: 16),
-            Text('Pohlaví', style: text.labelLarge),
+            Text('Pohlaví *', style: text.labelLarge),
             const SizedBox(height: 8),
             SegmentedButton<Pohlavi>(
               showSelectedIcon: false,
+              emptySelectionAllowed: true,
               segments: [
-                for (final p in Pohlavi.values) ButtonSegment(value: p, icon: Icon(p.ikona), label: Text(p.nazev)),
+                for (final p in Pohlavi.values)
+                  if (p != Pohlavi.neurceno || _smiBytNeurceno(druh, _zpusob))
+                    ButtonSegment(
+                      value: p,
+                      icon: Icon(p.ikona, semanticLabel: p.nazev),
+                      tooltip: p.nazev,
+                    ),
               ],
-              selected: {_pohlavi},
-              onSelectionChanged: (v) => setState(() => _pohlavi = v.first),
+              selected: {if (!_chybiPohlavi) _pohlavi!},
+              onSelectionChanged: (v) {
+                if (v.isNotEmpty) _zmenPohlavi(v.first);
+              },
             ),
+            if (_ukazChyby && _chybiPohlavi) chyba('Vyberte pohlaví'),
           ],
-          if (maVekovouTridu(_druh, _text(_kategorie), _pohlavi)) ...[
+          if (vekove.isNotEmpty) ...[
             const SizedBox(height: 16),
-            Text('Věková třída', style: text.labelLarge),
+            Text('Věková kategorie *', style: text.labelLarge),
             const SizedBox(height: 8),
             Wrap(
               spacing: 8,
               runSpacing: 8,
               children: [
-                for (final t in vekoveTridy(_druh).entries)
+                for (final v in vekove)
                   ChoiceChip(
-                    label: Text('${rimsky(t.key)}. · ${t.value}'),
+                    label: v.mlade
+                        ? Icon(Icons.child_care, size: 22, semanticLabel: v.popisek)
+                        : Text([v.popisek, ?v.upresneni].join(' · ')),
+                    tooltip: v.popisek,
                     showCheckmark: false,
-                    selected: _vekovaTrida == t.key,
-                    onSelected: (v) => setState(() => _vekovaTrida = v ? t.key : null),
+                    selected: _vek?.kategorie == v.kategorie && _vek?.trida == v.trida,
+                    onSelected: (_) => setState(() => _vek = v),
                   ),
               ],
             ),
+            if (_ukazChyby && _chybiVek) chyba('Vyberte věkovou kategorii'),
           ],
           const SizedBox(height: 12),
           DropdownButtonFormField<ZpusobUlovku>(
+            isExpanded: true,
             initialValue: _zpusob,
             decoration: const InputDecoration(labelText: 'Způsob'),
             items: [for (final z in ZpusobUlovku.values) DropdownMenuItem(value: z, child: Text(z.nazev))],
@@ -251,6 +268,7 @@ class _UlovekFormularState extends ConsumerState<UlovekFormular> {
           ),
           nadpis('Honitba a plomba'),
           DropdownButtonFormField<int?>(
+            isExpanded: true,
             initialValue: _honitbaId,
             decoration: const InputDecoration(labelText: 'Honitba'),
             items: [
@@ -261,6 +279,7 @@ class _UlovekFormularState extends ConsumerState<UlovekFormular> {
           ),
           const SizedBox(height: 12),
           DropdownButtonFormField<int?>(
+            isExpanded: true,
             initialValue: dostupne.any((p) => p.id == _plombaId) ? _plombaId : null,
             decoration: InputDecoration(
               labelText: sparkata ? 'Plomba (povinná u spárkaté)' : 'Plomba',

@@ -51,11 +51,51 @@ Map<int, String> vekoveTridy(String druh) => switch (druh) {
 
 String rimsky(int trida) => const ['', 'I', 'II', 'III'][trida];
 
-/// Věková třída se zadává jen u dospělého samce druhu, který třídy má.
-bool maVekovouTridu(String druh, String? kategorie, Pohlavi pohlavi) =>
-    vekoveTridy(druh).isNotEmpty &&
-    pohlavi == Pohlavi.samec &&
-    !kategorieDruhu(druh).any((k) => k.nazev == kategorie && k.mlade);
+/// Volba věku u úlovku. Do databáze se ukládá [kategorie] a [trida].
+class VekovaKategorie {
+  const VekovaKategorie(this.kategorie, {required this.popisek, this.trida, this.upresneni, this.mlade = false});
+
+  final String kategorie;
+  final int? trida;
+  final String popisek;
+  final String? upresneni;
+
+  /// Mládě se ukazuje ikonou.
+  final bool mlade;
+}
+
+/// Věkové kategorie pro druh a pohlaví, od nejmladší. Samci spárkaté zvěře
+/// mají třídy podle vyhlášky, samice jen mládě a dospělou (u prasete i
+/// lončáka). Prázdný seznam = věk se u druhu nebo bez pohlaví nezadává.
+List<VekovaKategorie> vekoveKategorie(String druh, Pohlavi? pohlavi) {
+  final kategorie = kategorieDruhu(druh);
+  if (pohlavi == null || pohlavi == Pohlavi.neurceno || !kategorie.any((k) => k.mlade)) return const [];
+  final dospely = kategorie.firstWhere((k) => k.pohlavi == pohlavi).nazev;
+  final tridy = vekoveTridy(druh);
+  return [
+    for (final k in kategorie.where((k) => k.mlade && k.nazev != _loncak))
+      VekovaKategorie(k.nazev, popisek: k.nazev, mlade: true),
+    if (pohlavi == Pohlavi.samec && tridy.isNotEmpty)
+      for (final t in tridy.entries)
+        VekovaKategorie(
+          druh == 'Prase divoké' && t.key == 1 ? _loncak : dospely,
+          trida: t.key,
+          popisek: '${rimsky(t.key)}. třída',
+          upresneni: t.value,
+        )
+    else ...[
+      if (kategorie.any((k) => k.nazev == _loncak))
+        const VekovaKategorie(_loncak, popisek: 'lončák', upresneni: '1–2 roky'),
+      VekovaKategorie(dospely, popisek: pohlavi == Pohlavi.samec ? 'dospělý' : 'dospělá'),
+    ],
+  ];
+}
+
+/// Volba věku, která odpovídá uloženému úlovku. Null = chybí nebo nesedí.
+VekovaKategorie? vekUlovku(Ulovek u, Pohlavi? pohlavi) => vekoveKategorie(
+  u.druh,
+  pohlavi,
+).where((v) => v.kategorie == u.kategorie && (v.trida == u.vekovaTrida || v.kategorie == _loncak)).firstOrNull;
 
 /// Řádky plánu pro druh, ve stejném členění jako tiskopis plánu.
 List<PolozkaPlanu> polozkyPlanu(String druh) {
