@@ -1,15 +1,13 @@
 import 'package:drift/drift.dart' show Value;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/formaty.dart';
 import '../../data/databaze.dart';
 import '../../data/providers.dart';
 import '../../data/typy.dart';
 import '../../widgets/spolecne.dart';
-import '../ulovky/soubory.dart';
-
-final _datum = DateFormat('d. M. y', 'cs');
+import '../../data/soubory.dart';
 
 /// Za kolik dní před koncem platnosti se doklad označí jako „končí“.
 const _brzyKonciDni = 30;
@@ -99,12 +97,12 @@ class _DokladRadek extends StatelessWidget {
     final barvy = Theme.of(context).colorScheme;
     final stav = stavDokladu(d, ted);
     final (text, barva) = switch (stav) {
-      StavDokladu.neplatny => ('Neplatný od ${_datum.format(d.platnostDo!)}', barvy.error),
+      StavDokladu.neplatny => ('Neplatný od ${formatDatum(d.platnostDo!)}', barvy.error),
       StavDokladu.brzyKonci => (
         'Končí ${_zaDni(d.platnostDo!.difference(DateTime(ted.year, ted.month, ted.day)).inDays)}',
         barvy.primary,
       ),
-      StavDokladu.platny => ('Do ${_datum.format(d.platnostDo!)}', barvy.onSurfaceVariant),
+      StavDokladu.platny => ('Do ${formatDatum(d.platnostDo!)}', barvy.onSurfaceVariant),
       StavDokladu.bezOmezeni => ('Bez omezení', barvy.onSurfaceVariant),
     };
     return ListTile(
@@ -169,8 +167,6 @@ class _DokladFormularState extends ConsumerState<_DokladFormular> {
     super.dispose();
   }
 
-  static String? _t(TextEditingController c) => c.text.trim().isEmpty ? null : c.text.trim();
-
   Future<DateTime?> _vyber(DateTime? puvodni) => showDatePicker(
     context: context,
     initialDate: puvodni ?? DateTime.now(),
@@ -185,13 +181,13 @@ class _DokladFormularState extends ConsumerState<_DokladFormular> {
         .ulozDoklad(
           DokladyCompanion(
             typ: Value(_typ),
-            nazev: Value(_t(_nazev)),
-            cislo: Value(_t(_cislo)),
-            vydal: Value(_t(_vydal)),
+            nazev: Value(textNeboNull(_nazev)),
+            cislo: Value(textNeboNull(_cislo)),
+            vydal: Value(textNeboNull(_vydal)),
             platnostOd: Value(_od),
             platnostDo: Value(_do),
             soubor: Value(_soubor),
-            poznamka: Value(_t(_poznamka)),
+            poznamka: Value(textNeboNull(_poznamka)),
           ),
           id: widget.d?.id,
         );
@@ -235,7 +231,7 @@ class _DokladFormularState extends ConsumerState<_DokladFormular> {
                     onPressed: () => setState(() => zmena(null)),
                   ),
           ),
-          child: Text(hodnota == null ? '–' : _datum.format(hodnota)),
+          child: Text(hodnota == null ? '–' : formatDatum(hodnota)),
         ),
       ),
     );
@@ -316,7 +312,7 @@ class _DokladFormularState extends ConsumerState<_DokladFormular> {
                   icon: const Icon(Icons.attach_file),
                   label: const Text('Přiložit PDF nebo fotku'),
                   onPressed: () async {
-                    final cesta = await Dokumenty.vyberAUloz('doklady', 'doklad');
+                    final cesta = await Dokumenty.vyberAUloz(Dokumenty.slozkaDoklady, 'doklad');
                     if (cesta != null) setState(() => _soubor = cesta);
                   },
                 )

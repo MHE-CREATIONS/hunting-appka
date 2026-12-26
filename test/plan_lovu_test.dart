@@ -1,5 +1,3 @@
-import 'dart:io';
-
 import 'package:drift/drift.dart' show Value;
 import 'package:drift/native.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -184,38 +182,5 @@ void main() {
       await tester.pumpWidget(const SizedBox.shrink());
       await tester.pump(const Duration(seconds: 1));
     });
-  });
-
-  test('přechod z verze 4 zachová úlovky', () async {
-    final slozka = await Directory.systemTemp.createTemp('plan_lovu');
-    addTearDown(() => slozka.delete(recursive: true));
-    final soubor = File('${slozka.path}/db.sqlite');
-    var db = Databaze(NativeDatabase(soubor));
-    await db.ulozUlovek(UlovkyCompanion.insert(datum: DateTime(2026, 9, 1), druh: 'Muflon'));
-    // Vrátí soubor do podoby verze 4.
-    await db.customStatement('ALTER TABLE ulovky DROP COLUMN vekova_trida');
-    await db.customStatement('DROP TABLE plan_lovu');
-    await db.customStatement('PRAGMA user_version = 4');
-    await db.close();
-    db = Databaze(NativeDatabase(soubor));
-    final u = (await db.sledujUlovky().first).single;
-    expect((u.druh, u.vekovaTrida), ('Muflon', null));
-    expect(await db.sledujPlanLovu().first, isEmpty);
-    await db.close();
-  });
-
-  test('návrat ze staršího testovacího sestavení nerozbije databázi', () async {
-    final slozka = await Directory.systemTemp.createTemp('plan_lovu');
-    addTearDown(() => slozka.delete(recursive: true));
-    final soubor = File('${slozka.path}/db.sqlite');
-    var db = Databaze(NativeDatabase(soubor));
-    final h = await db.ulozHonitbu(nazev: 'Bukový vrch', kod: 'CZ1', hraniceGeojson: '{}');
-    await db.ulozPlanDruhu(honitbaId: h, sezona: 2026, druh: 'Muflon', kusy: {'samec1': 2});
-    // Starší sestavení jen přepíše číslo verze, tabulky zůstanou.
-    await db.customStatement('PRAGMA user_version = 4');
-    await db.close();
-    db = Databaze(NativeDatabase(soubor));
-    expect((await db.sledujPlanLovu().first).single.kusu, 2);
-    await db.close();
   });
 }

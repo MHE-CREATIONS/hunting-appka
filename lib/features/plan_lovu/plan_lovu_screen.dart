@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/formaty.dart';
 import '../../data/databaze.dart';
 import '../../data/doby_lovu.dart';
 import '../../data/plan_lovu.dart';
@@ -9,7 +10,7 @@ import '../../data/providers.dart';
 import '../../widgets/ikony_zvere.dart';
 import '../../widgets/spolecne.dart';
 import '../ulovky/ulovek_detail.dart' show nazevUlovku;
-import '../ulovky/ulovek_formular.dart' show UlovekFormular, formatDatum;
+import '../ulovky/ulovek_formular.dart' show UlovekFormular;
 import 'plan_druhu_sheet.dart';
 import 'plan_lovu_karta.dart';
 
@@ -67,6 +68,7 @@ class _PlanLovuScreenState extends ConsumerState<PlanLovuScreen> {
     final honitby = ref.watch(honitbyProvider).value ?? const <Honitba>[];
     final plan = ref.watch(planLovuProvider).value ?? const <PolozkaPlanuLovu>[];
     final ulovky = ref.watch(ulovkyProvider).value ?? const <Ulovek>[];
+    final nacteno = [honitbyProvider, planLovuProvider, ulovkyProvider].every((p) => ref.watch(p).hasValue);
     final h = honitby.where((x) => x.id == _honitbaId).firstOrNull ?? honitby.firstOrNull;
 
     final druhy = h == null
@@ -107,7 +109,9 @@ class _PlanLovuScreenState extends ConsumerState<PlanLovuScreen> {
               icon: const Icon(Icons.add),
               label: const Text('Přidat druh'),
             ),
-      body: h == null
+      body: !nacteno
+          ? const SizedBox.shrink()
+          : h == null
           ? PrazdnyStav(
               ikona: Icons.forest_outlined,
               text: 'Plán patří k honitbě. Nejdřív si ji uložte.',

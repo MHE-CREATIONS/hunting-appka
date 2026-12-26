@@ -17,8 +17,11 @@ import '../doby_lovu/druh_radek.dart' show KonecLovu, textDnes;
 import 'astro_grafy.dart';
 import 'meteo_bloky.dart';
 
-/// Přehled na dnešek: slunce a soumrak, měsíc, co se dnes smí lovit,
-/// počasí a vítr.
+/// Přehled na dnešek: počasí a vítr, slunce a soumrak, měsíc a co se dnes
+/// smí lovit.
+///
+/// Slunce, měsíc a doby lovu se počítají v telefonu, takže jsou vidět hned.
+/// Počasí má vlastní data ([meteoProvider]) a doplní se, jakmile dorazí.
 class DnesScreen extends ConsumerStatefulWidget {
   const DnesScreen({super.key});
 
@@ -27,18 +30,27 @@ class DnesScreen extends ConsumerStatefulWidget {
 }
 
 class _DnesScreenState extends ConsumerState<DnesScreen> {
-  late Timer _hodiny;
+  Timer? _hodiny;
   DateTime _ted = DateTime.now();
 
+  /// Časy na obrazovce běží po minutách. Když je otevřená jiná záložka,
+  /// [TickerMode] je vypnutý a hodiny stojí, aby zbytečně nebraly baterii.
   @override
-  void initState() {
-    super.initState();
-    _hodiny = Timer.periodic(const Duration(seconds: 30), (_) => setState(() => _ted = DateTime.now()));
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _hodiny?.cancel();
+    _hodiny = null;
+    if (!TickerMode.valuesOf(context).enabled) return;
+    _ted = DateTime.now();
+    _hodiny = Timer.periodic(const Duration(seconds: 10), (_) {
+      final ted = DateTime.now();
+      if (ted.minute != _ted.minute || ted.hour != _ted.hour) setState(() => _ted = ted);
+    });
   }
 
   @override
   void dispose() {
-    _hodiny.cancel();
+    _hodiny?.cancel();
     super.dispose();
   }
 
@@ -48,17 +60,7 @@ class _DnesScreenState extends ConsumerState<DnesScreen> {
     final Souradnice misto = vybrane != null
         ? (lat: vybrane.lat, lon: vybrane.lon)
         : ref.watch(posledniPolohaProvider).value ?? stredCR;
-    final slunce = vypoctiSlunce(_ted, misto.lat, misto.lon);
-    final barvy = Theme.of(context).colorScheme;
-    final cas = DateFormat.Hm('cs');
-    String f(DateTime? d) => d == null ? '–' : cas.format(d.toLocal());
-
-    final mesic = osvetleniMesice(_ted);
-    final casyM = casyMesice(_ted, misto.lat, misto.lon);
-    final druhyDnes = poDruzich(lzeLovitDnes(_ted));
-
-    final (popisHlavni, hlavniCas) = _dalsiUdalost(slunce);
-    final zbyva = hlavniCas?.toLocal().difference(_ted);
+    const mezera = SizedBox(height: 12);
 
     return Scaffold(
       appBar: AppBar(
@@ -73,127 +75,169 @@ class _DnesScreenState extends ConsumerState<DnesScreen> {
             const MeteoHlavicka(),
             const SizedBox(height: 16),
             const MeteoHodinyBlok(),
-            const SizedBox(height: 12),
+            mezera,
             const MeteoDlazdice(),
-            const SizedBox(height: 12),
-            Blok(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  NadpisBloku(
-                    'Slunce',
-                    Icons.wb_twilight,
-                    vpravo: zbyva == null || zbyva.isNegative
-                        ? null
-                        : Text(
-                            '$popisHlavni za ${_delka(zbyva)}',
-                            style: TextStyle(fontSize: 14, color: barvy.primary, fontWeight: FontWeight.w700),
-                          ),
-                  ),
-                  const SizedBox(height: 12),
-                  SlunecniKrivka(ted: _ted, lat: misto.lat, lon: misto.lon, vychod: slunce.vychod, zapad: slunce.zapad),
-                  const SizedBox(height: 12),
-                  Row(
-                    children: [
-                      _Cas('Svítání', f(slunce.obcanskyUsvit)),
-                      _Cas('Východ', f(slunce.vychod)),
-                      _Cas('Západ', f(slunce.zapad)),
-                      _Cas('Soumrak', f(slunce.obcanskySoumrak), zvyraznit: true),
-                    ],
-                  ),
-                ],
-              ),
-            ),
-            const SizedBox(height: 12),
-            Blok(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  const NadpisBloku('Měsíc', Icons.nightlight_outlined),
-                  const SizedBox(height: 12),
-                  Row(
-                    children: [
-                      MesicniKotouc(osvetleni: mesic, velikost: 64),
-                      const SizedBox(width: 16),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              mesic.nazevFaze.nazev,
-                              style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w600),
-                            ),
-                            Text(
-                              'Osvětleno ${(mesic.osvetleno * 100).round()} %',
-                              style: TextStyle(fontSize: 15, color: barvy.onSurfaceVariant),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 12),
-                  if (casyM.staleNad)
-                    Text('Celý den nad obzorem', style: TextStyle(fontSize: 15, color: barvy.onSurfaceVariant))
-                  else if (casyM.stalePod)
-                    Text('Celý den pod obzorem', style: TextStyle(fontSize: 15, color: barvy.onSurfaceVariant))
-                  else
-                    Row(
-                      children: [_Cas('Východ', f(casyM.vychod)), _Cas('Západ', f(casyM.zapad)), const Spacer(flex: 2)],
-                    ),
-                ],
-              ),
-            ),
-            const SizedBox(height: 12),
-            Blok(
-              onTap: () => context.go('/vice/doby-lovu'),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  NadpisBloku(
-                    'Dnes lze lovit',
-                    Icons.event_available,
-                    vpravo: Icon(Icons.chevron_right, color: barvy.onSurfaceVariant),
-                  ),
-                  const SizedBox(height: 8),
-                  const LegendaKategorii(),
-                  const SizedBox(height: 12),
-                  for (final s in SkupinaZvere.values)
-                    if ({
-                          for (final e in druhyDnes.entries)
-                            if (e.value.first.skupina == s) e.key: e.value,
-                        }
-                        case final druhy when druhy.isNotEmpty)
-                      _SkupinaDnes(key: ValueKey(s), skupina: s, druhy: druhy, den: _ted),
-                ],
-              ),
-            ),
+            mezera,
+            _SlunceBlok(ted: _ted, misto: misto),
+            mezera,
+            _MesicBlok(ted: _ted, misto: misto),
+            mezera,
+            _LzeLovitBlok(den: _ted),
           ],
         ),
+      ),
+    );
+  }
+}
+
+/// Čas ve dne, např. 7:58. Pomlčka = událost ten den nenastane.
+String _hodina(DateTime? d) => d == null ? '–' : DateFormat.Hm('cs').format(d.toLocal());
+
+class _SlunceBlok extends StatelessWidget {
+  const _SlunceBlok({required this.ted, required this.misto});
+
+  final DateTime ted;
+  final Souradnice misto;
+
+  @override
+  Widget build(BuildContext context) {
+    final barvy = Theme.of(context).colorScheme;
+    final slunce = vypoctiSlunce(ted, misto.lat, misto.lon);
+    final (popisHlavni, hlavniCas) = _dalsiUdalost(slunce);
+    final zbyva = hlavniCas?.toLocal().difference(ted);
+    return Blok(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          NadpisBloku(
+            'Slunce',
+            Icons.wb_twilight,
+            vpravo: zbyva == null || zbyva.isNegative
+                ? null
+                : Text(
+                    '$popisHlavni za ${_delka(zbyva)}',
+                    style: TextStyle(fontSize: 14, color: barvy.primary, fontWeight: FontWeight.w700),
+                  ),
+          ),
+          const SizedBox(height: 12),
+          SlunecniKrivka(ted: ted, lat: misto.lat, lon: misto.lon, vychod: slunce.vychod, zapad: slunce.zapad),
+          const SizedBox(height: 12),
+          Row(
+            children: [
+              _Cas('Svítání', _hodina(slunce.obcanskyUsvit)),
+              _Cas('Východ', _hodina(slunce.vychod)),
+              _Cas('Západ', _hodina(slunce.zapad)),
+              _Cas('Soumrak', _hodina(slunce.obcanskySoumrak), zvyraznit: true),
+            ],
+          ),
+        ],
       ),
     );
   }
 
   /// Nejbližší důležitá událost: východ, západ nebo konec soumraku.
   (String, DateTime?) _dalsiUdalost(SlunecniCasy s) {
-    final tedUtc = _ted.toUtc();
-    if (s.vychod != null && tedUtc.isBefore(s.vychod!)) return ('Východ', s.vychod);
-    if (s.zapad != null && tedUtc.isBefore(s.zapad!)) return ('Západ', s.zapad);
-    if (s.obcanskySoumrak != null && tedUtc.isBefore(s.obcanskySoumrak!)) {
-      return ('Soumrak', s.obcanskySoumrak);
+    final tedUtc = ted.toUtc();
+    for (final (nazev, cas) in [('Východ', s.vychod), ('Západ', s.zapad), ('Soumrak', s.obcanskySoumrak)]) {
+      if (cas != null && tedUtc.isBefore(cas)) return (nazev, cas);
     }
-    final vybrane = ref.read(meteoMistaProvider).vybrane;
-    final Souradnice misto = vybrane != null
-        ? (lat: vybrane.lat, lon: vybrane.lon)
-        : ref.read(posledniPolohaProvider).value ?? stredCR;
-    final zitra = vypoctiSlunce(_ted.add(const Duration(days: 1)), misto.lat, misto.lon);
-    return ('Východ', zitra.vychod);
+    return ('Východ', vypoctiSlunce(ted.add(const Duration(days: 1)), misto.lat, misto.lon).vychod);
   }
 
   static String _delka(Duration d) {
     final h = d.inHours;
     final m = d.inMinutes % 60;
     return h > 0 ? '$h h $m min' : '$m min';
+  }
+}
+
+class _MesicBlok extends StatelessWidget {
+  const _MesicBlok({required this.ted, required this.misto});
+
+  final DateTime ted;
+  final Souradnice misto;
+
+  @override
+  Widget build(BuildContext context) {
+    final barvy = Theme.of(context).colorScheme;
+    final mesic = osvetleniMesice(ted);
+    final casyM = casyMesice(ted, misto.lat, misto.lon);
+    return Blok(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const NadpisBloku('Měsíc', Icons.nightlight_outlined),
+          const SizedBox(height: 12),
+          Row(
+            children: [
+              MesicniKotouc(osvetleni: mesic, velikost: 64),
+              const SizedBox(width: 16),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(mesic.nazevFaze.nazev, style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w600)),
+                    Text(
+                      'Osvětleno ${(mesic.osvetleno * 100).round()} %',
+                      style: TextStyle(fontSize: 15, color: barvy.onSurfaceVariant),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 12),
+          if (casyM.staleNad)
+            Text('Celý den nad obzorem', style: TextStyle(fontSize: 15, color: barvy.onSurfaceVariant))
+          else if (casyM.stalePod)
+            Text('Celý den pod obzorem', style: TextStyle(fontSize: 15, color: barvy.onSurfaceVariant))
+          else
+            Row(
+              children: [
+                _Cas('Východ', _hodina(casyM.vychod)),
+                _Cas('Západ', _hodina(casyM.zapad)),
+                const Spacer(flex: 2),
+              ],
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Co se dnes smí lovit v běžné honitbě, po skupinách zvěře.
+class _LzeLovitBlok extends StatelessWidget {
+  const _LzeLovitBlok({required this.den});
+
+  final DateTime den;
+
+  @override
+  Widget build(BuildContext context) {
+    final barvy = Theme.of(context).colorScheme;
+    final druhyDnes = poDruzich(lzeLovitDnes(den));
+    return Blok(
+      onTap: () => context.go('/vice/doby-lovu'),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          NadpisBloku(
+            'Dnes lze lovit',
+            Icons.event_available,
+            vpravo: Icon(Icons.chevron_right, color: barvy.onSurfaceVariant),
+          ),
+          const SizedBox(height: 8),
+          const LegendaKategorii(),
+          const SizedBox(height: 12),
+          for (final s in SkupinaZvere.values)
+            if ({
+                  for (final e in druhyDnes.entries)
+                    if (e.value.first.skupina == s) e.key: e.value,
+                }
+                case final druhy when druhy.isNotEmpty)
+              _SkupinaDnes(key: ValueKey(s), skupina: s, druhy: druhy, den: den),
+        ],
+      ),
+    );
   }
 }
 

@@ -1,238 +1,23 @@
+/// Lokální databáze v telefonu: otevření, migrace, čtení a zápisy.
+///
+/// Všechno se ukládá hned do telefonu a funguje bez signálu. Tabulky jsou
+/// popsané v `tabulky.dart`.
+///
+/// Konvence názvů:
+///  - `sleduj…` vrací Stream, který po každé změně tabulky pošle nový seznam.
+///    Obrazovky ho čtou přes providery v `providers.dart`, nikdy přímo.
+///  - `uloz…` vloží nový záznam, nebo s vyplněným `id` upraví existující.
+///  - `uprav…` změní jen zadané sloupce, `smaz…` maže natrvalo.
+library;
+
 import 'package:drift/drift.dart';
 import 'package:drift_flutter/drift_flutter.dart';
 
 import 'nli/nli_klient.dart';
+import 'tabulky.dart';
 import 'typy.dart';
 
 part 'databaze.g.dart';
-
-/// Lokální databáze v telefonu (SQLite přes knihovnu Drift).
-///
-/// Vše se ukládá hned do telefonu a funguje bez signálu. Synchronizace se
-/// serverem přijde v pozdější etapě, proto má každý záznam čas vytvoření
-/// a změny.
-///
-/// Po změně tabulek je potřeba:
-///  1. zvýšit [schemaVersion] a doplnit migraci v [migration],
-///  2. spustit `dart run build_runner build`.
-
-mixin _Casy on Table {
-  DateTimeColumn get vytvoreno => dateTime().withDefault(currentDateAndTime)();
-  DateTimeColumn get zmeneno => dateTime().withDefault(currentDateAndTime)();
-}
-
-/// Honitba je střed datového modelu, všechno ostatní k ní patří.
-@DataClassName('Honitba')
-class Honitby extends Table with _Casy {
-  IntColumn get id => integer().autoIncrement()();
-  TextColumn get nazev => text().withLength(min: 1, max: 120)();
-
-  /// Kód honitby podle NLI (Národní lesnický institut).
-  TextColumn get kod => text().nullable()();
-  TextColumn get typ => textEnum<TypHonitby>().withDefault(Constant(TypHonitby.honitba.name))();
-
-  /// Hranice jako GeoJSON (Polygon, WGS 84).
-  TextColumn get hraniceGeojson => text().nullable()();
-
-  /// Výměra v hektarech podle NLI (od verze schématu 2).
-  RealColumn get vymeraHa => real().nullable()();
-  TextColumn get poznamka => text().nullable()();
-
-  // Uživatel honitby, objednavatel vyšetření na SVÚ (od verze schématu 3).
-  TextColumn get uzivatelNazev => text().nullable()();
-  TextColumn get uzivatelAdresa => text().nullable()();
-  TextColumn get uzivatelPsc => text().nullable()();
-  TextColumn get uzivatelIc => text().nullable()();
-  TextColumn get uzivatelDic => text().nullable()();
-  TextColumn get uzivatelTelefon => text().nullable()();
-  TextColumn get uzivatelEmail => text().nullable()();
-  TextColumn get okres => text().nullable()();
-
-  /// Barva hranice na mapě jako ARGB číslo (od verze schématu 4).
-  IntColumn get barva => integer().nullable()();
-}
-
-/// Vlastní části honitby: úseky, leče, klidové zóny a podobně.
-@DataClassName('Zona')
-class Zony extends Table with _Casy {
-  IntColumn get id => integer().autoIncrement()();
-  IntColumn get honitbaId => integer().references(Honitby, #id, onDelete: KeyAction.cascade)();
-  TextColumn get nazev => text().withLength(min: 1, max: 120)();
-  TextColumn get typ => textEnum<TypZony>()();
-  TextColumn get polygonGeojson => text()();
-
-  /// Barva jako ARGB číslo.
-  IntColumn get barva => integer().nullable()();
-  TextColumn get poznamka => text().nullable()();
-}
-
-/// Myslivecká zařízení a další body zájmu (POI).
-@DataClassName('Zarizeni')
-class ZarizeniTabulka extends Table with _Casy {
-  @override
-  String get tableName => 'zarizeni';
-
-  IntColumn get id => integer().autoIncrement()();
-  IntColumn get honitbaId => integer().nullable().references(Honitby, #id, onDelete: KeyAction.setNull)();
-  TextColumn get typ => textEnum<TypZarizeni>()();
-  TextColumn get nazev => text().withLength(min: 1, max: 120)();
-  RealColumn get lat => real()();
-  RealColumn get lon => real()();
-  TextColumn get stav => text().nullable()();
-  TextColumn get poznamka => text().nullable()();
-
-  /// Odhad denní spotřeby pro plánovač doplňování (např. 2 kg za den).
-  RealColumn get denniSpotreba => real().nullable()();
-  TextColumn get jednotka => text().nullable()();
-}
-
-/// Záznam o doplnění zařízení (vnadiště, krmelec, slanisko…).
-@DataClassName('Doplneni')
-class DoplneniTabulka extends Table with _Casy {
-  @override
-  String get tableName => 'doplneni';
-
-  IntColumn get id => integer().autoIncrement()();
-  IntColumn get zarizeniId => integer().references(ZarizeniTabulka, #id, onDelete: KeyAction.cascade)();
-  DateTimeColumn get datum => dateTime()();
-  TextColumn get material => text()();
-  RealColumn get mnozstvi => real()();
-  TextColumn get jednotka => text().withDefault(const Constant('kg'))();
-
-  /// Kolik zbývalo při kontrole, z toho se upřesní spotřeba.
-  RealColumn get zbytek => real().nullable()();
-  TextColumn get poznamka => text().nullable()();
-}
-
-/// Plomby vydané orgánem státní správy myslivosti (§ 49 odst. 1 zákona o myslivosti).
-@DataClassName('Plomba')
-class Plomby extends Table with _Casy {
-  IntColumn get id => integer().autoIncrement()();
-  TextColumn get serie => text().nullable()();
-  TextColumn get cislo => text()();
-  IntColumn get rok => integer()();
-
-  /// Pro jaký druh plomba je (když je to na plombě nebo ve výdejce uvedeno).
-  TextColumn get druh => text().nullable()();
-  TextColumn get stav => textEnum<StavPlomby>().withDefault(Constant(StavPlomby.volna.name))();
-  TextColumn get poznamka => text().nullable()();
-}
-
-/// Ulovený, dohledaný nebo nalezený kus.
-@DataClassName('Ulovek')
-class Ulovky extends Table with _Casy {
-  IntColumn get id => integer().autoIncrement()();
-  IntColumn get honitbaId => integer().nullable().references(Honitby, #id, onDelete: KeyAction.setNull)();
-  DateTimeColumn get datum => dateTime()();
-  TextColumn get druh => text()();
-  TextColumn get kategorie => text().nullable()();
-  TextColumn get pohlavi => textEnum<Pohlavi>().withDefault(Constant(Pohlavi.neurceno.name))();
-
-  /// Věková třída samce spárkaté zvěře, 1 až 3 (od verze schématu 5).
-  IntColumn get vekovaTrida => integer().nullable()();
-  TextColumn get zpusob => textEnum<ZpusobUlovku>().withDefault(Constant(ZpusobUlovku.individualni.name))();
-
-  /// Hmotnost vyvrženého kusu v kg.
-  RealColumn get hmotnostKg => real().nullable()();
-  RealColumn get lat => real().nullable()();
-  RealColumn get lon => real().nullable()();
-  IntColumn get plombaId => integer().nullable().references(Plomby, #id, onDelete: KeyAction.setNull)();
-  TextColumn get lovec => text().nullable()();
-  TextColumn get cisloPovolenky => text().nullable()();
-
-  // Prohlídka proškolenou osobou (zákon 166/1999 Sb. ve znění od 1. 4. 2025).
-  DateTimeColumn get prohlidkaDatum => dateTime().nullable()();
-  TextColumn get proskolenaOsoba => text().nullable()();
-  TextColumn get proskolenaOsobaCislo => text().nullable()();
-  BoolColumn get riziko => boolean().withDefault(const Constant(false))();
-  TextColumn get poznamka => text().nullable()();
-}
-
-/// Vyšetření na svalovce (trichinely) a uložený protokol.
-@DataClassName('Vysetreni')
-class VysetreniTabulka extends Table with _Casy {
-  @override
-  String get tableName => 'vysetreni';
-
-  IntColumn get id => integer().autoIncrement()();
-  IntColumn get ulovekId => integer().references(Ulovky, #id, onDelete: KeyAction.cascade)();
-  DateTimeColumn get odebrano => dateTime()();
-  TextColumn get metoda =>
-      textEnum<MetodaVysetreni>().withDefault(Constant(MetodaVysetreni.traviciAkreditovana.name))();
-  TextColumn get laborator => text().nullable()();
-  TextColumn get cisloProtokolu => text().nullable()();
-  BoolColumn get pirko => boolean().withDefault(const Constant(true))();
-  TextColumn get vysledek => textEnum<VysledekVysetreni>().withDefault(Constant(VysledekVysetreni.ceka.name))();
-  DateTimeColumn get datumVysledku => dateTime().nullable()();
-
-  /// Cesta k souboru protokolu (PDF nebo fotka) v úložišti aplikace.
-  TextColumn get protokolSoubor => text().nullable()();
-  TextColumn get poznamka => text().nullable()();
-}
-
-/// Naložení s kusem: vlastní spotřeba, prodej v kůži, výkup, likvidace.
-/// Jeden kus může mít víc záznamů (např. prodej více spotřebitelům).
-@DataClassName('Nalozeni')
-class NalozeniTabulka extends Table with _Casy {
-  @override
-  String get tableName => 'nalozeni';
-
-  IntColumn get id => integer().autoIncrement()();
-  IntColumn get ulovekId => integer().references(Ulovky, #id, onDelete: KeyAction.cascade)();
-  TextColumn get typ => textEnum<TypNalozeni>()();
-  TextColumn get odberatelTyp => textEnum<OdberatelVKuzi>().nullable()();
-  DateTimeColumn get datum => dateTime()();
-
-  /// Jméno nebo firma odběratele, u likvidace asanační podnik.
-  TextColumn get odberatel => text().nullable()();
-  TextColumn get odberatelAdresa => text().nullable()();
-  RealColumn get mnozstviKg => real().nullable()();
-  RealColumn get cenaKc => real().nullable()();
-  TextColumn get doklad => text().nullable()();
-  TextColumn get poznamka => text().nullable()();
-}
-
-/// Doklady a termíny: lovecký lístek, povolenka, pojištění, zbrojní průkaz…
-@DataClassName('Doklad')
-class Doklady extends Table with _Casy {
-  IntColumn get id => integer().autoIncrement()();
-  TextColumn get typ => textEnum<TypDokladu>()();
-
-  /// Vlastní název (u typu Jiný doklad, nebo upřesnění).
-  TextColumn get nazev => text().nullable()();
-  TextColumn get cislo => text().nullable()();
-  TextColumn get vydal => text().nullable()();
-  DateTimeColumn get platnostOd => dateTime().nullable()();
-
-  /// Konec platnosti. Prázdné = platí bez omezení.
-  DateTimeColumn get platnostDo => dateTime().nullable()();
-
-  /// Cesta k PDF nebo fotce dokladu v úložišti aplikace.
-  TextColumn get soubor => text().nullable()();
-  TextColumn get poznamka => text().nullable()();
-}
-
-/// Plán lovu: počet kusů pro honitbu, hospodářský rok, druh a řádek plánu
-/// (od verze schématu 5). Řádky popisuje `plan_lovu.dart`.
-@DataClassName('PolozkaPlanuLovu')
-class PlanLovuTabulka extends Table with _Casy {
-  @override
-  String get tableName => 'plan_lovu';
-
-  IntColumn get id => integer().autoIncrement()();
-  IntColumn get honitbaId => integer().references(Honitby, #id, onDelete: KeyAction.cascade)();
-
-  /// Rok, ve kterém hospodářský rok začíná (2026 = 1. 4. 2026 – 31. 3. 2027).
-  IntColumn get sezona => integer()();
-  TextColumn get druh => text()();
-  TextColumn get polozka => text()();
-  IntColumn get kusu => integer()();
-
-  @override
-  List<Set<Column>> get uniqueKeys => [
-    {honitbaId, sezona, druh, polozka},
-  ];
-}
 
 @DriftDatabase(
   tables: [
@@ -254,12 +39,20 @@ class Databaze extends _$Databaze {
   @override
   int get schemaVersion => 5;
 
+  /// Převod databáze ze starší verze aplikace. Kroky jdou po sobě, takže
+  /// telefon s verzí 2 projde 3, 4 i 5. Hotové kroky už neměňte, jen přidávejte.
+  ///
+  /// Testovací sestavení se instalují přes sebe i pozpátku. Starší sestavení
+  /// přitom jen sníží číslo verze a nové sloupce v souboru nechá. Krok proto
+  /// může narazit na sloupec, který už existuje, a [_pridejSloupec] ho přeskočí.
+  /// `createTable` totéž řeší sám (CREATE TABLE IF NOT EXISTS).
   @override
   MigrationStrategy get migration => MigrationStrategy(
     onCreate: (m) => m.createAll(),
     onUpgrade: (m, z, na) async {
-      if (z < 2) await m.addColumn(honitby, honitby.vymeraHa);
+      if (z < 2) await _pridejSloupec(m, honitby, honitby.vymeraHa);
       if (z < 3) {
+        // Uživatel honitby (pro objednávku na SVÚ) a celá evidence úlovků.
         for (final sloupec in [
           honitby.uzivatelNazev,
           honitby.uzivatelAdresa,
@@ -270,7 +63,7 @@ class Databaze extends _$Databaze {
           honitby.uzivatelEmail,
           honitby.okres,
         ]) {
-          await m.addColumn(honitby, sloupec);
+          await _pridejSloupec(m, honitby, sloupec);
         }
         await m.createTable(plomby);
         await m.createTable(ulovky);
@@ -278,23 +71,48 @@ class Databaze extends _$Databaze {
         await m.createTable(nalozeniTabulka);
       }
       if (z < 4) {
-        await m.addColumn(honitby, honitby.barva);
+        await _pridejSloupec(m, honitby, honitby.barva);
         await m.createTable(doklady);
       }
       if (z < 5) {
-        // Sloupec může existovat i ve verzi 4, když se mezitím nainstalovalo
-        // testovací sestavení se starší databází.
-        final sloupce = await customSelect('PRAGMA table_info(ulovky)').get();
-        if (!sloupce.any((r) => r.read<String>('name') == 'vekova_trida')) {
-          await m.addColumn(ulovky, ulovky.vekovaTrida);
-        }
+        await _pridejSloupec(m, ulovky, ulovky.vekovaTrida);
         await m.createTable(planLovuTabulka);
       }
     },
     beforeOpen: (details) async {
+      // SQLite kontrolu vazeb (cascade, setNull) sám nezapíná.
       await customStatement('PRAGMA foreign_keys = ON');
     },
   );
+
+  Future<void> _pridejSloupec(Migrator m, TableInfo<Table, Object?> tabulka, GeneratedColumn sloupec) async {
+    final existujici = await customSelect('PRAGMA table_info(${tabulka.actualTableName})').get();
+    if (existujici.any((r) => r.read<String>('name') == sloupec.name)) return;
+    await m.addColumn(tabulka, sloupec);
+  }
+
+  // Údržba (volá ji `udrzba.dart`)
+
+  /// Názvy všech příloh, na které odkazuje nějaký záznam. Jen názvy bez složky:
+  /// na iPhonu se cesta ke složce aplikace po aktualizaci mění.
+  Future<Set<String>> pouzitePrilohy() async {
+    final radky = await customSelect(
+      'SELECT soubor AS cesta FROM doklady WHERE soubor IS NOT NULL '
+      'UNION SELECT protokol_soubor FROM vysetreni WHERE protokol_soubor IS NOT NULL '
+      'UNION SELECT doklad FROM nalozeni WHERE doklad IS NOT NULL',
+    ).get();
+    return {for (final r in radky) r.read<String>('cesta').split('/').last};
+  }
+
+  /// Vrátí telefonu místo po smazaných záznamech. SQLite ho jinak drží
+  /// v souboru dál. Přepisuje celý soubor, proto až od [odBajtu] volného místa.
+  Future<bool> zmensiSoubor({int odBajtu = 512 * 1024}) async {
+    Future<int> pragma(String nazev) async => (await customSelect('PRAGMA $nazev').getSingle()).read<int>(nazev);
+    final volne = await pragma('freelist_count') * await pragma('page_size');
+    if (volne < odBajtu) return false;
+    await customStatement('VACUUM');
+    return true;
+  }
 
   // Zařízení a POI
 
@@ -341,7 +159,12 @@ class Databaze extends _$Databaze {
     String? uzivatelPsc,
     String? uzivatelIc,
   }) async {
-    final existujici = await (select(honitby)..where((t) => t.kod.equals(kod))).getSingleOrNull();
+    final existujici =
+        await (select(honitby)
+              ..where((t) => t.kod.equals(kod))
+              // Kód jde přepsat i ručně, takže ho můžou mít dvě honitby.
+              ..limit(1))
+            .getSingleOrNull();
     Value<String?> doplnit(String? stavajici, String? nova) =>
         (stavajici == null || stavajici.trim().isEmpty) && nova != null ? Value(nova) : const Value.absent();
     if (existujici != null) {
@@ -396,7 +219,8 @@ class Databaze extends _$Databaze {
       (select(plomby)..orderBy([(t) => OrderingTerm.desc(t.rok), (t) => OrderingTerm.asc(t.cislo)])).watch();
 
   /// Přidá řadu plomb, např. čísla 101 až 120. Čísla se ukládají jako text,
-  /// aby se zachovaly úvodní nuly (0101).
+  /// aby se zachovaly úvodní nuly (0101). Plomby, které už v evidenci jsou
+  /// (stejná série, číslo a rok), přeskočí. Vrací počet přidaných.
   Future<int> pridejPlomby({String? serie, required String od, String? doCisla, required int rok, String? druh}) async {
     final cisla = <String>[];
     final a = int.tryParse(od);
@@ -408,6 +232,11 @@ class Databaze extends _$Databaze {
     } else {
       cisla.add(od);
     }
+    final evidovane = {
+      for (final p in await (select(plomby)..where((t) => t.rok.equals(rok))).get())
+        if (p.serie == serie) p.cislo,
+    };
+    cisla.removeWhere(evidovane.contains);
     await batch((d) {
       d.insertAll(plomby, [
         for (final c in cisla) PlombyCompanion.insert(serie: Value(serie), cislo: c, rok: rok, druh: Value(druh)),

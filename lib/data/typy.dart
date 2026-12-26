@@ -1,3 +1,10 @@
+/// Výčty hodnot pro databázi (druhy zařízení, stavy plomb, výsledky vyšetření…).
+///
+/// Do databáze se ukládá `name`, tedy název hodnoty v kódu
+/// (např. `vnadiste`). Přejmenovat ho znamená ztratit uložená data. Český popisek
+/// `nazev` měnit můžete.
+library;
+
 import 'package:material_ui/material_ui.dart';
 
 /// Druhy mysliveckých zařízení a POI podle návrhu v0.1 (modul 3).

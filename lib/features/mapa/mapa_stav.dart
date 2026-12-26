@@ -1,3 +1,7 @@
+/// Stav mapy sdílený mezi obrazovkami: zapnuté vrstvy, viditelný výřez a cíl,
+/// na který se má mapa posunout.
+library;
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/geo.dart';

@@ -2,8 +2,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../../core/geo.dart';
 import '../../core/poloha.dart';
+import '../../data/barvy_honiteb.dart';
 import '../../data/meteo/meteo_mista.dart';
 import '../../data/providers.dart';
 
@@ -249,15 +249,14 @@ Future<void> _pridej(BuildContext context, WidgetRef ref) async {
       final seznam = ref.read(honitbyProvider).value ?? const [];
       final h = await _vyberZeSeznamu(context, 'Honitba', [
         for (final h in seznam)
-          if (h.hraniceGeojson != null)
-            if (Polygon.zGeojson(h.hraniceGeojson!).obalka case final o)
-              (
-                nazev: h.nazev,
-                popis: h.typ.nazev,
-                ikona: Icons.forest_outlined,
-                lat: (o.jih + o.sever) / 2,
-                lon: (o.zapad + o.vychod) / 2,
-              ),
+          if (h.tvar?.obalka case final o?)
+            (
+              nazev: h.nazev,
+              popis: h.typ.nazev,
+              ikona: Icons.forest_outlined,
+              lat: (o.jih + o.sever) / 2,
+              lon: (o.zapad + o.vychod) / 2,
+            ),
       ]);
       if (h != null && context.mounted) await ulozMistoProPocasi(context, ref, lat: h.lat, lon: h.lon, navrh: h.nazev);
     case _Zdroj.mapa:

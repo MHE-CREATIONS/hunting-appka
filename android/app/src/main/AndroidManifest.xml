@@ -8,6 +8,8 @@
     <application
         android:label="HuntXP"
         android:name="${applicationName}"
+        android:dataExtractionRules="@xml/pravidla_zalohy"
+        android:fullBackupContent="@xml/pravidla_zalohy_stara"
         android:icon="@mipmap/ic_launcher">
         <activity
             android:name=".MainActivity"

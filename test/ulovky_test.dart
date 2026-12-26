@@ -36,6 +36,16 @@ void main() {
     expect(p.every((x) => x.stav == StavPlomby.volna), isTrue);
   });
 
+  test('stejná plomba se do evidence nepřidá dvakrát', () async {
+    await db.pridejPlomby(serie: 'A', od: '1', doCisla: '3', rok: 2026);
+    expect(await db.pridejPlomby(serie: 'A', od: '2', doCisla: '5', rok: 2026), 2);
+    expect(await db.pridejPlomby(serie: 'A', od: '1', rok: 2026), 0);
+    // Jiná série nebo rok je jiná plomba.
+    expect(await db.pridejPlomby(od: '1', rok: 2026), 1);
+    expect(await db.pridejPlomby(serie: 'A', od: '1', rok: 2027), 1);
+    expect(await db.sledujPlomby().first, hasLength(7));
+  });
+
   test('plomba přidělená úlovku je použitá, po smazání úlovku zase volná', () async {
     await db.pridejPlomby(od: '7', rok: 2026);
     final plomba = (await db.sledujPlomby().first).single;

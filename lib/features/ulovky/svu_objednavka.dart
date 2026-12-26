@@ -1,4 +1,3 @@
-import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:drift/drift.dart' show Value;
@@ -10,13 +9,14 @@ import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
 import 'package:share_plus/share_plus.dart';
 
+import '../../core/formaty.dart';
 import '../../data/databaze.dart';
 import '../../data/providers.dart';
 import '../../data/typy.dart';
 import '../../data/zverina.dart';
 import '../../widgets/spolecne.dart';
 import '../honitby/honitby_screen.dart' show upravUzivateleHonitby;
-import 'soubory.dart';
+import '../../data/soubory.dart';
 import 'ulovek_detail.dart' show nazevUlovku;
 import 'ulovek_formular.dart';
 
@@ -200,11 +200,10 @@ class _SvuObjednavkaScreenState extends ConsumerState<SvuObjednavkaScreen> {
     setState(() => _pracuji = true);
     try {
       final data = await vytvorPdfObjednavky(o);
-      final slozka = await Dokumenty.slozka('objednavky');
+      // Aplikace objednávku dál nepotřebuje, jen ji předá ke sdílení. Znovu se
+      // dá kdykoli vytvořit, proto stačí dočasný soubor.
       final d = o.datum;
-      final soubor = File(
-        '${slozka.path}/objednavka_svu_${d.year}-${d.month}-${d.day}_${d.millisecondsSinceEpoch}.pdf',
-      );
+      final soubor = await Dokumenty.docasny('objednavka_svu_${d.year}-${d.month}-${d.day}.pdf');
       await soubor.writeAsBytes(data);
       if (_zalozitVysetreni) {
         final db = ref.read(databazeProvider);
@@ -215,7 +214,7 @@ class _SvuObjednavkaScreenState extends ConsumerState<SvuObjednavkaScreen> {
             VysetreniTabulkaCompanion(
               ulovekId: Value(k.id),
               odebrano: Value(DateTime.now()),
-              laborator: Value(_laborator.text.trim().isEmpty ? null : _laborator.text.trim()),
+              laborator: Value(textNeboNull(_laborator)),
             ),
           );
         }

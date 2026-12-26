@@ -13,20 +13,21 @@ Novou verzi nainstalujete stejně, přes tu starou. Uložená data v telefonu z�
 
 Testovací verze z rozpracovaných změn (pull requestů) jsou v [seznamu vydání](https://github.com/mhe-creations/hunting-appka/releases) jako *Test PR #…*.
 
-## Co aplikace zatím umí (kostra, verze 0.1)
+## Co aplikace umí
 
-- **Mapa** (OpenStreetMap), tmavá i světlá, s přepnutím na ortofoto ČÚZK a vrstvou hranic honiteb od NLI.
-- **Offline mapa**: *Více → Offline mapy* stáhne aktuální výřez mapy do telefonu.
-- **Zařízení a místa**: dlouhým stiskem na mapě přidáte posed, vnadiště, krmelec, slanisko, fotopast a další. Ukládají se do telefonu.
-- **Dnes**: východ a západ slunce a občanský soumrak pro vaši polohu, počítané v telefonu.
-- **Plán lovu**: počty z odsouhlaseného plánu podle honitby, hospodářského roku a věkových tříd. Plnění se počítá samo z úlovků (*Deník* nebo *Více → Plán lovu*).
-- **Vzhled**: tmavý (výchozí), noční červený a denní režim. Noční režim jde přepnout i tlačítkem s měsícem přímo na mapě.
+- **Mapa**: turistická, topografická (ČÚZK), základní a ortofoto. Vrstvy hranice honiteb (NLI), katastr a vlastní zařízení. Noční červený režim jedním tlačítkem.
+- **Offline mapy**: *Více → Offline mapy* stáhne viditelný výřez i s hranicemi honiteb.
+- **Honitby**: vyhledání v evidenci NLI, uložení přesné hranice a údajů uživatele do telefonu.
+- **Zařízení a místa**: dlouhým stiskem na mapě přidáte posed, vnadiště, krmelec a další. U doplňovaných zařízení aplikace odhadne, kdy zásoba dojde.
+- **Dnes**: počasí a vítr (Open-Meteo), slunce, měsíc a co se dnes smí lovit.
+- **Deník**: úlovky s plombou, prohlídkou, vyšetřením na svalovce a naložením, objednávka vyšetření pro SVÚ v PDF, plán lovu a jeho plnění.
+- **Evidence**: doklady s hlídáním platnosti a přílohami, plomby.
 
-Ostatní části (honitby, doklady, úlovky, nástřel, doby lovu, meteo) jsou připravené jako místa v aplikaci a přibývají postupně po modulech.
+Zatím chybí nástřel a dosled, pozorování, zóny v honitbě a synchronizace mezi telefony.
 
 ## Jak vývoj probíhá
 
-Každá změna přijde jako pull request. GitHub ji automaticky zkontroluje, otestuje a sestaví APK (workflow *Sestavení pro Android*). Po schválení a sloučení do větve `main` vznikne nové vydání k instalaci.
+Každá změna přijde jako pull request. GitHub ji automaticky zkontroluje, otestuje a sestaví APK (workflow *Sestavení pro Android*). Po schválení a sloučení do větve `main` vznikne nové vydání k instalaci. Drží se posledních 5 vydání, testovací vydání zmizí po uzavření pull requestu.
 
 Workflow *Kontrola mapových zdrojů* jednou týdně ověří, že mapové služby odpovídají.
 
@@ -34,13 +35,7 @@ Workflow *Kontrola mapových zdrojů* jednou týdně ověří, že mapové služ
 
 - Flutter 3.50 (Dart 3.14), Material přes balíček `material_ui`.
 - Mapa: `maplibre_gl`. Databáze: Drift (SQLite). Stav: Riverpod. Navigace: go_router.
-- Struktura:
-  - `lib/app/` aplikace, navigace a spodní lišta
-  - `lib/theme/` barvy MHE a tři motivy
-  - `lib/data/` databáze a typy záznamů
-  - `lib/core/` poloha, výpočet slunce
-  - `lib/features/` obrazovky po modulech
-- Po změně tabulek v `lib/data/databaze.dart` spusťte `dart run build_runner build` a zvyšte `schemaVersion`.
+- Kde co v kódu je a jak udělat běžné úpravy: **[Průvodce kódem](docs/pruvodce-kodem.md)**.
 - Kontroly: `flutter analyze` a `flutter test`.
 
 ### Podpis APK

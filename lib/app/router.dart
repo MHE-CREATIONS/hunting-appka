@@ -1,3 +1,10 @@
+/// Seznam obrazovek a jejich adres.
+///
+/// Záložky dole (Mapa, Dnes, Deník, Více) si pamatují svůj stav. Záložka se
+/// vytvoří, až když ji uživatel poprvé otevře. Novou obrazovku přidejte jako
+/// `GoRoute` do větve záložky, do které patří.
+library;
+
 import 'package:go_router/go_router.dart';
 
 import '../features/denik/denik_screen.dart';

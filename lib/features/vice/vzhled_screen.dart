@@ -5,6 +5,7 @@ import '../../theme/motiv_controller.dart';
 import '../../theme/motivy.dart';
 import '../../widgets/spolecne.dart';
 
+/// Volba motivu.
 class VzhledScreen extends ConsumerWidget {
   const VzhledScreen({super.key});
 

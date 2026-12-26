@@ -2,7 +2,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../../data/databaze.dart';
 import '../../data/doby_lovu.dart';
 import '../../data/plan_lovu.dart';
 import '../../data/providers.dart';
@@ -66,9 +65,11 @@ class PlanLovuKarta extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final honitby = ref.watch(honitbyProvider).value ?? const <Honitba>[];
-    final plan = ref.watch(planLovuProvider).value ?? const <PolozkaPlanuLovu>[];
-    final ulovky = ref.watch(ulovkyProvider).value ?? const <Ulovek>[];
+    final honitby = ref.watch(honitbyProvider).value;
+    final plan = ref.watch(planLovuProvider).value;
+    final ulovky = ref.watch(ulovkyProvider).value;
+    // Bez všech tří by karta problikla jako „Zatím nezadaný“ nebo s nulami.
+    if (honitby == null || plan == null || ulovky == null) return const SizedBox(height: 72);
     final barvy = Theme.of(context).colorScheme;
     final text = Theme.of(context).textTheme;
     final sezona = sezonaDne(DateTime.now());

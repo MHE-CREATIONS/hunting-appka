@@ -1,13 +1,11 @@
-import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/formaty.dart';
 import '../../data/doby_lovu.dart';
 import '../../widgets/ikony_zvere.dart';
 
 const _kategorie = [KategorieLovu.samec, KategorieLovu.samice, KategorieLovu.mlade];
 const _odsazeni = EdgeInsets.symmetric(horizontal: 12, vertical: 12);
-
-String _datum(DateTime d) => DateFormat('d. M.', 'cs').format(d);
 
 /// Upozornění na blížící se konec doby lovu, nebo null.
 String? textKonce(List<DobaLovu> pravidla, DateTime den, {int doDni = 14}) {
@@ -65,8 +63,8 @@ class KonecLovu extends StatelessWidget {
 /// Kdy se pravidlo loví z pohledu dneška: do kdy, celoročně, nebo od kdy.
 String textDnes(DobaLovu p, DateTime den) {
   final o = p.platiK(den) ? p.obdobiK(den) : null;
-  if (o == null) return 'od ${_datum(p.pristiZacatek(den))}';
-  return o.celorocne ? 'celoročně' : 'do ${_datum(o.konecPro(den))}';
+  if (o == null) return 'od ${formatDatumBezRoku(p.pristiZacatek(den))}';
+  return o.celorocne ? 'celoročně' : 'do ${formatDatumBezRoku(o.konecPro(den))}';
 }
 
 class _Hlavicka extends StatelessWidget {

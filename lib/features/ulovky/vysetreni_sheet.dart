@@ -2,11 +2,11 @@ import 'package:drift/drift.dart' show Value;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/formaty.dart';
 import '../../data/databaze.dart';
 import '../../data/providers.dart';
 import '../../data/typy.dart';
-import 'soubory.dart';
-import 'ulovek_formular.dart';
+import '../../data/soubory.dart';
 
 /// Záznam vyšetření na svalovce a připojení protokolu z laboratoře.
 Future<void> ukazVysetreni(BuildContext context, {required int ulovekId, Vysetreni? vysetreni}) =>
@@ -44,7 +44,6 @@ class _VysetreniSheetState extends ConsumerState<_VysetreniSheet> {
   }
 
   Future<void> _uloz() async {
-    String? t(TextEditingController c) => c.text.trim().isEmpty ? null : c.text.trim();
     await ref
         .read(databazeProvider)
         .ulozVysetreni(
@@ -52,8 +51,8 @@ class _VysetreniSheetState extends ConsumerState<_VysetreniSheet> {
             ulovekId: Value(widget.ulovekId),
             odebrano: Value(_odebrano),
             metoda: Value(_metoda),
-            laborator: Value(t(_laborator)),
-            cisloProtokolu: Value(t(_protokol)),
+            laborator: Value(textNeboNull(_laborator)),
+            cisloProtokolu: Value(textNeboNull(_protokol)),
             pirko: Value(_pirko),
             vysledek: Value(_vysledek),
             datumVysledku: Value(_vysledek == VysledekVysetreni.ceka ? null : (_datumVysledku ?? DateTime.now())),
@@ -132,7 +131,7 @@ class _VysetreniSheetState extends ConsumerState<_VysetreniSheet> {
                 title: Text(_soubor == null ? 'Připojit protokol (PDF nebo fotka)' : Dokumenty.jmeno(_soubor!)),
                 onTap: _soubor == null
                     ? () async {
-                        final c = await Dokumenty.vyberAUloz('protokoly', 'protokol');
+                        final c = await Dokumenty.vyberAUloz(Dokumenty.slozkaProtokoly, 'protokol');
                         if (c != null) setState(() => _soubor = c);
                       }
                     : () => Dokumenty.otevri(_soubor!),

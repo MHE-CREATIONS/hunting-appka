@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 
 import 'mapa_stav.dart';
 
+/// List Vrstvy mapy: podklad a co se přes něj kreslí.
 Future<void> ukazVrstvy(BuildContext context) =>
     showModalBottomSheet<void>(context: context, isScrollControlled: true, builder: (_) => const _VrstvySheet());
 

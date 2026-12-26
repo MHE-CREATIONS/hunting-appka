@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Záloha aplikace na Google účet (Android 12 a novější). Google zálohuje
+     nejvýš 25 MB na aplikaci a větší zálohu odmítne celou. Stažené mapy jdou
+     stáhnout znovu, proto se vynechávají a záznamy se do zálohy vejdou. -->
+<data-extraction-rules>
+    <cloud-backup>
+        <exclude domain="file" path="mbgl-offline.db" />
+        <exclude domain="file" path="mbgl-offline.db-wal" />
+        <exclude domain="file" path="mbgl-offline.db-shm" />
+        <exclude domain="file" path="mbgl-offline.db-journal" />
+    </cloud-backup>
+</data-extraction-rules>

@@ -6,6 +6,7 @@ import '../../data/providers.dart';
 import '../../widgets/spolecne.dart';
 import '../doklady/doklady_screen.dart';
 
+/// Rozcestník Více. Číslo u dokladů = kolik jich končí nebo už neplatí.
 class ViceScreen extends ConsumerWidget {
   const ViceScreen({super.key});
 

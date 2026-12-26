@@ -21,12 +21,12 @@ List<Polygon> parsujSvgHonitby(String svg, Vyrez vyrez, {required int sirkaPx, r
   };
 
   // Jen cesty, na které odkazuje některá vrstva (ne logo ani pozadí).
-  final pouzite = <String>[];
+  final pouzite = <String>{};
   for (final u in dokument.findAllElements('use')) {
     final odkaz = u.getAttribute('href', namespaceUri: 'http://www.w3.org/1999/xlink') ?? u.getAttribute('xlink:href');
     if (odkaz == null || !odkaz.startsWith('#')) continue;
     final id = odkaz.substring(1);
-    if (cesty.containsKey(id) && !pouzite.contains(id)) pouzite.add(id);
+    if (cesty.containsKey(id)) pouzite.add(id);
   }
 
   final stupnuNaPxX = (vyrez.vychod - vyrez.zapad) / sirkaPx;
@@ -43,6 +43,7 @@ List<Polygon> parsujSvgHonitby(String svg, Vyrez vyrez, {required int sirkaPx, r
   ].where((p) => p.prstence.isNotEmpty).toList();
 }
 
+final _prikaz = RegExp(r'^[A-Za-z]$');
 final _tokeny = RegExp(r'[MmLlHhVvZz]|[-+]?(?:\d+\.?\d*|\.\d+)(?:[eE][-+]?\d+)?');
 
 /// Rozloží SVG cestu na uzavřené prstence bodů (x, y) v pixelech.
@@ -58,7 +59,7 @@ List<List<(double, double)>> parsujSvgCestu(String d) {
   var i = 0;
 
   double cislo() => double.parse(tokeny[i++]);
-  bool jeCislo(int j) => j < tokeny.length && !RegExp(r'^[A-Za-z]$').hasMatch(tokeny[j]);
+  bool jeCislo(int j) => j < tokeny.length && !_prikaz.hasMatch(tokeny[j]);
 
   void uzavri() {
     if (aktualni.isNotEmpty) prstence.add(aktualni);

@@ -2,12 +2,13 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/formaty.dart';
 import '../../data/databaze.dart';
 import '../../data/providers.dart';
 import '../../data/typy.dart';
 import '../../widgets/spolecne.dart';
 import '../ulovky/ulovek_detail.dart' show nazevUlovku;
-import '../ulovky/ulovek_formular.dart' show formatDatum, popisPlomby;
+import '../ulovky/ulovek_formular.dart' show popisPlomby;
 
 /// Evidence plomb: vydané, použité na kus, ztracené a vrácené.
 class PlombyScreen extends ConsumerStatefulWidget {
@@ -89,17 +90,20 @@ class _PlombyScreenState extends ConsumerState<PlombyScreen> {
       ),
     );
     if ((ok ?? false) && od.text.trim().isNotEmpty) {
-      String? t(TextEditingController c) => c.text.trim().isEmpty ? null : c.text.trim();
       final pocet = await ref
           .read(databazeProvider)
           .pridejPlomby(
-            serie: t(serie),
+            serie: textNeboNull(serie),
             od: od.text.trim(),
-            doCisla: t(doC),
+            doCisla: textNeboNull(doC),
             rok: int.tryParse(rok.text) ?? _rok,
-            druh: t(druh),
+            druh: textNeboNull(druh),
           );
-      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Přidáno plomb: $pocet')));
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(pocet == 0 ? 'Tyto plomby už v evidenci jsou' : 'Přidáno plomb: $pocet')),
+        );
+      }
     }
     for (final c in [serie, od, doC, druh, rok]) {
       c.dispose();
@@ -110,8 +114,12 @@ class _PlombyScreenState extends ConsumerState<PlombyScreen> {
   Widget build(BuildContext context) {
     final text = Theme.of(context).textTheme;
     final barvy = Theme.of(context).colorScheme;
+    final nacteno = ref.watch(plombyProvider).hasValue;
     final vsechny = ref.watch(plombyProvider).value ?? const <Plomba>[];
-    final ulovky = ref.watch(ulovkyProvider).value ?? const <Ulovek>[];
+    final kusPodlePlomby = {
+      for (final u in ref.watch(ulovkyProvider).value ?? const <Ulovek>[])
+        if (u.plombaId != null) u.plombaId!: u,
+    };
     final roky = {...vsechny.map((p) => p.rok), DateTime.now().year}.toList()..sort((a, b) => b - a);
     final plomby = vsechny.where((p) => p.rok == _rok).toList();
     int pocet(StavPlomby s) => plomby.where((p) => p.stav == s).length;
@@ -168,52 +176,52 @@ class _PlombyScreenState extends ConsumerState<PlombyScreen> {
             ],
           ),
           NadpisSekce('Plomby $_rok'),
-          if (plomby.isEmpty) const PrazdnyStav(ikona: Icons.label_outline, text: 'Zatím žádné plomby'),
+          if (nacteno && plomby.isEmpty) const PrazdnyStav(ikona: Icons.label_outline, text: 'Zatím žádné plomby'),
           if (plomby.isNotEmpty)
-            SkupinaKarta(
-              children: [
-                for (final p in plomby)
-                  Builder(
-                    builder: (context) {
-                      final kus = ulovky.where((u) => u.plombaId == p.id).firstOrNull;
-                      return ListTile(
-                        leading: Icon(switch (p.stav) {
-                          StavPlomby.volna => Icons.label_outline,
-                          StavPlomby.pouzita => Icons.label,
-                          StavPlomby.ztracena => Icons.label_off_outlined,
-                          StavPlomby.vracena => Icons.undo,
-                        }),
-                        title: Text(popisPlomby(p)),
-                        subtitle: Text(
-                          [
-                            p.stav.nazev,
-                            if (p.druh != null) p.druh!,
-                            if (kus != null) '${nazevUlovku(kus)}, ${formatDatum(kus.datum)}',
-                          ].join(' · '),
-                        ),
-                        onTap: kus != null ? () => context.push('/denik/ulovek/${kus.id}') : null,
-                        trailing: kus != null
-                            ? null
-                            : PopupMenuButton<String>(
-                                tooltip: 'Změnit stav',
-                                onSelected: (v) async {
-                                  final db = ref.read(databazeProvider);
-                                  if (v == 'smazat') {
-                                    await db.smazPlombu(p.id);
-                                  } else {
-                                    await db.nastavStavPlomby(p.id, StavPlomby.values.byName(v));
-                                  }
-                                },
-                                itemBuilder: (_) => [
-                                  for (final s in [StavPlomby.volna, StavPlomby.ztracena, StavPlomby.vracena])
-                                    if (s != p.stav) PopupMenuItem(value: s.name, child: Text('Označit: ${s.nazev}')),
-                                  const PopupMenuItem(value: 'smazat', child: Text('Smazat (překlep)')),
-                                ],
-                              ),
-                      );
-                    },
+            // Klíč podle roku: po přepnutí roku začne seznam zase od začátku.
+            SeznamPoCastech(
+              key: ValueKey(_rok),
+              pocet: plomby.length,
+              davka: 50,
+              radek: (context, i) {
+                final p = plomby[i];
+                final kus = kusPodlePlomby[p.id];
+                return ListTile(
+                  leading: Icon(switch (p.stav) {
+                    StavPlomby.volna => Icons.label_outline,
+                    StavPlomby.pouzita => Icons.label,
+                    StavPlomby.ztracena => Icons.label_off_outlined,
+                    StavPlomby.vracena => Icons.undo,
+                  }),
+                  title: Text(popisPlomby(p)),
+                  subtitle: Text(
+                    [
+                      p.stav.nazev,
+                      if (p.druh != null) p.druh!,
+                      if (kus != null) '${nazevUlovku(kus)}, ${formatDatum(kus.datum)}',
+                    ].join(' · '),
                   ),
-              ],
+                  onTap: kus != null ? () => context.push('/denik/ulovek/${kus.id}') : null,
+                  trailing: kus != null
+                      ? null
+                      : PopupMenuButton<String>(
+                          tooltip: 'Změnit stav',
+                          onSelected: (v) async {
+                            final db = ref.read(databazeProvider);
+                            if (v == 'smazat') {
+                              await db.smazPlombu(p.id);
+                            } else {
+                              await db.nastavStavPlomby(p.id, StavPlomby.values.byName(v));
+                            }
+                          },
+                          itemBuilder: (_) => [
+                            for (final s in [StavPlomby.volna, StavPlomby.ztracena, StavPlomby.vracena])
+                              if (s != p.stav) PopupMenuItem(value: s.name, child: Text('Označit: ${s.nazev}')),
+                            const PopupMenuItem(value: 'smazat', child: Text('Smazat (překlep)')),
+                          ],
+                        ),
+                );
+              },
             ),
         ],
       ),

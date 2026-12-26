@@ -1,17 +1,16 @@
+/// Doplňování vnadišť, krmelců a slanisek: odhad, kdy zásoba dojde, a zápis
+/// nového doplnění.
+library;
+
 import 'package:drift/drift.dart' show Value;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/formaty.dart';
 import '../../data/databaze.dart';
 import '../../data/providers.dart';
 import '../../data/typy.dart';
 import '../../widgets/spolecne.dart';
-
-final _fmtDatum = DateFormat('d. M. y', 'cs');
-final _cislo = NumberFormat('0.#', 'cs');
-
-String formatMnozstvi(double v, String jednotka) => '${_cislo.format(v)} $jednotka';
 
 /// Odhad dalšího doplnění z historie zařízení.
 class OdhadDoplneni {
@@ -61,13 +60,13 @@ Widget stitekDoplneni(BuildContext context, OdhadDoplneni o) {
   final barvy = Theme.of(context).colorScheme;
   final pristi = o.pristi;
   if (o.posledni == null) return Stitek('Nedoplněno', barva: barvy.onSurfaceVariant);
-  if (pristi == null) return Stitek('Doplněno ${_fmtDatum.format(o.posledni!.datum)}', barva: barvy.onSurfaceVariant);
+  if (pristi == null) return Stitek('Doplněno ${formatDatum(o.posledni!.datum)}', barva: barvy.onSurfaceVariant);
   final dnes = DateUtils.dateOnly(DateTime.now());
   final dni = DateUtils.dateOnly(pristi).difference(dnes).inDays;
   if (dni < 0) return Stitek('Došlo', barva: barvy.error, ikona: Icons.warning_amber);
   if (dni == 0) return Stitek('Doplnit dnes', barva: barvy.error);
   if (dni <= 3) return Stitek('Doplnit do $dni d.', barva: barvy.primary);
-  return Stitek('Vydrží do ${DateFormat('d. M.', 'cs').format(pristi)}', barva: barvy.onSurfaceVariant);
+  return Stitek('Vydrží do ${formatDatumBezRoku(pristi)}', barva: barvy.onSurfaceVariant);
 }
 
 String _navrhMaterialu(TypZarizeni t) => switch (t) {
@@ -176,7 +175,7 @@ class _DoplneniFormularState extends ConsumerState<_DoplneniFormular> {
     final posledni = odhadDoplneni(widget.z, ref.read(doplneniProvider).value ?? const []).posledni;
     if (posledni != null) {
       _material.text = posledni.material;
-      _mnozstvi.text = _cislo.format(posledni.mnozstvi);
+      _mnozstvi.text = formatCislo(posledni.mnozstvi);
       _jednotka = posledni.jednotka;
     }
   }
@@ -189,10 +188,8 @@ class _DoplneniFormularState extends ConsumerState<_DoplneniFormular> {
     super.dispose();
   }
 
-  static double? _naCislo(String s) => double.tryParse(s.replaceAll(',', '.').trim());
-
   Future<void> _uloz() async {
-    final mnozstvi = _naCislo(_mnozstvi.text);
+    final mnozstvi = cisloZTextu(_mnozstvi.text);
     if (mnozstvi == null || _material.text.trim().isEmpty) return;
     setState(() => _ukladam = true);
     final db = ref.read(databazeProvider);
@@ -203,7 +200,7 @@ class _DoplneniFormularState extends ConsumerState<_DoplneniFormular> {
         material: _material.text.trim(),
         mnozstvi: mnozstvi,
         jednotka: Value(_jednotka),
-        zbytek: Value(_naCislo(_zbytek.text)),
+        zbytek: Value(cisloZTextu(_zbytek.text)),
       ),
     );
     if (widget.z.jednotka != _jednotka) {
@@ -217,7 +214,7 @@ class _DoplneniFormularState extends ConsumerState<_DoplneniFormular> {
   @override
   Widget build(BuildContext context) {
     final text = Theme.of(context).textTheme;
-    final platne = _naCislo(_mnozstvi.text) != null && _material.text.trim().isNotEmpty;
+    final platne = cisloZTextu(_mnozstvi.text) != null && _material.text.trim().isNotEmpty;
     return Padding(
       padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(context).bottom),
       child: SafeArea(
@@ -251,7 +248,7 @@ class _DoplneniFormularState extends ConsumerState<_DoplneniFormular> {
                     labelText: 'Datum',
                     suffixIcon: Icon(Icons.calendar_today_outlined, size: 20),
                   ),
-                  child: Text(DateUtils.isSameDay(_datum, DateTime.now()) ? 'Dnes' : _datum_(_datum)),
+                  child: Text(DateUtils.isSameDay(_datum, DateTime.now()) ? 'Dnes' : formatDatum(_datum)),
                 ),
               ),
               const SizedBox(height: 12),
@@ -321,6 +318,4 @@ class _DoplneniFormularState extends ConsumerState<_DoplneniFormular> {
       ),
     );
   }
-
-  static String _datum_(DateTime d) => _fmtDatum.format(d);
 }

@@ -1,14 +1,11 @@
 import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/formaty.dart';
 import '../../data/doby_lovu.dart';
 import '../../widgets/ikony_zvere.dart';
 import '../../widgets/spolecne.dart';
 import 'druh_radek.dart';
-
-final _datum = DateFormat('d. M.', 'cs');
-
-String formatDatum(DateTime d) => _datum.format(d);
 
 /// Text bez háčků a čárek, malými písmeny (pro hledání).
 String bezDiakritiky(String s) {
@@ -159,7 +156,7 @@ class _DobyLovuScreenState extends State<DobyLovuScreen> {
                           Icon(k.ikona, size: 18, color: barvy.primary, semanticLabel: k.nazev),
                         const SizedBox(width: 6),
                         Text(
-                          'od ${formatDatum(od)}',
+                          'od ${formatDatumBezRoku(od)}',
                           style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: barvy.primary),
                         ),
                       ],

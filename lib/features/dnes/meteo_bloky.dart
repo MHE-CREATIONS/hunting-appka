@@ -7,6 +7,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../core/poloha.dart';
 import '../../data/meteo/meteo.dart';
 import '../../data/meteo/meteo_mista.dart';
+import '../../data/meteo/meteo_popisy.dart';
 import '../../widgets/spolecne.dart';
 import 'meteo_mista_vyber.dart';
 
@@ -18,6 +19,10 @@ const meteoVysvetlivky = [
   'Tlak je přepočtený na hladinu moře, trend je změna za 3 hodiny.',
   'Poslední předpověď zůstane v telefonu, takže ji uvidíte i bez signálu. Obnovíte ji stažením obrazovky dolů.',
 ];
+
+/// Předpověď k zobrazení, nebo null, když ještě není. Po přepnutí místa drží
+/// Riverpod chvíli hodnotu předchozího místa (isReloading), tu ukázat nesmíme.
+MeteoPredpoved? _keZobrazeni(AsyncValue<MeteoPredpoved> stav) => stav.isReloading ? null : stav.value;
 
 /// Vynutí nové stažení, i když je uložená předpověď čerstvá.
 Future<void> obnovMeteo(WidgetRef ref) async {
@@ -84,7 +89,7 @@ class MeteoHlavicka extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final stav = ref.watch(meteoProvider);
     final barvy = Theme.of(context).colorScheme;
-    final p = stav.value;
+    final p = _keZobrazeni(stav);
     return Padding(
       padding: const EdgeInsets.fromLTRB(4, 0, 4, 4),
       child: Column(
@@ -171,17 +176,17 @@ class _Stav extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final barvy = Theme.of(context).colorScheme;
-    if (!p.zMezipameti) {
-      return Text(
-        'Aktualizováno ${DateFormat.Hm('cs').format(p.stazeno.toLocal())}',
-        style: TextStyle(fontSize: 13, color: barvy.onSurfaceVariant),
-      );
-    }
     final l = p.stazeno.toLocal();
     final dnes = DateTime.now();
     final kdy = l.year == dnes.year && l.month == dnes.month && l.day == dnes.day
         ? DateFormat.Hm('cs').format(l)
         : DateFormat('d. M. H:mm', 'cs').format(l);
+    if (p.stav != StavPredpovedi.bezSpojeni) {
+      return Text(
+        p.stav == StavPredpovedi.obnovujeSe ? 'Z $kdy · načítám novou…' : 'Aktualizováno $kdy',
+        style: TextStyle(fontSize: 13, color: barvy.onSurfaceVariant),
+      );
+    }
     return Row(
       children: [
         Icon(Icons.cloud_off, size: 16, color: barvy.error),
@@ -222,7 +227,7 @@ class MeteoHodinyBlok extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final p = ref.watch(meteoProvider).value;
+    final p = _keZobrazeni(ref.watch(meteoProvider));
     if (p == null || p.hodiny.isEmpty) return const SizedBox.shrink();
     return Blok(
       padding: const EdgeInsets.fromLTRB(16, 14, 0, 12),
@@ -244,7 +249,7 @@ class MeteoDlazdice extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final p = ref.watch(meteoProvider).value;
+    final p = _keZobrazeni(ref.watch(meteoProvider));
     if (p == null) return const SizedBox.shrink();
     final a = p.aktualni;
     final tendence = p.tendenceTlaku;

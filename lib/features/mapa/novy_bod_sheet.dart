@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/formaty.dart';
 import '../../data/providers.dart';
 import '../../data/typy.dart';
 import '../dnes/meteo_mista_vyber.dart';
@@ -55,13 +56,7 @@ class _NovyBodSheetState extends ConsumerState<_NovyBodSheet> {
     setState(() => _ukladam = true);
     await ref
         .read(databazeProvider)
-        .pridejZarizeni(
-          typ: _typ,
-          nazev: nazev,
-          lat: widget.lat,
-          lon: widget.lon,
-          poznamka: _poznamka.text.trim().isEmpty ? null : _poznamka.text.trim(),
-        );
+        .pridejZarizeni(typ: _typ, nazev: nazev, lat: widget.lat, lon: widget.lon, poznamka: textNeboNull(_poznamka));
     if (!mounted) return;
     Navigator.of(context).pop();
     ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Uloženo: $nazev')));

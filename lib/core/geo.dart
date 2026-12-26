@@ -1,3 +1,6 @@
+/// Geometrie na mapě: výřez a polygon (hranice honitby) s převodem z a do GeoJSON.
+library;
+
 import 'dart:convert';
 import 'dart:math' as math;
 
@@ -86,16 +89,20 @@ class Polygon {
     return celkem;
   }
 
+  /// Souřadnice se zaokrouhlují na 6 míst (asi 10 cm). Hranice z NLI přesnější
+  /// není a uložený text je zhruba poloviční.
   Map<String, dynamic> get geojsonGeometrie => {
     'type': 'Polygon',
     'coordinates': [
       for (final r in prstence)
         [
-          for (final s in r) [s.lon, s.lat],
-          [r.first.lon, r.first.lat],
+          for (final s in r) [_zaokrouhli(s.lon), _zaokrouhli(s.lat)],
+          [_zaokrouhli(r.first.lon), _zaokrouhli(r.first.lat)],
         ],
     ],
   };
+
+  static double _zaokrouhli(double v) => (v * 1e6).roundToDouble() / 1e6;
 
   String toGeojson() => jsonEncode(geojsonGeometrie);
 

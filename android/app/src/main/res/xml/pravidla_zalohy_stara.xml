@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Totéž co pravidla_zalohy.xml pro Android 11 a starší. -->
+<full-backup-content>
+    <exclude domain="file" path="mbgl-offline.db" />
+    <exclude domain="file" path="mbgl-offline.db-wal" />
+    <exclude domain="file" path="mbgl-offline.db-shm" />
+    <exclude domain="file" path="mbgl-offline.db-journal" />
+</full-backup-content>
