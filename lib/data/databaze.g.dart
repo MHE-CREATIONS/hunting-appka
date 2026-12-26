@@ -7330,6 +7330,715 @@ class PlanLovuTabulkaCompanion extends UpdateCompanion<PolozkaPlanuLovu> {
   }
 }
 
+class $KontaktyHonitebTable extends KontaktyHoniteb
+    with TableInfo<$KontaktyHonitebTable, KontaktHonitby> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $KontaktyHonitebTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _vytvorenoMeta = const VerificationMeta(
+    'vytvoreno',
+  );
+  @override
+  late final GeneratedColumn<DateTime> vytvoreno = GeneratedColumn<DateTime>(
+    'vytvoreno',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: false,
+    defaultValue: currentDateAndTime,
+  );
+  static const VerificationMeta _zmenenoMeta = const VerificationMeta(
+    'zmeneno',
+  );
+  @override
+  late final GeneratedColumn<DateTime> zmeneno = GeneratedColumn<DateTime>(
+    'zmeneno',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: false,
+    defaultValue: currentDateAndTime,
+  );
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<int> id = GeneratedColumn<int>(
+    'id',
+    aliasedName,
+    false,
+    hasAutoIncrement: true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'PRIMARY KEY AUTOINCREMENT',
+    ),
+  );
+  static const VerificationMeta _honitbaKodMeta = const VerificationMeta(
+    'honitbaKod',
+  );
+  @override
+  late final GeneratedColumn<String> honitbaKod = GeneratedColumn<String>(
+    'honitba_kod',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _honitbaNazevMeta = const VerificationMeta(
+    'honitbaNazev',
+  );
+  @override
+  late final GeneratedColumn<String> honitbaNazev = GeneratedColumn<String>(
+    'honitba_nazev',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  @override
+  late final GeneratedColumnWithTypeConverter<RoleKontaktu, String> role =
+      GeneratedColumn<String>(
+        'role',
+        aliasedName,
+        false,
+        type: DriftSqlType.string,
+        requiredDuringInsert: true,
+      ).withConverter<RoleKontaktu>($KontaktyHonitebTable.$converterrole);
+  static const VerificationMeta _jmenoMeta = const VerificationMeta('jmeno');
+  @override
+  late final GeneratedColumn<String> jmeno = GeneratedColumn<String>(
+    'jmeno',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _organizaceMeta = const VerificationMeta(
+    'organizace',
+  );
+  @override
+  late final GeneratedColumn<String> organizace = GeneratedColumn<String>(
+    'organizace',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _telefonMeta = const VerificationMeta(
+    'telefon',
+  );
+  @override
+  late final GeneratedColumn<String> telefon = GeneratedColumn<String>(
+    'telefon',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _emailMeta = const VerificationMeta('email');
+  @override
+  late final GeneratedColumn<String> email = GeneratedColumn<String>(
+    'email',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _poznamkaMeta = const VerificationMeta(
+    'poznamka',
+  );
+  @override
+  late final GeneratedColumn<String> poznamka = GeneratedColumn<String>(
+    'poznamka',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _zNliMeta = const VerificationMeta('zNli');
+  @override
+  late final GeneratedColumn<bool> zNli = GeneratedColumn<bool>(
+    'z_nli',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("z_nli" IN (0, 1))',
+    ),
+    defaultValue: const Constant(false),
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    vytvoreno,
+    zmeneno,
+    id,
+    honitbaKod,
+    honitbaNazev,
+    role,
+    jmeno,
+    organizace,
+    telefon,
+    email,
+    poznamka,
+    zNli,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'kontakty_honiteb';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<KontaktHonitby> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('vytvoreno')) {
+      context.handle(
+        _vytvorenoMeta,
+        vytvoreno.isAcceptableOrUnknown(data['vytvoreno']!, _vytvorenoMeta),
+      );
+    }
+    if (data.containsKey('zmeneno')) {
+      context.handle(
+        _zmenenoMeta,
+        zmeneno.isAcceptableOrUnknown(data['zmeneno']!, _zmenenoMeta),
+      );
+    }
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    }
+    if (data.containsKey('honitba_kod')) {
+      context.handle(
+        _honitbaKodMeta,
+        honitbaKod.isAcceptableOrUnknown(data['honitba_kod']!, _honitbaKodMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_honitbaKodMeta);
+    }
+    if (data.containsKey('honitba_nazev')) {
+      context.handle(
+        _honitbaNazevMeta,
+        honitbaNazev.isAcceptableOrUnknown(
+          data['honitba_nazev']!,
+          _honitbaNazevMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_honitbaNazevMeta);
+    }
+    if (data.containsKey('jmeno')) {
+      context.handle(
+        _jmenoMeta,
+        jmeno.isAcceptableOrUnknown(data['jmeno']!, _jmenoMeta),
+      );
+    }
+    if (data.containsKey('organizace')) {
+      context.handle(
+        _organizaceMeta,
+        organizace.isAcceptableOrUnknown(data['organizace']!, _organizaceMeta),
+      );
+    }
+    if (data.containsKey('telefon')) {
+      context.handle(
+        _telefonMeta,
+        telefon.isAcceptableOrUnknown(data['telefon']!, _telefonMeta),
+      );
+    }
+    if (data.containsKey('email')) {
+      context.handle(
+        _emailMeta,
+        email.isAcceptableOrUnknown(data['email']!, _emailMeta),
+      );
+    }
+    if (data.containsKey('poznamka')) {
+      context.handle(
+        _poznamkaMeta,
+        poznamka.isAcceptableOrUnknown(data['poznamka']!, _poznamkaMeta),
+      );
+    }
+    if (data.containsKey('z_nli')) {
+      context.handle(
+        _zNliMeta,
+        zNli.isAcceptableOrUnknown(data['z_nli']!, _zNliMeta),
+      );
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  KontaktHonitby map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return KontaktHonitby(
+      vytvoreno: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}vytvoreno'],
+      )!,
+      zmeneno: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}zmeneno'],
+      )!,
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}id'],
+      )!,
+      honitbaKod: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}honitba_kod'],
+      )!,
+      honitbaNazev: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}honitba_nazev'],
+      )!,
+      role: $KontaktyHonitebTable.$converterrole.fromSql(
+        attachedDatabase.typeMapping.read(
+          DriftSqlType.string,
+          data['${effectivePrefix}role'],
+        )!,
+      ),
+      jmeno: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}jmeno'],
+      ),
+      organizace: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}organizace'],
+      ),
+      telefon: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}telefon'],
+      ),
+      email: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}email'],
+      ),
+      poznamka: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}poznamka'],
+      ),
+      zNli: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}z_nli'],
+      )!,
+    );
+  }
+
+  @override
+  $KontaktyHonitebTable createAlias(String alias) {
+    return $KontaktyHonitebTable(attachedDatabase, alias);
+  }
+
+  static JsonTypeConverter2<RoleKontaktu, String, String> $converterrole =
+      const EnumNameConverter<RoleKontaktu>(RoleKontaktu.values);
+}
+
+class KontaktHonitby extends DataClass implements Insertable<KontaktHonitby> {
+  final DateTime vytvoreno;
+  final DateTime zmeneno;
+  final int id;
+  final String honitbaKod;
+  final String honitbaNazev;
+  final RoleKontaktu role;
+  final String? jmeno;
+
+  /// Spolek nebo firma, za kterou osoba mluví.
+  final String? organizace;
+  final String? telefon;
+  final String? email;
+  final String? poznamka;
+
+  /// Převzato z evidence NLI. Po ruční úpravě false, aby ho nové stažení
+  /// nepřepsalo.
+  final bool zNli;
+  const KontaktHonitby({
+    required this.vytvoreno,
+    required this.zmeneno,
+    required this.id,
+    required this.honitbaKod,
+    required this.honitbaNazev,
+    required this.role,
+    this.jmeno,
+    this.organizace,
+    this.telefon,
+    this.email,
+    this.poznamka,
+    required this.zNli,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['vytvoreno'] = Variable<DateTime>(vytvoreno);
+    map['zmeneno'] = Variable<DateTime>(zmeneno);
+    map['id'] = Variable<int>(id);
+    map['honitba_kod'] = Variable<String>(honitbaKod);
+    map['honitba_nazev'] = Variable<String>(honitbaNazev);
+    {
+      map['role'] = Variable<String>(
+        $KontaktyHonitebTable.$converterrole.toSql(role),
+      );
+    }
+    if (!nullToAbsent || jmeno != null) {
+      map['jmeno'] = Variable<String>(jmeno);
+    }
+    if (!nullToAbsent || organizace != null) {
+      map['organizace'] = Variable<String>(organizace);
+    }
+    if (!nullToAbsent || telefon != null) {
+      map['telefon'] = Variable<String>(telefon);
+    }
+    if (!nullToAbsent || email != null) {
+      map['email'] = Variable<String>(email);
+    }
+    if (!nullToAbsent || poznamka != null) {
+      map['poznamka'] = Variable<String>(poznamka);
+    }
+    map['z_nli'] = Variable<bool>(zNli);
+    return map;
+  }
+
+  KontaktyHonitebCompanion toCompanion(bool nullToAbsent) {
+    return KontaktyHonitebCompanion(
+      vytvoreno: Value(vytvoreno),
+      zmeneno: Value(zmeneno),
+      id: Value(id),
+      honitbaKod: Value(honitbaKod),
+      honitbaNazev: Value(honitbaNazev),
+      role: Value(role),
+      jmeno: jmeno == null && nullToAbsent
+          ? const Value.absent()
+          : Value(jmeno),
+      organizace: organizace == null && nullToAbsent
+          ? const Value.absent()
+          : Value(organizace),
+      telefon: telefon == null && nullToAbsent
+          ? const Value.absent()
+          : Value(telefon),
+      email: email == null && nullToAbsent
+          ? const Value.absent()
+          : Value(email),
+      poznamka: poznamka == null && nullToAbsent
+          ? const Value.absent()
+          : Value(poznamka),
+      zNli: Value(zNli),
+    );
+  }
+
+  factory KontaktHonitby.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return KontaktHonitby(
+      vytvoreno: serializer.fromJson<DateTime>(json['vytvoreno']),
+      zmeneno: serializer.fromJson<DateTime>(json['zmeneno']),
+      id: serializer.fromJson<int>(json['id']),
+      honitbaKod: serializer.fromJson<String>(json['honitbaKod']),
+      honitbaNazev: serializer.fromJson<String>(json['honitbaNazev']),
+      role: $KontaktyHonitebTable.$converterrole.fromJson(
+        serializer.fromJson<String>(json['role']),
+      ),
+      jmeno: serializer.fromJson<String?>(json['jmeno']),
+      organizace: serializer.fromJson<String?>(json['organizace']),
+      telefon: serializer.fromJson<String?>(json['telefon']),
+      email: serializer.fromJson<String?>(json['email']),
+      poznamka: serializer.fromJson<String?>(json['poznamka']),
+      zNli: serializer.fromJson<bool>(json['zNli']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'vytvoreno': serializer.toJson<DateTime>(vytvoreno),
+      'zmeneno': serializer.toJson<DateTime>(zmeneno),
+      'id': serializer.toJson<int>(id),
+      'honitbaKod': serializer.toJson<String>(honitbaKod),
+      'honitbaNazev': serializer.toJson<String>(honitbaNazev),
+      'role': serializer.toJson<String>(
+        $KontaktyHonitebTable.$converterrole.toJson(role),
+      ),
+      'jmeno': serializer.toJson<String?>(jmeno),
+      'organizace': serializer.toJson<String?>(organizace),
+      'telefon': serializer.toJson<String?>(telefon),
+      'email': serializer.toJson<String?>(email),
+      'poznamka': serializer.toJson<String?>(poznamka),
+      'zNli': serializer.toJson<bool>(zNli),
+    };
+  }
+
+  KontaktHonitby copyWith({
+    DateTime? vytvoreno,
+    DateTime? zmeneno,
+    int? id,
+    String? honitbaKod,
+    String? honitbaNazev,
+    RoleKontaktu? role,
+    Value<String?> jmeno = const Value.absent(),
+    Value<String?> organizace = const Value.absent(),
+    Value<String?> telefon = const Value.absent(),
+    Value<String?> email = const Value.absent(),
+    Value<String?> poznamka = const Value.absent(),
+    bool? zNli,
+  }) => KontaktHonitby(
+    vytvoreno: vytvoreno ?? this.vytvoreno,
+    zmeneno: zmeneno ?? this.zmeneno,
+    id: id ?? this.id,
+    honitbaKod: honitbaKod ?? this.honitbaKod,
+    honitbaNazev: honitbaNazev ?? this.honitbaNazev,
+    role: role ?? this.role,
+    jmeno: jmeno.present ? jmeno.value : this.jmeno,
+    organizace: organizace.present ? organizace.value : this.organizace,
+    telefon: telefon.present ? telefon.value : this.telefon,
+    email: email.present ? email.value : this.email,
+    poznamka: poznamka.present ? poznamka.value : this.poznamka,
+    zNli: zNli ?? this.zNli,
+  );
+  KontaktHonitby copyWithCompanion(KontaktyHonitebCompanion data) {
+    return KontaktHonitby(
+      vytvoreno: data.vytvoreno.present ? data.vytvoreno.value : this.vytvoreno,
+      zmeneno: data.zmeneno.present ? data.zmeneno.value : this.zmeneno,
+      id: data.id.present ? data.id.value : this.id,
+      honitbaKod: data.honitbaKod.present
+          ? data.honitbaKod.value
+          : this.honitbaKod,
+      honitbaNazev: data.honitbaNazev.present
+          ? data.honitbaNazev.value
+          : this.honitbaNazev,
+      role: data.role.present ? data.role.value : this.role,
+      jmeno: data.jmeno.present ? data.jmeno.value : this.jmeno,
+      organizace: data.organizace.present
+          ? data.organizace.value
+          : this.organizace,
+      telefon: data.telefon.present ? data.telefon.value : this.telefon,
+      email: data.email.present ? data.email.value : this.email,
+      poznamka: data.poznamka.present ? data.poznamka.value : this.poznamka,
+      zNli: data.zNli.present ? data.zNli.value : this.zNli,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('KontaktHonitby(')
+          ..write('vytvoreno: $vytvoreno, ')
+          ..write('zmeneno: $zmeneno, ')
+          ..write('id: $id, ')
+          ..write('honitbaKod: $honitbaKod, ')
+          ..write('honitbaNazev: $honitbaNazev, ')
+          ..write('role: $role, ')
+          ..write('jmeno: $jmeno, ')
+          ..write('organizace: $organizace, ')
+          ..write('telefon: $telefon, ')
+          ..write('email: $email, ')
+          ..write('poznamka: $poznamka, ')
+          ..write('zNli: $zNli')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    vytvoreno,
+    zmeneno,
+    id,
+    honitbaKod,
+    honitbaNazev,
+    role,
+    jmeno,
+    organizace,
+    telefon,
+    email,
+    poznamka,
+    zNli,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is KontaktHonitby &&
+          other.vytvoreno == this.vytvoreno &&
+          other.zmeneno == this.zmeneno &&
+          other.id == this.id &&
+          other.honitbaKod == this.honitbaKod &&
+          other.honitbaNazev == this.honitbaNazev &&
+          other.role == this.role &&
+          other.jmeno == this.jmeno &&
+          other.organizace == this.organizace &&
+          other.telefon == this.telefon &&
+          other.email == this.email &&
+          other.poznamka == this.poznamka &&
+          other.zNli == this.zNli);
+}
+
+class KontaktyHonitebCompanion extends UpdateCompanion<KontaktHonitby> {
+  final Value<DateTime> vytvoreno;
+  final Value<DateTime> zmeneno;
+  final Value<int> id;
+  final Value<String> honitbaKod;
+  final Value<String> honitbaNazev;
+  final Value<RoleKontaktu> role;
+  final Value<String?> jmeno;
+  final Value<String?> organizace;
+  final Value<String?> telefon;
+  final Value<String?> email;
+  final Value<String?> poznamka;
+  final Value<bool> zNli;
+  const KontaktyHonitebCompanion({
+    this.vytvoreno = const Value.absent(),
+    this.zmeneno = const Value.absent(),
+    this.id = const Value.absent(),
+    this.honitbaKod = const Value.absent(),
+    this.honitbaNazev = const Value.absent(),
+    this.role = const Value.absent(),
+    this.jmeno = const Value.absent(),
+    this.organizace = const Value.absent(),
+    this.telefon = const Value.absent(),
+    this.email = const Value.absent(),
+    this.poznamka = const Value.absent(),
+    this.zNli = const Value.absent(),
+  });
+  KontaktyHonitebCompanion.insert({
+    this.vytvoreno = const Value.absent(),
+    this.zmeneno = const Value.absent(),
+    this.id = const Value.absent(),
+    required String honitbaKod,
+    required String honitbaNazev,
+    required RoleKontaktu role,
+    this.jmeno = const Value.absent(),
+    this.organizace = const Value.absent(),
+    this.telefon = const Value.absent(),
+    this.email = const Value.absent(),
+    this.poznamka = const Value.absent(),
+    this.zNli = const Value.absent(),
+  }) : honitbaKod = Value(honitbaKod),
+       honitbaNazev = Value(honitbaNazev),
+       role = Value(role);
+  static Insertable<KontaktHonitby> custom({
+    Expression<DateTime>? vytvoreno,
+    Expression<DateTime>? zmeneno,
+    Expression<int>? id,
+    Expression<String>? honitbaKod,
+    Expression<String>? honitbaNazev,
+    Expression<String>? role,
+    Expression<String>? jmeno,
+    Expression<String>? organizace,
+    Expression<String>? telefon,
+    Expression<String>? email,
+    Expression<String>? poznamka,
+    Expression<bool>? zNli,
+  }) {
+    return RawValuesInsertable({
+      if (vytvoreno != null) 'vytvoreno': vytvoreno,
+      if (zmeneno != null) 'zmeneno': zmeneno,
+      if (id != null) 'id': id,
+      if (honitbaKod != null) 'honitba_kod': honitbaKod,
+      if (honitbaNazev != null) 'honitba_nazev': honitbaNazev,
+      if (role != null) 'role': role,
+      if (jmeno != null) 'jmeno': jmeno,
+      if (organizace != null) 'organizace': organizace,
+      if (telefon != null) 'telefon': telefon,
+      if (email != null) 'email': email,
+      if (poznamka != null) 'poznamka': poznamka,
+      if (zNli != null) 'z_nli': zNli,
+    });
+  }
+
+  KontaktyHonitebCompanion copyWith({
+    Value<DateTime>? vytvoreno,
+    Value<DateTime>? zmeneno,
+    Value<int>? id,
+    Value<String>? honitbaKod,
+    Value<String>? honitbaNazev,
+    Value<RoleKontaktu>? role,
+    Value<String?>? jmeno,
+    Value<String?>? organizace,
+    Value<String?>? telefon,
+    Value<String?>? email,
+    Value<String?>? poznamka,
+    Value<bool>? zNli,
+  }) {
+    return KontaktyHonitebCompanion(
+      vytvoreno: vytvoreno ?? this.vytvoreno,
+      zmeneno: zmeneno ?? this.zmeneno,
+      id: id ?? this.id,
+      honitbaKod: honitbaKod ?? this.honitbaKod,
+      honitbaNazev: honitbaNazev ?? this.honitbaNazev,
+      role: role ?? this.role,
+      jmeno: jmeno ?? this.jmeno,
+      organizace: organizace ?? this.organizace,
+      telefon: telefon ?? this.telefon,
+      email: email ?? this.email,
+      poznamka: poznamka ?? this.poznamka,
+      zNli: zNli ?? this.zNli,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (vytvoreno.present) {
+      map['vytvoreno'] = Variable<DateTime>(vytvoreno.value);
+    }
+    if (zmeneno.present) {
+      map['zmeneno'] = Variable<DateTime>(zmeneno.value);
+    }
+    if (id.present) {
+      map['id'] = Variable<int>(id.value);
+    }
+    if (honitbaKod.present) {
+      map['honitba_kod'] = Variable<String>(honitbaKod.value);
+    }
+    if (honitbaNazev.present) {
+      map['honitba_nazev'] = Variable<String>(honitbaNazev.value);
+    }
+    if (role.present) {
+      map['role'] = Variable<String>(
+        $KontaktyHonitebTable.$converterrole.toSql(role.value),
+      );
+    }
+    if (jmeno.present) {
+      map['jmeno'] = Variable<String>(jmeno.value);
+    }
+    if (organizace.present) {
+      map['organizace'] = Variable<String>(organizace.value);
+    }
+    if (telefon.present) {
+      map['telefon'] = Variable<String>(telefon.value);
+    }
+    if (email.present) {
+      map['email'] = Variable<String>(email.value);
+    }
+    if (poznamka.present) {
+      map['poznamka'] = Variable<String>(poznamka.value);
+    }
+    if (zNli.present) {
+      map['z_nli'] = Variable<bool>(zNli.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('KontaktyHonitebCompanion(')
+          ..write('vytvoreno: $vytvoreno, ')
+          ..write('zmeneno: $zmeneno, ')
+          ..write('id: $id, ')
+          ..write('honitbaKod: $honitbaKod, ')
+          ..write('honitbaNazev: $honitbaNazev, ')
+          ..write('role: $role, ')
+          ..write('jmeno: $jmeno, ')
+          ..write('organizace: $organizace, ')
+          ..write('telefon: $telefon, ')
+          ..write('email: $email, ')
+          ..write('poznamka: $poznamka, ')
+          ..write('zNli: $zNli')
+          ..write(')'))
+        .toString();
+  }
+}
+
 abstract class _$Databaze extends GeneratedDatabase {
   _$Databaze(QueryExecutor e) : super(e);
   $DatabazeManager get managers => $DatabazeManager(this);
@@ -7353,6 +8062,9 @@ abstract class _$Databaze extends GeneratedDatabase {
   late final $PlanLovuTabulkaTable planLovuTabulka = $PlanLovuTabulkaTable(
     this,
   );
+  late final $KontaktyHonitebTable kontaktyHoniteb = $KontaktyHonitebTable(
+    this,
+  );
   @override
   Iterable<TableInfo<Table, Object?>> get allTables =>
       allSchemaEntities.whereType<TableInfo<Table, Object?>>();
@@ -7368,6 +8080,7 @@ abstract class _$Databaze extends GeneratedDatabase {
     nalozeniTabulka,
     doklady,
     planLovuTabulka,
+    kontaktyHoniteb,
   ];
   @override
   StreamQueryUpdateRules get streamUpdateRules => const StreamQueryUpdateRules([
@@ -12516,6 +13229,349 @@ typedef $$PlanLovuTabulkaTableProcessedTableManager =
       PolozkaPlanuLovu,
       PrefetchHooks Function({bool honitbaId})
     >;
+typedef $$KontaktyHonitebTableCreateCompanionBuilder =
+    KontaktyHonitebCompanion Function({
+      Value<DateTime> vytvoreno,
+      Value<DateTime> zmeneno,
+      Value<int> id,
+      required String honitbaKod,
+      required String honitbaNazev,
+      required RoleKontaktu role,
+      Value<String?> jmeno,
+      Value<String?> organizace,
+      Value<String?> telefon,
+      Value<String?> email,
+      Value<String?> poznamka,
+      Value<bool> zNli,
+    });
+typedef $$KontaktyHonitebTableUpdateCompanionBuilder =
+    KontaktyHonitebCompanion Function({
+      Value<DateTime> vytvoreno,
+      Value<DateTime> zmeneno,
+      Value<int> id,
+      Value<String> honitbaKod,
+      Value<String> honitbaNazev,
+      Value<RoleKontaktu> role,
+      Value<String?> jmeno,
+      Value<String?> organizace,
+      Value<String?> telefon,
+      Value<String?> email,
+      Value<String?> poznamka,
+      Value<bool> zNli,
+    });
+
+class $$KontaktyHonitebTableFilterComposer
+    extends Composer<_$Databaze, $KontaktyHonitebTable> {
+  $$KontaktyHonitebTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<DateTime> get vytvoreno => $composableBuilder(
+    column: $table.vytvoreno,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get zmeneno => $composableBuilder(
+    column: $table.zmeneno,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get honitbaKod => $composableBuilder(
+    column: $table.honitbaKod,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get honitbaNazev => $composableBuilder(
+    column: $table.honitbaNazev,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnWithTypeConverterFilters<RoleKontaktu, RoleKontaktu, String> get role =>
+      $composableBuilder(
+        column: $table.role,
+        builder: (column) => ColumnWithTypeConverterFilters(column),
+      );
+
+  ColumnFilters<String> get jmeno => $composableBuilder(
+    column: $table.jmeno,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get organizace => $composableBuilder(
+    column: $table.organizace,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get telefon => $composableBuilder(
+    column: $table.telefon,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get email => $composableBuilder(
+    column: $table.email,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get poznamka => $composableBuilder(
+    column: $table.poznamka,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get zNli => $composableBuilder(
+    column: $table.zNli,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$KontaktyHonitebTableOrderingComposer
+    extends Composer<_$Databaze, $KontaktyHonitebTable> {
+  $$KontaktyHonitebTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<DateTime> get vytvoreno => $composableBuilder(
+    column: $table.vytvoreno,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get zmeneno => $composableBuilder(
+    column: $table.zmeneno,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get honitbaKod => $composableBuilder(
+    column: $table.honitbaKod,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get honitbaNazev => $composableBuilder(
+    column: $table.honitbaNazev,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get role => $composableBuilder(
+    column: $table.role,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get jmeno => $composableBuilder(
+    column: $table.jmeno,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get organizace => $composableBuilder(
+    column: $table.organizace,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get telefon => $composableBuilder(
+    column: $table.telefon,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get email => $composableBuilder(
+    column: $table.email,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get poznamka => $composableBuilder(
+    column: $table.poznamka,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<bool> get zNli => $composableBuilder(
+    column: $table.zNli,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$KontaktyHonitebTableAnnotationComposer
+    extends Composer<_$Databaze, $KontaktyHonitebTable> {
+  $$KontaktyHonitebTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<DateTime> get vytvoreno =>
+      $composableBuilder(column: $table.vytvoreno, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get zmeneno =>
+      $composableBuilder(column: $table.zmeneno, builder: (column) => column);
+
+  GeneratedColumn<int> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<String> get honitbaKod => $composableBuilder(
+    column: $table.honitbaKod,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get honitbaNazev => $composableBuilder(
+    column: $table.honitbaNazev,
+    builder: (column) => column,
+  );
+
+  GeneratedColumnWithTypeConverter<RoleKontaktu, String> get role =>
+      $composableBuilder(column: $table.role, builder: (column) => column);
+
+  GeneratedColumn<String> get jmeno =>
+      $composableBuilder(column: $table.jmeno, builder: (column) => column);
+
+  GeneratedColumn<String> get organizace => $composableBuilder(
+    column: $table.organizace,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get telefon =>
+      $composableBuilder(column: $table.telefon, builder: (column) => column);
+
+  GeneratedColumn<String> get email =>
+      $composableBuilder(column: $table.email, builder: (column) => column);
+
+  GeneratedColumn<String> get poznamka =>
+      $composableBuilder(column: $table.poznamka, builder: (column) => column);
+
+  GeneratedColumn<bool> get zNli =>
+      $composableBuilder(column: $table.zNli, builder: (column) => column);
+}
+
+class $$KontaktyHonitebTableTableManager
+    extends
+        RootTableManager<
+          _$Databaze,
+          $KontaktyHonitebTable,
+          KontaktHonitby,
+          $$KontaktyHonitebTableFilterComposer,
+          $$KontaktyHonitebTableOrderingComposer,
+          $$KontaktyHonitebTableAnnotationComposer,
+          $$KontaktyHonitebTableCreateCompanionBuilder,
+          $$KontaktyHonitebTableUpdateCompanionBuilder,
+          (
+            KontaktHonitby,
+            BaseReferences<_$Databaze, $KontaktyHonitebTable, KontaktHonitby>,
+          ),
+          KontaktHonitby,
+          PrefetchHooks Function()
+        > {
+  $$KontaktyHonitebTableTableManager(_$Databaze db, $KontaktyHonitebTable table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$KontaktyHonitebTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$KontaktyHonitebTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$KontaktyHonitebTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<DateTime> vytvoreno = const Value.absent(),
+                Value<DateTime> zmeneno = const Value.absent(),
+                Value<int> id = const Value.absent(),
+                Value<String> honitbaKod = const Value.absent(),
+                Value<String> honitbaNazev = const Value.absent(),
+                Value<RoleKontaktu> role = const Value.absent(),
+                Value<String?> jmeno = const Value.absent(),
+                Value<String?> organizace = const Value.absent(),
+                Value<String?> telefon = const Value.absent(),
+                Value<String?> email = const Value.absent(),
+                Value<String?> poznamka = const Value.absent(),
+                Value<bool> zNli = const Value.absent(),
+              }) => KontaktyHonitebCompanion(
+                vytvoreno: vytvoreno,
+                zmeneno: zmeneno,
+                id: id,
+                honitbaKod: honitbaKod,
+                honitbaNazev: honitbaNazev,
+                role: role,
+                jmeno: jmeno,
+                organizace: organizace,
+                telefon: telefon,
+                email: email,
+                poznamka: poznamka,
+                zNli: zNli,
+              ),
+          createCompanionCallback:
+              ({
+                Value<DateTime> vytvoreno = const Value.absent(),
+                Value<DateTime> zmeneno = const Value.absent(),
+                Value<int> id = const Value.absent(),
+                required String honitbaKod,
+                required String honitbaNazev,
+                required RoleKontaktu role,
+                Value<String?> jmeno = const Value.absent(),
+                Value<String?> organizace = const Value.absent(),
+                Value<String?> telefon = const Value.absent(),
+                Value<String?> email = const Value.absent(),
+                Value<String?> poznamka = const Value.absent(),
+                Value<bool> zNli = const Value.absent(),
+              }) => KontaktyHonitebCompanion.insert(
+                vytvoreno: vytvoreno,
+                zmeneno: zmeneno,
+                id: id,
+                honitbaKod: honitbaKod,
+                honitbaNazev: honitbaNazev,
+                role: role,
+                jmeno: jmeno,
+                organizace: organizace,
+                telefon: telefon,
+                email: email,
+                poznamka: poznamka,
+                zNli: zNli,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$KontaktyHonitebTable, KontaktHonitby>(table),
+                  BaseReferences<
+                    _$Databaze,
+                    $KontaktyHonitebTable,
+                    KontaktHonitby
+                  >(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$KontaktyHonitebTableProcessedTableManager =
+    ProcessedTableManager<
+      _$Databaze,
+      $KontaktyHonitebTable,
+      KontaktHonitby,
+      $$KontaktyHonitebTableFilterComposer,
+      $$KontaktyHonitebTableOrderingComposer,
+      $$KontaktyHonitebTableAnnotationComposer,
+      $$KontaktyHonitebTableCreateCompanionBuilder,
+      $$KontaktyHonitebTableUpdateCompanionBuilder,
+      (
+        KontaktHonitby,
+        BaseReferences<_$Databaze, $KontaktyHonitebTable, KontaktHonitby>,
+      ),
+      KontaktHonitby,
+      PrefetchHooks Function()
+    >;
 
 class $DatabazeManager {
   final _$Databaze _db;
@@ -12539,4 +13595,6 @@ class $DatabazeManager {
       $$DokladyTableTableManager(_db, _db.doklady);
   $$PlanLovuTabulkaTableTableManager get planLovuTabulka =>
       $$PlanLovuTabulkaTableTableManager(_db, _db.planLovuTabulka);
+  $$KontaktyHonitebTableTableManager get kontaktyHoniteb =>
+      $$KontaktyHonitebTableTableManager(_db, _db.kontaktyHoniteb);
 }

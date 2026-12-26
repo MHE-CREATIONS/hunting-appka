@@ -24,6 +24,8 @@ final zarizeniProvider = StreamProvider<List<Zarizeni>>((ref) => ref.watch(datab
 
 final honitbyProvider = StreamProvider<List<Honitba>>((ref) => ref.watch(databazeProvider).sledujHonitby());
 
+final kontaktyProvider = StreamProvider<List<KontaktHonitby>>((ref) => ref.watch(databazeProvider).sledujKontakty());
+
 final plombyProvider = StreamProvider<List<Plomba>>((ref) => ref.watch(databazeProvider).sledujPlomby());
 
 final ulovkyProvider = StreamProvider<List<Ulovek>>((ref) => ref.watch(databazeProvider).sledujUlovky());

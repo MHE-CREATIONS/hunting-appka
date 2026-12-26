@@ -1,5 +1,8 @@
+import 'dart:async';
+
 import 'package:drift/drift.dart' show Value;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -8,6 +11,8 @@ import '../../data/barvy_honiteb.dart';
 import '../../data/databaze.dart';
 import '../../data/nli/nli_klient.dart';
 import '../../data/providers.dart';
+import '../../widgets/spolecne.dart';
+import '../honitby/kontakty.dart';
 
 final _ha = NumberFormat('#,##0', 'cs');
 
@@ -19,22 +24,44 @@ Future<void> ukazHonitbuVBode(BuildContext context, Souradnice bod) =>
 
 /// Detail uložené honitby (klepnutí dovnitř její hranice).
 Future<void> ukazUlozenouHonitbu(BuildContext context, Honitba h) =>
-    showModalBottomSheet<void>(context: context, builder: (_) => _UlozenaHonitba(h.id));
+    showModalBottomSheet<void>(context: context, isScrollControlled: true, builder: (_) => _UlozenaHonitba(h.id));
 
-class _UlozenaHonitba extends ConsumerWidget {
+class _UlozenaHonitba extends ConsumerStatefulWidget {
   const _UlozenaHonitba(this.id);
 
   final int id;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<_UlozenaHonitba> createState() => _UlozenaHonitbaState();
+}
+
+class _UlozenaHonitbaState extends ConsumerState<_UlozenaHonitba> {
+  // Vlastní honitba má kontakt uložený, NLI se proto ptáme jen na vyžádání.
+  StavEvidence? _stav;
+  DetailHonitby? _detail;
+
+  Future<void> _nacti(String kod) async {
+    setState(() => _stav = StavEvidence.nacita);
+    try {
+      _detail = await ref.read(nliKlientProvider).detailHonitby(kod);
+      _stav = StavEvidence.hotovo;
+    } on Exception {
+      _stav = StavEvidence.chyba;
+    }
+    if (mounted) setState(() {});
+  }
+
+  @override
+  Widget build(BuildContext context) {
     final vsechny = ref.watch(honitbyProvider).value ?? const <Honitba>[];
-    final h = vsechny.where((x) => x.id == id).firstOrNull;
+    final h = vsechny.where((x) => x.id == widget.id).firstOrNull;
     if (h == null) return const SizedBox(height: 120);
     final text = Theme.of(context).textTheme;
     final barvy = Theme.of(context).colorScheme;
+    final kod = h.kod;
+    final maKontakt = ref.watch(kontaktyProvider).value?.any((k) => k.honitbaKod == kod) ?? true;
     return SafeArea(
-      child: Padding(
+      child: SingleChildScrollView(
         padding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
         child: Column(
           mainAxisSize: MainAxisSize.min,
@@ -43,12 +70,19 @@ class _UlozenaHonitba extends ConsumerWidget {
             Text(h.nazev, style: text.titleLarge),
             const SizedBox(height: 4),
             Text(
-              [if (h.kod != null) 'Kód ${h.kod}', if (h.vymeraHa != null) formatHa(h.vymeraHa)].join(' · '),
+              [if (kod != null) 'Kód $kod', if (h.vymeraHa != null) formatHa(h.vymeraHa)].join(' · '),
               style: text.bodyMedium?.copyWith(color: barvy.onSurfaceVariant),
             ),
-            const SizedBox(height: 16),
-            Text('Barva hranice', style: text.labelLarge),
-            const SizedBox(height: 8),
+            if (kod != null) ...[
+              KontaktyHonitbySekce(kod: kod, nazev: h.nazev, stav: _stav, detail: _detail, onZnovu: () => _nacti(kod)),
+              if (_stav == null && !maKontakt)
+                TextButton.icon(
+                  icon: const Icon(Icons.search),
+                  label: const Text('Najít kontakt v evidenci NLI'),
+                  onPressed: () => _nacti(kod),
+                ),
+            ],
+            const NadpisSekce('Barva hranice'),
             VolbaBarvyHonitby(h: h, vsechny: vsechny),
           ],
         ),
@@ -110,9 +144,49 @@ class _HonitbaVBodeSheet extends ConsumerStatefulWidget {
 }
 
 class _HonitbaVBodeSheetState extends ConsumerState<_HonitbaVBodeSheet> {
-  late final Future<List<InfoHonitby>> _info = ref.read(nliKlientProvider).honitbyVBode(widget.bod);
+  late final Future<List<InfoHonitby>> _info = _zjisti();
   bool _ukladam = false;
   String? _chyba;
+
+  /// Údaje z evidence podle kódu. Chybějící kód = dotaz selhal.
+  final _detaily = <String, DetailHonitby>{};
+  var _evidence = StavEvidence.nacita;
+
+  /// Vybraná honitba. Null, dokud není jisté, ve které bod leží.
+  String? _kod;
+  bool _vybranoRucne = false;
+
+  Future<List<InfoHonitby>> _zjisti() async {
+    final seznam = await ref.read(nliKlientProvider).honitbyVBode(widget.bod);
+    if (seznam.length == 1) _kod = seznam.single.kod;
+    if (seznam.isNotEmpty) unawaited(_nactiEvidenci(seznam));
+    return seznam;
+  }
+
+  /// Služba vrací i sousední honitby. Při dohledávce by to znamenalo volat
+  /// špatným lidem, proto o správné rozhodne až přesná hranice.
+  Future<void> _nactiEvidenci(List<InfoHonitby> seznam) async {
+    if (mounted) setState(() => _evidence = StavEvidence.nacita);
+    final nli = ref.read(nliKlientProvider);
+    await Future.wait([
+      for (final h in seznam)
+        if (!_detaily.containsKey(h.kod)) _nactiDetail(nli, h.kod),
+    ]);
+    if (mounted) setState(() => _evidence = StavEvidence.hotovo);
+  }
+
+  Future<void> _nactiDetail(NliKlient nli, String kod) async {
+    try {
+      final d = await nli.detailHonitby(kod);
+      if (d == null || !mounted) return;
+      setState(() {
+        _detaily[kod] = d;
+        if (!_vybranoRucne && d.tvar.obsahuje(widget.bod)) _kod = kod;
+      });
+    } on Exception {
+      // Zůstane bez údajů, blok kontaktů nabídne nový pokus.
+    }
+  }
 
   Future<void> _uloz(InfoHonitby h) async {
     setState(() {
@@ -153,7 +227,7 @@ class _HonitbaVBodeSheetState extends ConsumerState<_HonitbaVBodeSheet> {
     final text = Theme.of(context).textTheme;
     final barvy = Theme.of(context).colorScheme;
     return SafeArea(
-      child: Padding(
+      child: SingleChildScrollView(
         padding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
         child: FutureBuilder(
           future: _info,
@@ -171,12 +245,26 @@ class _HonitbaVBodeSheetState extends ConsumerState<_HonitbaVBodeSheet> {
               );
             }
             if (snap.hasError) {
-              return Padding(
-                padding: const EdgeInsets.all(8),
-                child: Text(
-                  'Službu NLI se nepodařilo zastihnout. Honitbu jde vybrat jen s internetem.',
-                  style: text.bodyLarge,
-                ),
+              return Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    'Službu NLI se nepodařilo zastihnout. Honitbu jde vybrat jen s internetem.',
+                    style: text.bodyLarge,
+                  ),
+                  const SizedBox(height: 8),
+                  // Zavolat jde i bez dat, stačí mít kontakt uložený.
+                  TextButton.icon(
+                    icon: const Icon(Icons.contact_phone_outlined),
+                    label: const Text('Uložené kontakty'),
+                    onPressed: () {
+                      final router = GoRouter.of(context);
+                      Navigator.pop(context);
+                      router.go('/vice/kontakty');
+                    },
+                  ),
+                ],
               );
             }
             final seznam = snap.data ?? const [];
@@ -186,19 +274,62 @@ class _HonitbaVBodeSheetState extends ConsumerState<_HonitbaVBodeSheet> {
                 child: Text('Tady podle NLI žádná honitba není.', style: text.bodyLarge),
               );
             }
-            final h = seznam.first;
+            final h = seznam.where((x) => x.kod == _kod).firstOrNull;
             return Column(
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(h.nazev, style: text.titleLarge),
-                const SizedBox(height: 6),
-                Text(['Kód ${h.kod}', if (h.vymeraHa != null) formatHa(h.vymeraHa)].join(' · '), style: text.bodyLarge),
+                if (h == null)
+                  Text(
+                    _evidence == StavEvidence.nacita
+                        ? 'Zjišťuji, ve které honitbě místo leží…'
+                        : 'NLI místo nepřiřadilo k jedné honitbě. Vyberte ji podle mapy.',
+                    style: text.bodyLarge,
+                  )
+                else ...[
+                  Text(h.nazev, style: text.titleLarge),
+                  const SizedBox(height: 6),
+                  Text(
+                    ['Kód ${h.kod}', if (h.vymeraHa != null) formatHa(h.vymeraHa)].join(' · '),
+                    style: text.bodyLarge,
+                  ),
+                ],
+                if (seznam.length > 1) ...[
+                  const SizedBox(height: 8),
+                  Wrap(
+                    spacing: 8,
+                    children: [
+                      for (final x in seznam)
+                        ChoiceChip(
+                          label: Text(x.nazev),
+                          selected: x.kod == _kod,
+                          onSelected: _ukladam
+                              ? null
+                              : (_) => setState(() {
+                                  _kod = x.kod;
+                                  _vybranoRucne = true;
+                                }),
+                        ),
+                    ],
+                  ),
+                ],
+                if (h != null)
+                  KontaktyHonitbySekce(
+                    kod: h.kod,
+                    nazev: h.nazev,
+                    detail: _detaily[h.kod],
+                    stav: _detaily.containsKey(h.kod)
+                        ? StavEvidence.hotovo
+                        : _evidence == StavEvidence.nacita
+                        ? StavEvidence.nacita
+                        : StavEvidence.chyba,
+                    onZnovu: () => _nactiEvidenci(seznam),
+                  ),
                 const SizedBox(height: 16),
                 SizedBox(
                   width: double.infinity,
                   child: FilledButton.icon(
-                    onPressed: _ukladam ? null : () => _uloz(h),
+                    onPressed: _ukladam || h == null ? null : () => _uloz(h),
                     icon: _ukladam
                         ? const SizedBox.square(dimension: 20, child: CircularProgressIndicator(strokeWidth: 2))
                         : const Icon(Icons.bookmark_add_outlined),
