@@ -125,13 +125,12 @@ class _Teplota extends StatelessWidget {
   Widget build(BuildContext context) {
     final barvy = Theme.of(context).colorScheme;
     final a = p.aktualni;
-    final den = p.hodiny.take(24).map((h) => h.teplota);
-    final maxT = den.isEmpty ? null : den.reduce(math.max).round();
-    final minT = den.isEmpty ? null : den.reduce(math.min).round();
+    final den = [a.teplota, ...p.hodiny.take(24).map((h) => h.teplota)];
+    final tlumeny = TextStyle(fontSize: 15, color: barvy.onSurfaceVariant);
     return Row(
       crossAxisAlignment: CrossAxisAlignment.end,
       children: [
-        VelkeCislo('${a.teplota.round()}°', velikost: 96),
+        VelkeCislo(_st(a.teplota), velikost: 96),
         const SizedBox(width: 16),
         Expanded(
           child: Padding(
@@ -152,13 +151,8 @@ class _Teplota extends StatelessWidget {
                   ],
                 ),
                 const SizedBox(height: 4),
-                Text(
-                  [
-                    if (a.pocitova != null) 'Pocitově ${a.pocitova!.round()}°',
-                    if (maxT != null) 'Max $maxT° · Min $minT°',
-                  ].join(' · '),
-                  style: TextStyle(fontSize: 15, color: barvy.onSurfaceVariant),
-                ),
+                if (a.pocitova != null) Text('Pocitově ${_st(a.pocitova!)}', style: tlumeny),
+                Text('Max ${_st(den.reduce(math.max))}  Min ${_st(den.reduce(math.min))}', style: tlumeny),
               ],
             ),
           ),
@@ -256,6 +250,8 @@ class MeteoDlazdice extends ConsumerWidget {
     final tendence = p.tendenceTlaku;
     final srazky12 = p.hodiny.take(12).fold(0.0, (s, h) => s + h.srazky);
     final barvy = Theme.of(context).colorScheme;
+    final tlumeny = TextStyle(fontSize: 15, color: barvy.onSurfaceVariant);
+    final klid = a.vitr < bezvetri;
 
     Widget radek(Widget a, Widget b) => IntrinsicHeight(
       child: Row(
@@ -274,25 +270,32 @@ class MeteoDlazdice extends ConsumerWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const NadpisBloku('Vítr', Icons.air),
+              NadpisBloku(
+                'Vítr',
+                Icons.air,
+                vpravo: Text(silaVetru(a.vitr), style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600)),
+              ),
               const SizedBox(height: 12),
               Row(
                 children: [
-                  _Kompas(smer: a.smer),
+                  _Kompas(smer: klid ? null : a.smer),
                   const SizedBox(width: 20),
                   Expanded(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text(
-                          '${svetovaStrana(a.smer)}  ${_ms(a.vitr)} m/s',
-                          style: const TextStyle(fontSize: 26, fontWeight: FontWeight.w600),
-                        ),
-                        const SizedBox(height: 4),
-                        Text(
-                          'Nárazy ${_ms(a.narazy)} m/s',
-                          style: TextStyle(fontSize: 15, color: barvy.onSurfaceVariant),
-                        ),
+                        _Hodnota(_ms(a.vitr), 'm/s'),
+                        if (!klid) ...[
+                          Text(
+                            _velke(odkudFouka(a.smer)),
+                            style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600),
+                          ),
+                          Text(
+                            'Pach ${kamNesePach(a.smer)}',
+                            style: TextStyle(fontSize: 15, fontWeight: FontWeight.w600, color: barvy.primary),
+                          ),
+                        ],
+                        Text('Nárazy ${_ms(a.narazy)} m/s', style: tlumeny),
                       ],
                     ),
                   ),
@@ -314,13 +317,19 @@ class MeteoDlazdice extends ConsumerWidget {
               < -1 => 'Klesá',
               _ => 'Stálý',
             },
+            ikonaPopisu: switch (tendence) {
+              null => null,
+              > 1 => Icons.trending_up,
+              < -1 => Icons.trending_down,
+              _ => Icons.trending_flat,
+            },
           ),
           _Dlazdice(
             nadpis: 'Srážky 12 h',
             ikona: Icons.umbrella_outlined,
             hodnota: _mm(srazky12),
             jednotka: 'mm',
-            popis: srazky12 < 0.1 ? 'Sucho' : null,
+            popis: _kdyPrsi(p.hodiny),
           ),
         ),
         const SizedBox(height: 12),
@@ -343,14 +352,61 @@ class MeteoDlazdice extends ConsumerWidget {
   }
 }
 
+/// Hlavní číslo bloku s menší jednotkou.
+class _Hodnota extends StatelessWidget {
+  const _Hodnota(this.hodnota, this.jednotka);
+
+  final String hodnota;
+  final String? jednotka;
+
+  @override
+  Widget build(BuildContext context) => Text.rich(
+    TextSpan(
+      children: [
+        TextSpan(
+          text: hodnota,
+          style: const TextStyle(fontSize: 28, fontWeight: FontWeight.w600),
+        ),
+        if (jednotka != null)
+          TextSpan(
+            text: ' $jednotka',
+            style: TextStyle(fontSize: 15, color: Theme.of(context).colorScheme.onSurfaceVariant),
+          ),
+      ],
+    ),
+  );
+}
+
+/// Kdy nejdřív čekat srážky v předpovědi na 48 hodin.
+String _kdyPrsi(List<MeteoHodina> hodiny) {
+  final h = hodiny.where((h) => h.srazky >= 0.1).firstOrNull;
+  if (h == null) return 'Sucho 48 hodin';
+  final l = h.cas.toLocal();
+  final prvni = hodiny.first.cas.toLocal();
+  final dni = DateTime.utc(l.year, l.month, l.day).difference(DateTime.utc(prvni.year, prvni.month, prvni.day)).inDays;
+  return switch (dni) {
+    0 => 'Kolem ${l.hour} h',
+    1 => 'Zítra kolem ${l.hour} h',
+    _ => 'Pozítří kolem ${l.hour} h',
+  };
+}
+
 class _Dlazdice extends StatelessWidget {
-  const _Dlazdice({required this.nadpis, required this.ikona, required this.hodnota, this.jednotka, this.popis});
+  const _Dlazdice({
+    required this.nadpis,
+    required this.ikona,
+    required this.hodnota,
+    this.jednotka,
+    this.popis,
+    this.ikonaPopisu,
+  });
 
   final String nadpis;
   final IconData ikona;
   final String hodnota;
   final String? jednotka;
   final String? popis;
+  final IconData? ikonaPopisu;
 
   @override
   Widget build(BuildContext context) {
@@ -361,22 +417,19 @@ class _Dlazdice extends StatelessWidget {
         children: [
           NadpisBloku(nadpis, ikona),
           const SizedBox(height: 12),
-          Text.rich(
-            TextSpan(
+          _Hodnota(hodnota, jednotka),
+          if (popis != null)
+            Row(
               children: [
-                TextSpan(
-                  text: hodnota,
-                  style: const TextStyle(fontSize: 28, fontWeight: FontWeight.w600),
+                if (ikonaPopisu != null) ...[
+                  Icon(ikonaPopisu, size: 18, color: barvy.onSurfaceVariant),
+                  const SizedBox(width: 4),
+                ],
+                Flexible(
+                  child: Text(popis!, style: TextStyle(fontSize: 15, color: barvy.onSurfaceVariant)),
                 ),
-                if (jednotka != null)
-                  TextSpan(
-                    text: ' $jednotka',
-                    style: TextStyle(fontSize: 15, color: barvy.onSurfaceVariant),
-                  ),
               ],
             ),
-          ),
-          if (popis != null) Text(popis!, style: TextStyle(fontSize: 15, color: barvy.onSurfaceVariant)),
         ],
       ),
     );
@@ -387,7 +440,8 @@ class _Dlazdice extends StatelessWidget {
 class _Kompas extends StatelessWidget {
   const _Kompas({required this.smer});
 
-  final double smer;
+  /// Null znamená bezvětří: místo šipky tečka.
+  final double? smer;
 
   @override
   Widget build(BuildContext context) {
@@ -433,7 +487,10 @@ class _Kompas extends StatelessWidget {
               child: Text('V', style: popis),
             ),
           ),
-          SipkaVetru(smer: smer, velikost: 40),
+          if (smer case final s?)
+            SipkaVetru(smer: s, velikost: 40)
+          else
+            Icon(Icons.circle, size: 12, color: barvy.onSurfaceVariant),
         ],
       ),
     );
@@ -441,6 +498,12 @@ class _Kompas extends StatelessWidget {
 }
 
 String _ms(double v) => v < 10 ? v.toStringAsFixed(1).replaceAll('.', ',') : v.round().toString();
+
+String _velke(String s) => s[0].toUpperCase() + s.substring(1);
+
+/// Teplota na celé stupně se správným minusem, nikdy „-0°“.
+String _st(double v) => '${v.round()}°'.replaceFirst('-', '−');
+
 String _mm(double v) => v < 0.05 ? '0' : v.toStringAsFixed(1).replaceAll('.', ',');
 
 /// Šipka po větru: ukazuje, kam vítr nese pach (opačně než „odkud fouká“).
@@ -463,7 +526,8 @@ class SipkaVetru extends StatelessWidget {
   );
 }
 
-/// Vodorovně posuvný přehled po hodinách s teplotní křivkou.
+/// Přehled po hodinách. Vlevo stojí popisky řádků s jednotkami, vpravo se
+/// posouvají hodiny: počasí, teplotní křivka, srážky (jen když nějaké jsou) a vítr.
 class HodinovyPruh extends StatelessWidget {
   const HodinovyPruh({super.key, required this.hodiny});
 
@@ -473,69 +537,128 @@ class HodinovyPruh extends StatelessWidget {
   Widget build(BuildContext context) {
     final barvy = Theme.of(context).colorScheme;
     final meritko = MediaQuery.textScalerOf(context).scale(1);
-    final sirka = 44 + 12 * meritko;
+    final sirka = 36 + 12 * meritko;
     final hod = DateFormat.H('cs');
     final den = DateFormat.E('cs');
     final tlumeny = TextStyle(fontSize: 13, color: barvy.onSurfaceVariant);
     final zvyrazneny = tlumeny.copyWith(color: barvy.primary, fontWeight: FontWeight.w700);
-    const vyskaKrivky = 48.0;
+    final silny = TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: barvy.onSurface);
+    final prsi = hodiny.any((h) => h.srazky >= 0.1);
+    const vyskaKrivky = 40.0;
 
-    Widget radek(Widget Function(int i, MeteoHodina h) bunka) => Row(
-      children: [
-        for (var i = 0; i < hodiny.length; i++)
-          SizedBox(
-            width: sirka,
-            child: Center(child: bunka(i, hodiny[i])),
-          ),
-      ],
+    // Popisky i hodiny mají stejné výšky řádků, aby na sebe seděly.
+    final vCas = 20 * meritko;
+    const vIkona = 30.0;
+    final vTeplota = vyskaKrivky + 24 * meritko;
+    final vSrazky = 22 * meritko;
+    const vMezera = 17.0;
+    const vSipka = 24.0;
+    final vVitr = 20 * meritko;
+
+    Widget popisek(double vyska, String text) => SizedBox(
+      height: vyska,
+      child: Align(
+        alignment: Alignment.centerLeft,
+        child: Text(text, style: tlumeny),
+      ),
     );
 
-    return SingleChildScrollView(
-      scrollDirection: Axis.horizontal,
-      padding: const EdgeInsets.only(right: 16),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+    Widget radek(double vyska, Widget Function(int i, MeteoHodina h) bunka) => SizedBox(
+      height: vyska,
+      child: Row(
         children: [
-          radek((i, h) {
-            final l = h.cas.toLocal();
-            if (i == 0) return Text('Teď', style: zvyrazneny);
-            if (l.hour == 0) return Text(den.format(l), style: zvyrazneny);
-            return Text(hod.format(l), style: tlumeny);
-          }),
-          const SizedBox(height: 8),
-          radek((_, h) => Icon(ikonaPocasi(h.kod), size: 22)),
-          const SizedBox(height: 2),
-          radek(
-            (_, h) => Text(
-              h.srazky >= 0.1 ? _mm(h.srazky) : '',
-              style: TextStyle(fontSize: 12, color: barvy.tertiary, fontWeight: FontWeight.w600),
+          for (var i = 0; i < hodiny.length; i++)
+            SizedBox(
+              width: sirka,
+              child: Center(child: bunka(i, hodiny[i])),
             ),
-          ),
-          SizedBox(
-            width: sirka * hodiny.length,
-            height: vyskaKrivky + 24 * meritko,
-            child: CustomPaint(
-              painter: _TeplotniKrivka(
-                teploty: [for (final h in hodiny) h.teplota],
-                sirkaSloupce: sirka,
-                vyskaKrivky: vyskaKrivky,
-                nahore: 22 * meritko,
-                barva: barvy.primary,
-                popisky: TextStyle(
-                  fontFamily: Theme.of(context).textTheme.bodyMedium?.fontFamily,
-                  fontSize: 14 * meritko,
-                  fontWeight: FontWeight.w600,
-                  color: barvy.onSurface,
+        ],
+      ),
+    );
+
+    final cara = SizedBox(
+      height: vMezera,
+      child: Center(child: Divider(height: 1, color: barvy.outlineVariant)),
+    );
+
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        SizedBox(
+          width: 32 * meritko,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              popisek(vCas, 'h'),
+              const SizedBox(height: vIkona),
+              popisek(vTeplota, '°C'),
+              if (prsi) popisek(vSrazky, 'mm'),
+              cara,
+              SizedBox(
+                height: vSipka,
+                child: Align(
+                  alignment: Alignment.centerLeft,
+                  child: Icon(Icons.air, size: 18, color: barvy.onSurfaceVariant, semanticLabel: 'Vítr'),
                 ),
+              ),
+              popisek(vVitr, 'm/s'),
+            ],
+          ),
+        ),
+        Expanded(
+          child: SingleChildScrollView(
+            scrollDirection: Axis.horizontal,
+            padding: const EdgeInsets.only(right: 16),
+            child: SizedBox(
+              width: sirka * hodiny.length,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  radek(vCas, (i, h) {
+                    final l = h.cas.toLocal();
+                    if (i == 0) return Text('Teď', style: zvyrazneny);
+                    if (l.hour == 0) return Text(den.format(l), style: zvyrazneny);
+                    return Text(hod.format(l), style: tlumeny);
+                  }),
+                  radek(vIkona, (_, h) => Icon(ikonaPocasi(h.kod), size: 22)),
+                  SizedBox(
+                    height: vTeplota,
+                    child: CustomPaint(
+                      painter: _TeplotniKrivka(
+                        teploty: [for (final h in hodiny) h.teplota],
+                        sirkaSloupce: sirka,
+                        vyskaKrivky: vyskaKrivky,
+                        nahore: 22 * meritko,
+                        barva: barvy.primary,
+                        popisky: silny.copyWith(
+                          fontFamily: Theme.of(context).textTheme.bodyMedium?.fontFamily,
+                          fontSize: 14 * meritko,
+                        ),
+                      ),
+                    ),
+                  ),
+                  if (prsi)
+                    radek(
+                      vSrazky,
+                      (_, h) => h.srazky >= 0.1
+                          ? Text(_mm(h.srazky), style: silny.copyWith(fontSize: 13))
+                          : Text('·', style: tlumeny),
+                    ),
+                  cara,
+                  radek(
+                    vSipka,
+                    // Při bezvětří směr nic neříká, šipka by jen mátla.
+                    (_, h) => h.vitr < bezvetri
+                        ? Icon(Icons.circle, size: 6, color: barvy.onSurfaceVariant, semanticLabel: 'bezvětří')
+                        : SipkaVetru(smer: h.smer, velikost: 20),
+                  ),
+                  radek(vVitr, (_, h) => Text(_ms(h.vitr), style: silny)),
+                ],
               ),
             ),
           ),
-          const SizedBox(height: 4),
-          radek((_, h) => SipkaVetru(smer: h.smer, velikost: 18)),
-          const SizedBox(height: 2),
-          radek((_, h) => Text(_ms(h.vitr), style: tlumeny)),
-        ],
-      ),
+        ),
+      ],
     );
   }
 }
@@ -583,7 +706,7 @@ class _TeplotniKrivka extends CustomPainter {
     for (var i = 0; i < body.length; i++) {
       canvas.drawCircle(body[i], 3.5, tecka);
       final tp = TextPainter(
-        text: TextSpan(text: '${teploty[i].round()}°', style: popisky),
+        text: TextSpan(text: _st(teploty[i]), style: popisky),
         textDirection: TextDirection.ltr,
       )..layout();
       tp.paint(canvas, Offset(body[i].dx - tp.width / 2, body[i].dy - tp.height - 4));

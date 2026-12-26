@@ -305,6 +305,52 @@ String svetovaStrana(double stupne) {
   return strany[((stupne % 360) / 45).round() % 8];
 }
 
+/// Pod touto rychlostí (m/s) je bezvětří a směr větru nic neříká.
+const bezvetri = 0.3;
+
+/// Slovní síla větru podle Beaufortovy stupnice (rychlost v m/s).
+String silaVetru(double ms) => switch (ms) {
+  < bezvetri => 'Bezvětří',
+  < 1.6 => 'Vánek',
+  < 3.4 => 'Slabý vítr',
+  < 5.5 => 'Mírný vítr',
+  < 8.0 => 'Dosti čerstvý vítr',
+  < 10.8 => 'Čerstvý vítr',
+  < 13.9 => 'Silný vítr',
+  < 17.2 => 'Prudký vítr',
+  < 20.8 => 'Bouřlivý vítr',
+  < 24.5 => 'Vichřice',
+  < 28.5 => 'Silná vichřice',
+  < 32.7 => 'Mohutná vichřice',
+  _ => 'Orkán',
+};
+
+int _osmina(double stupne) => ((stupne % 360) / 45).round() % 8;
+
+/// Odkud vítr fouká, slovy.
+String odkudFouka(double stupne) => const [
+  'od severu',
+  'od severovýchodu',
+  'od východu',
+  'od jihovýchodu',
+  'od jihu',
+  'od jihozápadu',
+  'od západu',
+  'od severozápadu',
+][_osmina(stupne)];
+
+/// Kam vítr nese pach, slovy (opačně, než odkud fouká).
+String kamNesePach(double stupne) => const [
+  'na jih',
+  'na jihozápad',
+  'na západ',
+  'na severozápad',
+  'na sever',
+  'na severovýchod',
+  'na východ',
+  'na jihovýchod',
+][_osmina(stupne)];
+
 /// Popis počasí podle WMO kódu.
 String popisPocasi(int? kod) => switch (kod) {
   0 => 'Jasno',
