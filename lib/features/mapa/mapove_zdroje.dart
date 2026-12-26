@@ -49,6 +49,9 @@ abstract final class MapoveZdroje {
   /// Zakreslení není právně závazné a NLI neručí za úplnost.
   /// Stejné služby používá mapový portál NLI „Honitby ČR“ (ga.nli.gov.cz/DsNli/Mysl).
   static const nliWms = 'https://gp.nli.gov.cz/wms_mysl/service.svc/get';
+
+  /// Starší adresa téže služby se stejnými daty, použije se při výpadku nové.
+  static const nliWmsZalozni = 'https://geoportal.nli.gov.cz/wms_mysl/WMService.aspx';
   static const nliVrstvaHranic = 'Honitby_hranice';
 
   /// Přesné tvary honiteb (vektorově) včetně držitele a uživatele.

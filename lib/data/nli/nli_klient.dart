@@ -2,7 +2,8 @@
 ///
 /// NLI nemá jedno rozhraní, které by umělo všechno, proto se používají tři:
 ///  - WMS: rychlá mapa hranic pro výřez (jako obrázek SVG) a „co je v bodě“,
-///  - WFS: přesný tvar a údaje jedné honitby, zato pomalé (kolem 10 s),
+///  - WFS: přesný tvar a údaje jedné honitby, zato pomalé (kolem 10 s)
+///    a často přetížené (odpovídá pak chybou 500 „queue full“),
 ///  - ServiceMap: vyhledávání, jediné vrací názvy se správnou diakritikou.
 ///
 /// Adresy jsou v `mapove_zdroje.dart`. Jestli služby odpovídají, hlídá na
@@ -16,6 +17,7 @@ import 'dart:math' as math;
 import 'package:http/http.dart' as http;
 
 import '../../core/geo.dart';
+import '../../core/krovak.dart';
 import '../../features/mapa/mapove_zdroje.dart';
 import 'nli_svg.dart';
 
@@ -37,27 +39,36 @@ class ChybaNli implements Exception {
 
 /// Klient služby „Honitby České republiky“ Národního lesnického institutu.
 class NliKlient {
-  NliKlient({http.Client? klient}) : _http = klient ?? http.Client();
+  NliKlient({http.Client? klient, this.pauzaMeziPokusy = const Duration(seconds: 1)}) : _http = klient ?? http.Client();
 
   final http.Client _http;
+
+  /// Čekání před opakováním dotazu (testy ho zkracují na nulu).
+  final Duration pauzaMeziPokusy;
   static const _casovyLimit = Duration(seconds: 25);
 
-  Uri _adresa(Map<String, String> parametry) => Uri.parse(MapoveZdroje.nliWms).replace(
-    queryParameters: {
+  /// Adresa se skládá ručně, protože `Uri(queryParameters:)` z prázdné hodnoty
+  /// udělá jen `STYLES` bez rovnítka. NLI pak mapu odmítne s tím, že povinný
+  /// parametr chybí.
+  Uri _adresa(Map<String, String> parametry, {String sluzba = MapoveZdroje.nliWms}) {
+    final vse = {
       'SERVICE': 'WMS',
       'VERSION': '1.3.0',
       'LAYERS': MapoveZdroje.nliVrstvaHranic,
       'STYLES': '',
       'CRS': 'EPSG:4326',
       ...parametry,
-    },
-  );
+    };
+    final dotaz = [for (final MapEntry(:key, :value) in vse.entries) '$key=${Uri.encodeQueryComponent(value)}'];
+    return Uri.parse('$sluzba?${dotaz.join('&')}');
+  }
 
   // WMS 1.3.0 s EPSG:4326 má pořadí os: šířka, délka.
   static String _bbox(Vyrez v) => '${v.jih},${v.zapad},${v.sever},${v.vychod}';
 
-  /// Honitby v bodě. První je ta, ve které bod leží (služba vrací i sousední,
-  /// pokud je bod blízko hranice).
+  /// Honitby, které v bodě můžou být. Pozor: služba porovnává jen obdélník
+  /// kolem honitby, takže vrací i sousední, a řadí je podle kódu. Která to
+  /// opravdu je, zjistí [NliHonitby.honitbaVBode].
   Future<List<InfoHonitby>> honitbyVBode(Souradnice bod) async {
     final vyrez = Vyrez.kolem(bod, km: 0.05);
     final odpoved = await _http
@@ -71,7 +82,7 @@ class NliKlient {
             'I': '50',
             'J': '50',
             'INFO_FORMAT': 'application/geo+json',
-            'FEATURE_COUNT': '5',
+            'FEATURE_COUNT': '30',
           }),
         )
         .timeout(_casovyLimit);
@@ -93,24 +104,59 @@ class NliKlient {
   }
 
   /// Obrysy honiteb ve výřezu (z vektorové mapy SVG).
-  Future<List<Polygon>> obrysyVeVyrezu(Vyrez vyrez, {double metruNaPx = 12}) async {
-    final sirkaPx = (vyrez.sirkaKm * 1000 / metruNaPx).round().clamp(200, 4000);
-    final vyskaPx = (vyrez.vyskaKm * 1000 / metruNaPx).round().clamp(200, 4000);
-    final odpoved = await _http
-        .get(
-          _adresa({
-            'REQUEST': 'GetMap',
-            'BBOX': _bbox(vyrez),
-            'WIDTH': '$sirkaPx',
-            'HEIGHT': '$vyskaPx',
-            'FORMAT': 'image/svg+xml',
-          }),
-        )
-        .timeout(const Duration(seconds: 60));
+  ///
+  /// Při prohlížení mapy stačí jeden pokus, při dalším posunu se zeptá znovu.
+  /// Pro ukládání se nastaví [vytrvale]: viz [_stahniSvg].
+  Future<List<Polygon>> obrysyVeVyrezu(Vyrez vyrez, {double metruNaPx = 12, bool vytrvale = false}) async {
+    // Služba kreslí stejný počet pixelů na stupeň v obou směrech. Obrázek proto
+    // musí mít stejný poměr stran jako výřez ve stupních (ne v kilometrech),
+    // jinak mapu vycentruje a tvary by vyšly svisle zkreslené.
+    final delka = vyrez.vychod - vyrez.zapad, sirka = vyrez.sever - vyrez.jih;
+    final delsi = math.max(delka, sirka);
+    final pxNaStupen = (vyrez.sirkaKm * 1000 / metruNaPx / delka).clamp(400 / delsi, 4000 / delsi);
+    final sirkaPx = math.max(1, (delka * pxNaStupen).round());
+    final vyskaPx = math.max(1, (sirka * pxNaStupen).round());
+    final parametry = {
+      'REQUEST': 'GetMap',
+      'BBOX': _bbox(vyrez),
+      'WIDTH': '$sirkaPx',
+      'HEIGHT': '$vyskaPx',
+      'FORMAT': 'image/svg+xml',
+    };
+    final svg = vytrvale
+        ? await _stahniSvg(parametry)
+        : await _stahniSvgJednou(_adresa(parametry), const Duration(seconds: 60));
+    return _svgStranou(svg, vyrez, sirkaPx, vyskaPx);
+  }
+
+  /// Server NLI občas na minutu zamrzne a hned další dotaz už projde. Proto se
+  /// zkouší třikrát a střídá se nová a stará adresa služby (stejná data).
+  Future<String> _stahniSvg(Map<String, String> parametry) async {
+    // Poslední pokus čeká déle, aby prošel i na slabém signálu.
+    const pokusy = [
+      (sluzba: MapoveZdroje.nliWms, limit: _casovyLimit),
+      (sluzba: MapoveZdroje.nliWmsZalozni, limit: _casovyLimit),
+      (sluzba: MapoveZdroje.nliWms, limit: Duration(seconds: 60)),
+    ];
+    for (var pokus = 0; ; pokus++) {
+      try {
+        return await _stahniSvgJednou(_adresa(parametry, sluzba: pokusy[pokus].sluzba), pokusy[pokus].limit);
+      } on Exception {
+        if (pokus == pokusy.length - 1) rethrow;
+      }
+      await Future<void>.delayed(pauzaMeziPokusy);
+    }
+  }
+
+  Future<String> _stahniSvgJednou(Uri adresa, Duration limit) async {
+    final odpoved = await _http.get(adresa).timeout(limit);
     if (odpoved.statusCode != 200) throw ChybaNli('Služba NLI odpověděla chybou ${odpoved.statusCode}.');
     final text = utf8.decode(odpoved.bodyBytes);
-    if (!text.contains('<svg')) throw const ChybaNli('Služba NLI nevrátila mapu hranic.');
-    return _svgStranou(text, vyrez, sirkaPx, vyskaPx);
+    // Chybu umí služba poslat i se stavem 200, jen jako XML místo obrázku.
+    if (!text.contains('<svg')) {
+      throw const ChybaNli('Server NLI hranici neposlal. Zkuste to za chvíli znovu.');
+    }
+    return text;
   }
 
   /// Rozbor velké mapy trvá desítky milisekund a běží při každém větším posunu
@@ -118,38 +164,17 @@ class NliKlient {
   /// statická schválně: jinak by se do vlákna posílal i HTTP klient a to nejde.
   static Future<List<Polygon>> _svgStranou(String svg, Vyrez vyrez, int sirkaPx, int vyskaPx) =>
       Isolate.run(() => parsujSvgHonitby(svg, vyrez, sirkaPx: sirkaPx, vyskaPx: vyskaPx));
-
-  /// Tvar honitby, ve které leží [bod]. Výřez se zvětšuje, dokud se celá
-  /// honitba nevejde (služba ořezává tvary na okraji výřezu).
-  Future<Polygon?> tvarHonitby(Souradnice bod, {double? vymeraHa}) async {
-    // Odhad velikosti z výměry: čtverec o stejné ploše, s rezervou.
-    var km = vymeraHa == null ? 6.0 : math.max(3.0, math.sqrt(vymeraHa / 100) * 1.6);
-    for (var pokus = 0; pokus < 3; pokus++) {
-      final vyrez = Vyrez.kolem(bod, km: km);
-      final obrysy = await obrysyVeVyrezu(vyrez, metruNaPx: math.max(8, km * 2000 / 3000));
-      final tvar = obrysy.where((p) => p.obsahuje(bod)).firstOrNull;
-      if (tvar == null) return null;
-      // Celá honitba je uvnitř, když se nedotýká okraje výřezu.
-      final o = tvar.obalka;
-      final okraj = (vyrez.sever - vyrez.jih) * 0.01;
-      final dotykaSe =
-          o.jih <= vyrez.jih + okraj ||
-          o.sever >= vyrez.sever - okraj ||
-          o.zapad <= vyrez.zapad + okraj ||
-          o.vychod >= vyrez.vychod - okraj;
-      if (!dotykaSe) return tvar;
-      km *= 2;
-    }
-    throw const ChybaNli('Honitba je příliš velká na stažení tvaru.');
-  }
 }
 
 /// Honitba nalezená vyhledáváním NLI (název má správnou diakritiku).
 class NavrhHonitby {
-  const NavrhHonitby({required this.kod, required this.nazev});
+  const NavrhHonitby({required this.kod, required this.nazev, this.obdelnik});
 
   final String kod;
   final String nazev;
+
+  /// Obdélník, ve kterém celá honitba leží.
+  final ObdelnikKrovak? obdelnik;
 }
 
 /// Uživatel honitby podle evidence NLI (rozložená adresa).
@@ -198,6 +223,7 @@ class DetailHonitby {
     this.vymeraHa,
     this.drzitel,
     this.uzivatel,
+    this.zMapy = false,
   });
 
   final String kod;
@@ -206,6 +232,10 @@ class DetailHonitby {
   final double? vymeraHa;
   final String? drzitel;
   final UzivatelHonitby? uzivatel;
+
+  /// Tvar je jen obrys z mapy (přesnost asi 10 m) a chybí držitel i uživatel,
+  /// protože přesná služba WFS neodpověděla.
+  final bool zMapy;
 }
 
 /// Vyhledání a stažení konkrétní honitby (služby ServiceMap a WFS).
@@ -232,8 +262,18 @@ extension NliHonitby on NliKlient {
           NavrhHonitby(
             kod: '${u['suggestFirstRow'] ?? ''}'.trim(),
             nazev: '${u['suggestSecondRow'] ?? ''}'.replaceAll(RegExp(r'\s+'), ' ').trim(),
+            obdelnik: _obdelnik(u['bbox']),
           ),
     ].where((n) => n.kod.isNotEmpty).toList();
+  }
+
+  static ObdelnikKrovak? _obdelnik(Object? bbox) {
+    if (bbox
+        case {'EpsgCode': 5514, 'Xmin': final num x1, 'Xmax': final num x2, 'Ymin': final num y1, 'Ymax': final num y2}
+        when x1 < x2 && y1 < y2 && x2 < 0 && y2 < 0) {
+      return ObdelnikKrovak(x1.toDouble(), y1.toDouble(), x2.toDouble(), y2.toDouble());
+    }
+    return null;
   }
 
   /// Přesná hranice a údaje honitby podle kódu (služba WFS NLI).
@@ -255,7 +295,7 @@ extension NliHonitby on NliKlient {
             },
           ),
         )
-        .timeout(const Duration(seconds: 60));
+        .timeout(const Duration(seconds: 30));
     if (odpoved.statusCode != 200) throw ChybaNli('Služba NLI odpověděla chybou ${odpoved.statusCode}.');
     return parsujDetail(utf8.decode(odpoved.bodyBytes));
   }
@@ -354,24 +394,22 @@ extension NliHonitby on NliKlient {
       // Zkusíme mapu SVG.
     }
     final km = math.max(v.sirkaKm, v.vyskaKm);
-    return obrysyVeVyrezu(v, metruNaPx: math.max(8, km * 1000 / 3500));
+    return obrysyVeVyrezu(v, metruNaPx: math.max(8, km * 1000 / 3500), vytrvale: true);
   }
 
   /// Stáhne honitbu pro uložení: přesný tvar z WFS, název s diakritikou
-  /// z vyhledávání. Když WFS selže, použije se obrys z mapy kolem [bod].
-  Future<DetailHonitby> stahniHonitbu(String kod, {String? nazev, double? vymeraHa, Souradnice? bod}) async {
+  /// z vyhledávání. Když WFS selže, použije se obrys z mapy.
+  Future<DetailHonitby> stahniHonitbu(String kod, {String? nazev, double? vymeraHa}) async {
+    // Oba dotazy běží zároveň, WFS bývá pomalá.
+    final hledani = _navrh(kod);
     DetailHonitby? detail;
     try {
       detail = await detailHonitby(kod);
     } on Exception {
-      if (bod == null) rethrow;
+      // Zkusíme mapu.
     }
-    var spravnyNazev = nazev;
-    try {
-      spravnyNazev = (await hledej(kod)).where((n) => n.kod == kod).firstOrNull?.nazev ?? nazev;
-    } on Exception {
-      // Název bez diakritiky z WFS stačí.
-    }
+    final navrh = await hledani;
+    final spravnyNazev = navrh?.nazev ?? nazev;
     if (detail != null) {
       return DetailHonitby(
         kod: kod,
@@ -382,9 +420,98 @@ extension NliHonitby on NliKlient {
         uzivatel: detail.uzivatel,
       );
     }
-    if (bod == null) throw const ChybaNli('Honitbu s tímto kódem NLI nenašel.');
-    final tvar = await tvarHonitby(bod, vymeraHa: vymeraHa);
-    if (tvar == null) throw const ChybaNli('Na tomto místě se nepodařilo najít hranici honitby.');
-    return DetailHonitby(kod: kod, nazev: spravnyNazev ?? kod, tvar: tvar, vymeraHa: vymeraHa);
+
+    final obdelnik = navrh?.obdelnik;
+    final zMapy = obdelnik == null ? null : await tvarZMapy(kod, obdelnik);
+    if (zMapy == null) throw const ChybaNli('Hranici této honitby teď NLI neposlal. Zkuste to za chvíli znovu.');
+    return DetailHonitby(
+      kod: kod,
+      nazev: spravnyNazev ?? kod,
+      tvar: zMapy.tvar,
+      vymeraHa: zMapy.vymeraHa ?? vymeraHa,
+      zMapy: true,
+    );
+  }
+
+  /// Obrys honitby z mapy. Mapa kódy honiteb neobsahuje, ale vyhledávání vrací
+  /// přesný obdélník kolem honitby, takže se vybere tvar, který do něj sedí.
+  /// Když žádný nesedí, vrátí null: radši nic než hranici souseda.
+  Future<({Polygon tvar, double? vymeraHa})?> tvarZMapy(String kod, ObdelnikKrovak obdelnik) async {
+    final vyrez = obdelnik.vyrez;
+    final stred = (lat: (vyrez.jih + vyrez.sever) / 2, lon: (vyrez.zapad + vyrez.vychod) / 2);
+    final (obrysy, info) = await (_obrysyProTvary(vyrez), honitbyVBode(stred)).wait;
+    final vymera = info.where((h) => h.kod == kod).firstOrNull?.vymeraHa;
+
+    final jeden = _sediciTvar(obrysy, obdelnik);
+    if (jeden != null) return (tvar: jeden, vymeraHa: vymera);
+
+    // Honitba z více částí: přijmeme ji, jen když všechno uvnitř obdélníku
+    // dá dohromady přesně ten obdélník i výměru.
+    final odchylka = _odchylka(vyrez);
+    final casti = [
+      for (final p in obrysy)
+        if (obdelnik.obsahuje(ObdelnikKrovak.kolem(p), odchylka)) p,
+    ];
+    if (casti.length < 2 || vymera == null) return null;
+    final tvar = Polygon([for (final c in casti) ...c.prstence]);
+    final sedi = ObdelnikKrovak.kolem(tvar).shodny(obdelnik, odchylka) && (tvar.plochaHa - vymera).abs() < vymera * 0.1;
+    return sedi ? (tvar: tvar, vymeraHa: vymera) : null;
+  }
+
+  /// Honitba, ve které bod opravdu leží, null = žádná tu není.
+  Future<InfoHonitby?> honitbaVBode(Souradnice bod) async {
+    final mozne = await honitbyVBode(bod);
+    if (mozne.isEmpty) return null;
+    final navrhy = await Future.wait([for (final h in mozne) _navrh(h.kod)]);
+    final obdelniky = [for (final n in navrhy) ?n?.obdelnik];
+    if (obdelniky.isEmpty) throw const ChybaNli('Služba NLI teď neodpovídá. Zkuste to za chvíli znovu.');
+
+    final obrysy = await _obrysyProTvary(
+      Polygon([
+        for (final o in obdelniky)
+          if (o.vyrez case final v) [(lat: v.jih, lon: v.zapad), (lat: v.sever, lon: v.vychod)],
+      ]).obalka,
+    );
+    if (!obrysy.any((p) => p.obsahuje(bod))) return null;
+    final neurcene = <InfoHonitby>[];
+    for (final (i, h) in mozne.indexed) {
+      final o = navrhy[i]?.obdelnik;
+      final tvar = o == null ? null : _sediciTvar(obrysy, o);
+      if (tvar == null) {
+        neurcene.add(h);
+      } else if (tvar.obsahuje(bod)) {
+        return h;
+      }
+    }
+    // Zbyla jediná možnost (třeba honitba z více částí).
+    if (neurcene.length == 1) return neurcene.single;
+    throw const ChybaNli('Nepodařilo se určit, která honitba tu je. Najděte ji podle názvu v seznamu honiteb.');
+  }
+
+  /// Obrysy s rezervou kolem, aby okraj výřezu žádný tvar neuřízl.
+  Future<List<Polygon>> _obrysyProTvary(Vyrez vyrez) =>
+      obrysyVeVyrezu(vyrez.rozsir(0.05), metruNaPx: _metruNaPx(vyrez), vytrvale: true);
+
+  static double _metruNaPx(Vyrez v) => math.max(8, math.max(v.sirkaKm, v.vyskaKm) * 1000 / 2000);
+
+  /// O kolik metrů se může tvar z mapy lišit: tři pixely, nejméně 30 m.
+  static double _odchylka(Vyrez v) => math.max(30, 3 * _metruNaPx(v));
+
+  static Polygon? _sediciTvar(List<Polygon> obrysy, ObdelnikKrovak obdelnik) {
+    final odchylka = _odchylka(obdelnik.vyrez);
+    // Hrubé síto ve stupních ušetří převod bodů vzdálených honiteb.
+    final okoli = obdelnik.vyrez.rozsir(0.05);
+    return obrysy
+        .where((p) => okoli.obsahuje(p.obalka) && ObdelnikKrovak.kolem(p).shodny(obdelnik, odchylka))
+        .firstOrNull;
+  }
+
+  /// Výsledek vyhledávání pro přesný kód, null při výpadku.
+  Future<NavrhHonitby?> _navrh(String kod) async {
+    try {
+      return (await hledej(kod)).where((n) => n.kod == kod).firstOrNull;
+    } on Exception {
+      return null;
+    }
   }
 }
