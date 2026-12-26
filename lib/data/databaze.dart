@@ -127,6 +127,9 @@ class Ulovky extends Table with _Casy {
   TextColumn get druh => text()();
   TextColumn get kategorie => text().nullable()();
   TextColumn get pohlavi => textEnum<Pohlavi>().withDefault(Constant(Pohlavi.neurceno.name))();
+
+  /// Věková třída samce spárkaté zvěře, 1 až 3 (od verze schématu 5).
+  IntColumn get vekovaTrida => integer().nullable()();
   TextColumn get zpusob => textEnum<ZpusobUlovku>().withDefault(Constant(ZpusobUlovku.individualni.name))();
 
   /// Hmotnost vyvrženého kusu v kg.
@@ -209,14 +212,47 @@ class Doklady extends Table with _Casy {
   TextColumn get poznamka => text().nullable()();
 }
 
+/// Plán lovu: počet kusů pro honitbu, hospodářský rok, druh a řádek plánu
+/// (od verze schématu 5). Řádky popisuje `plan_lovu.dart`.
+@DataClassName('PolozkaPlanuLovu')
+class PlanLovuTabulka extends Table with _Casy {
+  @override
+  String get tableName => 'plan_lovu';
+
+  IntColumn get id => integer().autoIncrement()();
+  IntColumn get honitbaId => integer().references(Honitby, #id, onDelete: KeyAction.cascade)();
+
+  /// Rok, ve kterém hospodářský rok začíná (2026 = 1. 4. 2026 – 31. 3. 2027).
+  IntColumn get sezona => integer()();
+  TextColumn get druh => text()();
+  TextColumn get polozka => text()();
+  IntColumn get kusu => integer()();
+
+  @override
+  List<Set<Column>> get uniqueKeys => [
+    {honitbaId, sezona, druh, polozka},
+  ];
+}
+
 @DriftDatabase(
-  tables: [Honitby, Zony, ZarizeniTabulka, DoplneniTabulka, Plomby, Ulovky, VysetreniTabulka, NalozeniTabulka, Doklady],
+  tables: [
+    Honitby,
+    Zony,
+    ZarizeniTabulka,
+    DoplneniTabulka,
+    Plomby,
+    Ulovky,
+    VysetreniTabulka,
+    NalozeniTabulka,
+    Doklady,
+    PlanLovuTabulka,
+  ],
 )
 class Databaze extends _$Databaze {
   Databaze([QueryExecutor? executor]) : super(executor ?? driftDatabase(name: 'lovecka_appka'));
 
   @override
-  int get schemaVersion => 4;
+  int get schemaVersion => 5;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -245,9 +281,20 @@ class Databaze extends _$Databaze {
         await m.addColumn(honitby, honitby.barva);
         await m.createTable(doklady);
       }
+      if (z < 5) {
+        // Sloupec může existovat i ve verzi 4, když se mezitím nainstalovalo
+        // testovací sestavení se starší databází.
+        final sloupce = await customSelect('PRAGMA table_info(ulovky)').get();
+        if (!sloupce.any((r) => r.read<String>('name') == 'vekova_trida')) {
+          await m.addColumn(ulovky, ulovky.vekovaTrida);
+        }
+        await m.createTable(planLovuTabulka);
+      }
     },
     beforeOpen: (details) async {
       await customStatement('PRAGMA foreign_keys = ON');
+      // První testovací sestavení plánu mělo pro lončáka vlastní řádek.
+      await customStatement("UPDATE OR IGNORE plan_lovu SET polozka = 'samec1' WHERE polozka = 'loncak'");
     },
   );
 
@@ -461,4 +508,51 @@ class Databaze extends _$Databaze {
   }
 
   Future<void> smazDoklad(int id) => (delete(doklady)..where((t) => t.id.equals(id))).go();
+
+  // Plán lovu
+
+  Stream<List<PolozkaPlanuLovu>> sledujPlanLovu() => select(planLovuTabulka).watch();
+
+  /// Nahradí plán jednoho druhu. Prázdný plán druh z plánu odstraní.
+  Future<void> ulozPlanDruhu({
+    required int honitbaId,
+    required int sezona,
+    required String druh,
+    required Map<String, int> kusy,
+  }) => transaction(() async {
+    await (delete(
+      planLovuTabulka,
+    )..where((t) => t.honitbaId.equals(honitbaId) & t.sezona.equals(sezona) & t.druh.equals(druh))).go();
+    for (final MapEntry(key: polozka, value: pocet) in kusy.entries) {
+      if (pocet <= 0) continue;
+      await into(planLovuTabulka).insert(
+        PlanLovuTabulkaCompanion.insert(
+          honitbaId: honitbaId,
+          sezona: sezona,
+          druh: druh,
+          polozka: polozka,
+          kusu: pocet,
+        ),
+      );
+    }
+  });
+
+  /// Zkopíruje plán z předchozího hospodářského roku jako výchozí bod.
+  Future<void> prevezmiPlan({required int honitbaId, required int zeSezony, required int doSezony}) =>
+      transaction(() async {
+        final puvodni = await (select(
+          planLovuTabulka,
+        )..where((t) => t.honitbaId.equals(honitbaId) & t.sezona.equals(zeSezony))).get();
+        for (final p in puvodni) {
+          await into(planLovuTabulka).insert(
+            PlanLovuTabulkaCompanion.insert(
+              honitbaId: honitbaId,
+              sezona: doSezony,
+              druh: p.druh,
+              polozka: p.polozka,
+              kusu: p.kusu,
+            ),
+          );
+        }
+      });
 }

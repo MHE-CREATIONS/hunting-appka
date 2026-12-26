@@ -19,6 +19,7 @@ Testovací verze z rozpracovaných změn (pull requestů) jsou v [seznamu vydán
 - **Offline mapa**: *Více → Offline mapy* stáhne aktuální výřez mapy do telefonu.
 - **Zařízení a místa**: dlouhým stiskem na mapě přidáte posed, vnadiště, krmelec, slanisko, fotopast a další. Ukládají se do telefonu.
 - **Dnes**: východ a západ slunce a občanský soumrak pro vaši polohu, počítané v telefonu.
+- **Plán lovu**: počty z odsouhlaseného plánu podle honitby, hospodářského roku a věkových tříd. Plnění se počítá samo z úlovků (*Deník* nebo *Více → Plán lovu*).
 - **Vzhled**: tmavý (výchozí), noční červený a denní režim. Noční režim jde přepnout i tlačítkem s měsícem přímo na mapě.
 
 Ostatní části (honitby, doklady, úlovky, nástřel, doby lovu, meteo) jsou připravené jako místa v aplikaci a přibývají postupně po modulech.

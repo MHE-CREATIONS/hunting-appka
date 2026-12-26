@@ -9,6 +9,7 @@ import '../../data/zverina.dart';
 import '../../widgets/ikony_zvere.dart';
 import '../../widgets/spolecne.dart';
 import '../zarizeni/doplneni.dart';
+import '../plan_lovu/plan_lovu_karta.dart';
 import '../mapa/detail_zarizeni_sheet.dart';
 import '../ulovky/ulovek_detail.dart' show nazevUlovku;
 
@@ -43,9 +44,9 @@ class DenikScreen extends ConsumerWidget {
         data: (seznam) => ListView(
           padding: Mezery.obrazovka,
           children: [
+            const PlanLovuKarta(),
             NadpisSekce(
               'Úlovky · ${ulovky.length}',
-              prvni: true,
               akce: TextButton.icon(
                 onPressed: () => context.push('/denik/ulovek/novy'),
                 icon: const Icon(Icons.add),

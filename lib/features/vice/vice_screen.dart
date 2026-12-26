@@ -37,6 +37,7 @@ class ViceScreen extends ConsumerWidget {
           SkupinaKarta(
             children: [
               polozka(Icons.forest_outlined, 'Honitby', '/vice/honitby'),
+              polozka(Icons.fact_check_outlined, 'Plán lovu', '/vice/plan'),
               polozka(Icons.download_for_offline_outlined, 'Offline mapy', '/vice/offline'),
               polozka(Icons.event_note_outlined, 'Doby lovu', '/vice/doby-lovu'),
             ],
