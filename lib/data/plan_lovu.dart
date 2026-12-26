@@ -12,13 +12,20 @@ import 'zverina.dart';
 /// Řádek plánu u jednoho druhu. [klic] se ukládá do databáze, proto se
 /// existující klíče nesmějí přejmenovat.
 class PolozkaPlanu {
-  const PolozkaPlanu(this.klic, this.nazev, {this.upresneni});
+  const PolozkaPlanu(this.klic, this.nazev, {this.upresneni, this.pohlavi, this.mlade = false, this.popisek});
 
   final String klic;
   final String nazev;
 
   /// Věk u věkové třídy, např. „5–8 let“.
   final String? upresneni;
+
+  /// Pohlaví a mládě se ukazují ikonou, slovní [nazev] je jen pro čtečku.
+  final Pohlavi? pohlavi;
+  final bool mlade;
+
+  /// Text vedle ikony, když sama ikona nestačí (věková třída, lončák).
+  final String? popisek;
 }
 
 const _celkem = 'celkem';
@@ -56,9 +63,22 @@ List<PolozkaPlanu> polozkyPlanu(String druh) {
     for (final k in kategorie)
       if (k.pohlavi == Pohlavi.samec && tridy.isNotEmpty)
         for (final t in tridy.entries)
-          PolozkaPlanu('$_samec${t.key}', '${velke(k.nazev)} ${rimsky(t.key)}. třída', upresneni: t.value)
+          PolozkaPlanu(
+            '$_samec${t.key}',
+            '${velke(k.nazev)} ${rimsky(t.key)}. třída',
+            upresneni: t.value,
+            pohlavi: k.pohlavi,
+            popisek: '${rimsky(t.key)}. třída',
+          )
       else
-        PolozkaPlanu(_klicKategorie(k), velke(k.nazev)),
+        PolozkaPlanu(
+          _klicKategorie(k),
+          velke(k.nazev),
+          pohlavi: k.pohlavi,
+          mlade: k.mlade,
+          // Prase má dvě mladé kategorie, samotná ikona by je nerozlišila.
+          popisek: k.nazev == 'lončák' || k.nazev == 'sele' ? k.nazev : null,
+        ),
   ];
 }
 

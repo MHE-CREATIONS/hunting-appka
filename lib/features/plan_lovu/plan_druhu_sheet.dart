@@ -9,6 +9,7 @@ import '../../data/providers.dart';
 import '../../data/zverina.dart';
 import '../../widgets/ikony_zvere.dart';
 import '../../widgets/spolecne.dart';
+import 'plan_lovu_karta.dart';
 
 /// Výběr druhu, který v plánu ještě není.
 Future<String?> vyberDruhPlanu(BuildContext context, Set<String> uzVPlanu) => showModalBottomSheet<String>(
@@ -133,7 +134,7 @@ class _PlanDruhuSheetState extends ConsumerState<_PlanDruhuSheet> {
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            Text(p.nazev, style: text.bodyLarge),
+                            PopisPolozky(p),
                             if (p.upresneni != null)
                               Text(p.upresneni!, style: text.bodySmall?.copyWith(color: barvy.onSurfaceVariant)),
                           ],

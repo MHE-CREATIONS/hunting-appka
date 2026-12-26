@@ -348,7 +348,7 @@ class _DruhKarta extends StatelessWidget {
                       padding: const EdgeInsets.symmetric(vertical: 4),
                       child: Row(
                         children: [
-                          Expanded(child: Text(p.polozka.nazev, style: text.bodyMedium)),
+                          Expanded(child: PopisPolozky(p.polozka)),
                           SizedBox(
                             width: 90,
                             child: PruhPlneni(uloveno: p.uloveno, plan: p.plan, vyska: 5),

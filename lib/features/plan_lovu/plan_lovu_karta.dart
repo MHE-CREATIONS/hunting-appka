@@ -32,6 +32,34 @@ class PruhPlneni extends StatelessWidget {
   }
 }
 
+/// Popis řádku plánu: pohlaví a mládě ikonou, slovo jen tam, kde ikona nestačí.
+class PopisPolozky extends StatelessWidget {
+  const PopisPolozky(this.p, {super.key});
+
+  final PolozkaPlanu p;
+
+  @override
+  Widget build(BuildContext context) {
+    final text = Theme.of(context).textTheme.bodyLarge;
+    final ikona = p.mlade ? Icons.child_care : p.pohlavi?.ikona;
+    if (ikona == null) return Text(p.nazev, style: text);
+    return Tooltip(
+      message: p.nazev,
+      child: Row(
+        children: [
+          Icon(ikona, size: 24, color: Theme.of(context).colorScheme.primary),
+          if (p.popisek != null) ...[
+            const SizedBox(width: 8),
+            Flexible(
+              child: ExcludeSemantics(child: Text(p.popisek!, style: text)),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
 /// Souhrn plnění v Deníku: první honitba s plánem, po klepnutí celý přehled.
 class PlanLovuKarta extends ConsumerWidget {
   const PlanLovuKarta({super.key});
