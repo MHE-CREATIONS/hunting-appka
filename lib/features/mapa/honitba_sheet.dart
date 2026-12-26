@@ -13,6 +13,16 @@ final _ha = NumberFormat('#,##0', 'cs');
 
 String formatHa(double? ha) => ha == null ? '' : '${_ha.format(ha)} ha';
 
+/// Co uživateli říct po uložení honitby z NLI.
+String zpravaOUlozeni(DetailHonitby d) {
+  if (d.neuplna) {
+    return 'Honitba ${d.nazev} je uložená, ale jen část: ${formatHa(d.tvar.plochaHa)} '
+        'z ${formatHa(d.vymeraHa)}. Přesnou hranici teď NLI neposlal.';
+  }
+  if (d.zMapy) return 'Honitba ${d.nazev} je uložená podle obrysu z mapy. Přesnou hranici teď NLI neposlal.';
+  return 'Honitba ${d.nazev} je uložená a bude vidět i bez signálu.';
+}
+
 /// Po klepnutí do mapy: která honitba tu je podle NLI a možnost ji uložit.
 Future<void> ukazHonitbuVBode(BuildContext context, Souradnice bod) =>
     showModalBottomSheet<void>(context: context, isScrollControlled: true, builder: (_) => _HonitbaVBodeSheet(bod));
@@ -126,18 +136,7 @@ class _HonitbaVBodeSheetState extends ConsumerState<_HonitbaVBodeSheet> {
       await ref.read(databazeProvider).ulozHonitbuZNli(detail);
       if (!mounted) return;
       Navigator.pop(context);
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(
-            detail.neuplna
-                ? 'Honitba ${detail.nazev} je uložená, ale jen část: ${formatHa(detail.tvar.plochaHa)} '
-                      'z ${formatHa(detail.vymeraHa)}. Přesnou hranici teď NLI neposlal.'
-                : detail.zMapy
-                ? 'Honitba ${detail.nazev} je uložená podle obrysu z mapy. Přesnou hranici teď NLI neposlal.'
-                : 'Honitba ${detail.nazev} je uložená a bude vidět i bez signálu.',
-          ),
-        ),
-      );
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(zpravaOUlozeni(detail))));
     } on Exception catch (e) {
       if (mounted) {
         setState(() {

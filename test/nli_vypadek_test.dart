@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
+import 'package:lovecka_appka/core/krovak.dart';
 import 'package:lovecka_appka/data/nli/nli_klient.dart';
 
 const _utf8 = {'content-type': 'application/json; charset=utf-8'};
@@ -92,11 +93,53 @@ void main() {
     expect(servery, hasLength(3));
   });
 
-  test('z vyhledávání poradí uložit honitbu klepnutím do mapy', () async {
-    final (nli, _) = klient(chybnych: 0);
-    await expectLater(
-      nli.stahniHonitbu('CZ5101110111'),
-      throwsA(isA<ChybaNli>().having((e) => e.zprava, 'zprava', contains('klepnutím'))),
+  test('z vyhledávání se honitba složí z mapy podle obdélníku', () async {
+    // Obdélník Dubé-Deštné ze skutečné odpovědi NLI (26. 12. 2026).
+    const navrh =
+        '{"Navrh":[{"userData":{"bbox":{"EpsgCode":5514,"Xmax":-725232.67,"Xmin":-731337.07,'
+        '"Ymax":-993049.84,"Ymin":-997872.18},"suggestFirstRow":"CZ5101110111","suggestSecondRow":"Dubá-Deštná"}}]}';
+    final nli = NliKlient(
+      pauzaMeziPokusy: Duration.zero,
+      klient: MockClient((dotaz) async {
+        if (dotaz.url.path.contains('wfs')) return http.Response('Map Server Manager queue full', 500);
+        if (dotaz.url.path.contains('SuggestHoni')) return http.Response(navrh, 200, headers: _utf8);
+        final q = dotaz.url.queryParameters;
+        if (q['REQUEST'] == 'GetFeatureInfo') {
+          // Západní polovina patří hledané honitbě, východní sousedovi.
+          final kod = double.parse(q['BBOX']!.split(',')[1]) < 14.53 ? 'CZ5101110111' : 'CZ5101110999';
+          return http.Response(
+            '{"features":[{"properties":{"Označení":"$kod","Výměra (ha)":"1400"}}]}',
+            200,
+            headers: _utf8,
+          );
+        }
+        final s = int.parse(q['WIDTH']!), v = int.parse(q['HEIGHT']!);
+        String ctverec(String id, double x, double y) =>
+            '<path id="$id" d="M${s * x} ${v * y}h${s * 0.2}v${v * 0.2}h-${s * 0.2}Z"/>';
+        // Dvě části honitby, soused a honitba, která z obdélníku přesahuje.
+        return http.Response(
+          '<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink"><defs>'
+          '${ctverec('a', 0.2, 0.2)}${ctverec('b', 0.2, 0.6)}${ctverec('c', 0.6, 0.4)}${ctverec('d', -0.1, 0.4)}</defs>'
+          '<use xlink:href="#a"/><use xlink:href="#b"/><use xlink:href="#c"/><use xlink:href="#d"/></svg>',
+          200,
+        );
+      }),
     );
+    final d = await nli.stahniHonitbu('CZ5101110111');
+    expect(d.nazev, 'Dubá-Deštná');
+    expect(d.zMapy, isTrue);
+    expect(d.vymeraHa, 1400);
+    expect(d.tvar.prstence, hasLength(2));
+    expect(d.neuplna, isTrue);
+  });
+
+  test('převod z Krovaka odpovídá knihovně PROJ', () {
+    // pyproj 5514 → 4326, transformace S-JTSK to WGS 84 (1).
+    final a = zKrovaka(-731337.06945, -993049.83673);
+    expect(a.lat, closeTo(50.54651357982669, 1e-6));
+    expect(a.lon, closeTo(14.48551735080576, 1e-6));
+    final b = zKrovaka(-725232.67187, -997872.177436);
+    expect(b.lat, closeTo(50.51095545884639, 1e-6));
+    expect(b.lon, closeTo(14.579995907538116, 1e-6));
   });
 }

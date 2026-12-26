@@ -55,4 +55,21 @@ void main() {
     print('obrys z mapy: ${zMapy?.plochaHa.round()} ha');
     expect(zMapy!.plochaHa, closeTo(1400, 140));
   }, timeout: const Timeout(Duration(minutes: 5)));
+
+  // Uložení z vyhledávání, kde místo v mapě předem neznáme.
+  for (final k in ['CZ5101110111', 'CZ2115206054', 'CZ5105106502']) {
+    test('uložení honitby $k z vyhledávání', () async {
+      final d = await nli.stahniHonitbu(k);
+      print('${d.nazev}: ${d.tvar.plochaHa.round()} z ${d.vymeraHa} ha, z mapy: ${d.zMapy}');
+      expect(d.neuplna, isFalse);
+
+      final navrh = (await nli.hledej(k)).firstWhere((n) => n.kod == k);
+      final zMapy = await nli.tvarVObdelniku(k, navrh.obdelnik!);
+      print(
+        '${d.nazev} z mapy: ${zMapy?.tvar.plochaHa.round()} z ${zMapy?.vymeraHa} ha, '
+        'částí: ${zMapy?.tvar.prstence.length}, obdélník ${navrh.obdelnik}, tvar ${zMapy?.tvar.obalka}',
+      );
+      expect(zMapy!.tvar.plochaHa, closeTo(zMapy.vymeraHa!, zMapy.vymeraHa! * 0.1));
+    }, timeout: const Timeout(Duration(minutes: 5)));
+  }
 }

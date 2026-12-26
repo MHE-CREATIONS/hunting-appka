@@ -13,6 +13,7 @@ library;
 import 'package:drift/drift.dart';
 import 'package:drift_flutter/drift_flutter.dart';
 
+import '../core/geo.dart';
 import 'nli/nli_klient.dart';
 import 'tabulky.dart';
 import 'typy.dart';
@@ -197,16 +198,30 @@ class Databaze extends _$Databaze {
   }
 
   /// Uloží honitbu stažené z NLI i s údaji uživatele.
-  Future<int> ulozHonitbuZNli(DetailHonitby d) => ulozHonitbu(
-    nazev: d.nazev,
-    kod: d.kod,
-    hraniceGeojson: d.tvar.toGeojson(),
-    vymeraHa: d.vymeraHa,
-    uzivatelNazev: d.uzivatel?.nazev,
-    uzivatelAdresa: d.uzivatel?.adresa,
-    uzivatelPsc: d.uzivatel?.psc,
-    uzivatelIc: d.uzivatel?.ic,
-  );
+  Future<int> ulozHonitbuZNli(DetailHonitby d) async {
+    var hranice = d.tvar.toGeojson();
+    // Obrys z mapy (náhrada při výpadku NLI) nesmí přepsat hranici, kterou už
+    // máme celou, ta může být přesná.
+    if (d.zMapy) {
+      final stavajici =
+          await (select(honitby)
+                ..where((t) => t.kod.equals(d.kod))
+                ..limit(1))
+              .getSingleOrNull();
+      final puvodni = stavajici?.hraniceGeojson;
+      if (puvodni != null && Polygon.zGeojson(puvodni).plochaHa > d.tvar.plochaHa * 0.97) hranice = puvodni;
+    }
+    return ulozHonitbu(
+      nazev: d.nazev,
+      kod: d.kod,
+      hraniceGeojson: hranice,
+      vymeraHa: d.vymeraHa,
+      uzivatelNazev: d.uzivatel?.nazev,
+      uzivatelAdresa: d.uzivatel?.adresa,
+      uzivatelPsc: d.uzivatel?.psc,
+      uzivatelIc: d.uzivatel?.ic,
+    );
+  }
 
   Future<void> smazHonitbu(int id) => (delete(honitby)..where((t) => t.id.equals(id))).go();
 
