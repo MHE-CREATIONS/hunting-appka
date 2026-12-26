@@ -34,7 +34,10 @@ void main() {
     test('uložení honitby $kod', () async {
       final d = await nli.stahniHonitbu(kod);
       print('${d.nazev}: ${d.tvar.plochaHa.round()} z ${d.vymeraHa} ha, z mapy: ${d.zMapy}');
-      expect(d.tvar.plochaHa, closeTo(d.vymeraHa!, d.vymeraHa! * 0.1));
+      // Evidovaná výměra se od zakreslené plochy liší i u správné honitby (Bílý
+      // Kostel: 1 690 a 1 878 ha), jde jen o hrubou pojistku. Správnost tvaru
+      // hlídá shoda s obdélníkem z vyhledávání na 30 m.
+      expect(d.tvar.plochaHa, closeTo(d.vymeraHa!, d.vymeraHa! * 0.2));
 
       // Obrys z mapy musí fungovat, i když zrovna přesná služba odpovídá.
       final navrh = (await nli.hledej(kod)).firstWhere((n) => n.kod == kod);
