@@ -21,6 +21,7 @@ final _pribylo = <int, List<String>>{
   ],
   4: ['ALTER TABLE honitby DROP COLUMN barva', 'DROP TABLE doklady'],
   5: ['ALTER TABLE ulovky DROP COLUMN vekova_trida', 'DROP TABLE plan_lovu'],
+  6: ['DROP TABLE kontakty_honiteb'],
 };
 
 void main() {
@@ -62,7 +63,7 @@ void main() {
     expect(await db.pouzitePrilohy(), isEmpty);
   }
 
-  for (final verze in [1, 2, 3, 4]) {
+  for (final verze in [1, 2, 3, 4, 5]) {
     test('převod databáze z verze $verze zachová data', () async {
       final db = await sDaty();
       await db.customStatement('PRAGMA foreign_keys = OFF');

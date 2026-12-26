@@ -65,8 +65,8 @@ class NliKlient {
   // WMS 1.3.0 s EPSG:4326 má pořadí os: šířka, délka.
   static String _bbox(Vyrez v) => '${v.jih},${v.zapad},${v.sever},${v.vychod}';
 
-  /// Honitby v bodě. První je ta, ve které bod leží (služba vrací i sousední,
-  /// pokud je bod blízko hranice).
+  /// Honitby, do jejichž OBDÉLNÍKU bod padne, seřazené podle kódu. Sousední tu
+  /// jsou běžně taky a první nemusí být ta správná, rozhodne až přesný tvar.
   Future<List<InfoHonitby>> honitbyVBode(Souradnice bod) async {
     final vyrez = Vyrez.kolem(bod, km: 0.05);
     final odpoved = await _http
@@ -274,6 +274,16 @@ class UzivatelHonitby {
   }
 }
 
+/// Kontaktní osoba uživatele honitby. NLI ji zveřejňuje v otevřené službě WFS
+/// u každé honitby, ne vždy vyplněnou. Funkci osoby (předseda, hospodář…) neuvádí.
+class KontaktNli {
+  const KontaktNli({this.jmeno, this.telefon, this.email});
+
+  final String? jmeno;
+  final String? telefon;
+  final String? email;
+}
+
 /// Honitba z evidence NLI s přesnou hranicí.
 class DetailHonitby {
   const DetailHonitby({
@@ -283,6 +293,7 @@ class DetailHonitby {
     this.vymeraHa,
     this.drzitel,
     this.uzivatel,
+    this.kontakt,
     this.zMapy = false,
   });
 
@@ -293,9 +304,24 @@ class DetailHonitby {
   final String? drzitel;
   final UzivatelHonitby? uzivatel;
 
-  /// Tvar je jen obrys z mapy (přesnost asi 10 m) a chybí držitel i uživatel,
+  /// Null, když NLI nemá telefon ani e-mail.
+  final KontaktNli? kontakt;
+
+  /// Tvar je jen obrys z mapy (přesnost asi 10 m) a chybí držitel, uživatel i kontakt,
   /// protože přesná služba WFS neodpověděla.
   final bool zMapy;
+
+  /// Totéž s jiným názvem (WFS vrací názvy bez části háčků).
+  DetailHonitby sNazvem(String nazev) => DetailHonitby(
+    kod: kod,
+    nazev: nazev,
+    tvar: tvar,
+    vymeraHa: vymeraHa,
+    drzitel: drzitel,
+    uzivatel: uzivatel,
+    kontakt: kontakt,
+    zMapy: zMapy,
+  );
 
   /// Obrysu z mapy chybí víc než desetina výměry, asi některá vzdálená část.
   bool get neuplna => zMapy && vymeraHa != null && tvar.plochaHa < vymeraHa! * 0.9;
@@ -369,6 +395,9 @@ extension NliHonitby on NliKlient {
       return v.isEmpty ? null : v;
     }
 
+    final telefon = text('UZIVATEL_TEL');
+    final email = text('UZIVATEL_EMAIL');
+    final jmeno = [?text('UZIVATEL_JMENO'), ?text('UZIVATEL_PRIJMENI')].join(' ');
     return DetailHonitby(
       kod: text('HONITBA') ?? '',
       nazev: text('NAZEVHONITBY') ?? text('HONITBA') ?? '',
@@ -376,6 +405,9 @@ extension NliHonitby on NliKlient {
       vymeraHa: (p['VYMERA_SA'] as num?)?.toDouble(),
       drzitel: text('DRZITELHONITBY'),
       uzivatel: UzivatelHonitby.zTextu(text('UZIVATELHONITBY'), ic: text('UZIVATEL_IC')),
+      kontakt: telefon == null && email == null
+          ? null
+          : KontaktNli(jmeno: jmeno.isEmpty ? null : jmeno, telefon: telefon, email: email),
     );
   }
 
@@ -479,6 +511,7 @@ extension NliHonitby on NliKlient {
         vymeraHa: detail.vymeraHa ?? vymeraHa,
         drzitel: detail.drzitel,
         uzivatel: detail.uzivatel,
+        kontakt: detail.kontakt,
       );
     }
     if (bod == null) throw const ChybaNli('Honitbu s tímto kódem NLI nenašel.');

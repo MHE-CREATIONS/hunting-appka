@@ -9,6 +9,7 @@
 ///              └─ Úlovek ─┬─ Vyšetření
 ///                 │       └─ Naložení
 ///              Plomba            Doklad (samostatně)
+///     KontaktHonitby (samostatně, k honitbě patří podle kódu NLI)
 ///
 /// `cascade` = smaže se s nadřazeným záznamem, `setNull` = záznam zůstane,
 /// jen ztratí odkaz (úlovek se nesmí ztratit kvůli smazané honitbě).
@@ -245,4 +246,31 @@ class PlanLovuTabulka extends Table with Casy {
   List<Set<Column>> get uniqueKeys => [
     {honitbaId, sezona, druh, polozka},
   ];
+}
+
+/// Na koho se obrátit v honitbě, vlastní i cizí (od verze schématu 6).
+///
+/// Na tabulku Honitby schválně neodkazuje: při dohledávce je potřeba hlavně
+/// kontakt do sousední honitby, kterou uživatel mezi svými nemá. Patří k ní
+/// podle kódu NLI.
+@DataClassName('KontaktHonitby')
+class KontaktyHoniteb extends Table with Casy {
+  @override
+  String get tableName => 'kontakty_honiteb';
+
+  IntColumn get id => integer().autoIncrement()();
+  TextColumn get honitbaKod => text()();
+  TextColumn get honitbaNazev => text()();
+  TextColumn get role => textEnum<RoleKontaktu>()();
+  TextColumn get jmeno => text().nullable()();
+
+  /// Spolek nebo firma, za kterou osoba mluví.
+  TextColumn get organizace => text().nullable()();
+  TextColumn get telefon => text().nullable()();
+  TextColumn get email => text().nullable()();
+  TextColumn get poznamka => text().nullable()();
+
+  /// Převzato z evidence NLI. Po ruční úpravě false, aby ho nové stažení
+  /// nepřepsalo.
+  BoolColumn get zNli => boolean().withDefault(const Constant(false))();
 }

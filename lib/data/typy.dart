@@ -133,6 +133,18 @@ enum OdberatelVKuzi {
   final String nazev;
 }
 
+/// Koho v honitbě kontakt představuje. Hodnota `name` se ukládá do databáze.
+enum RoleKontaktu {
+  uzivatel('Uživatel honitby (nájemce)', Icons.groups_outlined),
+  hospodar('Myslivecký hospodář', Icons.person_outlined),
+  drzitel('Držitel honitby', Icons.landscape_outlined),
+  jiny('Jiný kontakt', Icons.contact_phone_outlined);
+
+  const RoleKontaktu(this.nazev, this.ikona);
+  final String nazev;
+  final IconData ikona;
+}
+
 /// Druhy dokladů a termínů. Hodnota `name` se ukládá do databáze.
 enum TypDokladu {
   loveckyListek('Lovecký lístek', Icons.badge_outlined),

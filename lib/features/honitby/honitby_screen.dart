@@ -117,10 +117,12 @@ class _HonitbaKarta extends ConsumerWidget {
                 PopupMenuButton<String>(
                   tooltip: 'Další volby',
                   onSelected: (v) => switch (v) {
+                    'kontakty' => ukazUlozenouHonitbu(context, h),
                     'uzivatel' => upravUzivateleHonitby(context, ref, h),
                     _ => _smaz(context, ref),
                   },
                   itemBuilder: (_) => const [
+                    PopupMenuItem(value: 'kontakty', child: Text('Kontakty')),
                     PopupMenuItem(value: 'uzivatel', child: Text('Údaje uživatele honitby')),
                     PopupMenuItem(value: 'smazat', child: Text('Smazat honitbu')),
                   ],

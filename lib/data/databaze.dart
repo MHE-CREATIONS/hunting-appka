@@ -13,6 +13,7 @@ library;
 import 'package:drift/drift.dart';
 import 'package:drift_flutter/drift_flutter.dart';
 
+import '../core/formaty.dart';
 import 'nli/nli_klient.dart';
 import 'tabulky.dart';
 import 'typy.dart';
@@ -31,16 +32,17 @@ part 'databaze.g.dart';
     NalozeniTabulka,
     Doklady,
     PlanLovuTabulka,
+    KontaktyHoniteb,
   ],
 )
 class Databaze extends _$Databaze {
   Databaze([QueryExecutor? executor]) : super(executor ?? driftDatabase(name: 'lovecka_appka'));
 
   @override
-  int get schemaVersion => 5;
+  int get schemaVersion => 6;
 
   /// Převod databáze ze starší verze aplikace. Kroky jdou po sobě, takže
-  /// telefon s verzí 2 projde 3, 4 i 5. Hotové kroky už neměňte, jen přidávejte.
+  /// telefon s verzí 2 projde 3, 4, 5 i 6. Hotové kroky už neměňte, jen přidávejte.
   ///
   /// Testovací sestavení se instalují přes sebe i pozpátku. Starší sestavení
   /// přitom jen sníží číslo verze a nové sloupce v souboru nechá. Krok proto
@@ -78,6 +80,7 @@ class Databaze extends _$Databaze {
         await _pridejSloupec(m, ulovky, ulovky.vekovaTrida);
         await m.createTable(planLovuTabulka);
       }
+      if (z < 6) await m.createTable(kontaktyHoniteb);
     },
     beforeOpen: (details) async {
       // SQLite kontrolu vazeb (cascade, setNull) sám nezapíná.
@@ -197,21 +200,61 @@ class Databaze extends _$Databaze {
   }
 
   /// Uloží honitbu stažené z NLI i s údaji uživatele.
-  Future<int> ulozHonitbuZNli(DetailHonitby d) => ulozHonitbu(
-    nazev: d.nazev,
-    kod: d.kod,
-    hraniceGeojson: d.tvar.toGeojson(),
-    vymeraHa: d.vymeraHa,
-    uzivatelNazev: d.uzivatel?.nazev,
-    uzivatelAdresa: d.uzivatel?.adresa,
-    uzivatelPsc: d.uzivatel?.psc,
-    uzivatelIc: d.uzivatel?.ic,
-  );
+  Future<int> ulozHonitbuZNli(DetailHonitby d) => transaction(() async {
+    await ulozKontaktZNli(d);
+    return ulozHonitbu(
+      nazev: d.nazev,
+      kod: d.kod,
+      hraniceGeojson: d.tvar.toGeojson(),
+      vymeraHa: d.vymeraHa,
+      uzivatelNazev: d.uzivatel?.nazev,
+      uzivatelAdresa: d.uzivatel?.adresa,
+      uzivatelPsc: d.uzivatel?.psc,
+      uzivatelIc: d.uzivatel?.ic,
+    );
+  });
 
   Future<void> smazHonitbu(int id) => (delete(honitby)..where((t) => t.id.equals(id))).go();
 
   Future<void> upravHonitbu(int id, HonitbyCompanion zmeny) =>
       (update(honitby)..where((t) => t.id.equals(id))).write(zmeny.copyWith(zmeneno: Value(DateTime.now())));
+
+  // Kontakty na honitby
+
+  Stream<List<KontaktHonitby>> sledujKontakty() => (select(
+    kontaktyHoniteb,
+  )..orderBy([(t) => OrderingTerm.asc(t.honitbaNazev), (t) => OrderingTerm.asc(t.id)])).watch();
+
+  Future<int> ulozKontakt(KontaktyHonitebCompanion data, {int? id}) async {
+    if (id == null) return into(kontaktyHoniteb).insert(data);
+    await (update(kontaktyHoniteb)..where((t) => t.id.equals(id))).write(data.copyWith(zmeneno: Value(DateTime.now())));
+    return id;
+  }
+
+  Future<void> smazKontakt(int id) => (delete(kontaktyHoniteb)..where((t) => t.id.equals(id))).go();
+
+  /// Uloží kontaktní osobu z NLI. Dřívější údaj z NLI nahradí, ručně zadané
+  /// kontakty nechá být a stejné číslo nepřidá podruhé.
+  Future<void> ulozKontaktZNli(DetailHonitby d) => transaction(() async {
+    final k = d.kontakt;
+    if (k == null) return;
+    final stavajici = await (select(kontaktyHoniteb)..where((t) => t.honitbaKod.equals(d.kod))).get();
+    final cislo = telefonniCislo(k.telefon);
+    if (cislo != null && stavajici.any((s) => !s.zNli && telefonniCislo(s.telefon) == cislo)) return;
+    await ulozKontakt(
+      KontaktyHonitebCompanion.insert(
+        honitbaKod: d.kod,
+        honitbaNazev: d.nazev,
+        role: RoleKontaktu.uzivatel,
+        jmeno: Value(k.jmeno),
+        organizace: Value(d.uzivatel?.nazev),
+        telefon: Value(k.telefon),
+        email: Value(k.email),
+        zNli: const Value(true),
+      ),
+      id: stavajici.where((s) => s.zNli).firstOrNull?.id,
+    );
+  });
 
   // Plomby
 

@@ -30,7 +30,7 @@ Obrazovka nikdy nečeká na uložení, aby se překreslila: zapíše do databáz
 
 | Co | Kde | Kdy se to maže |
 | --- | --- | --- |
-| Záznamy (honitby, úlovky, plomby, doklady…) | databáze `lovecka_appka.sqlite` | jen když je smaže uživatel |
+| Záznamy (honitby, kontakty, úlovky, plomby, doklady…) | databáze `lovecka_appka.sqlite` | jen když je smaže uživatel |
 | Přílohy (PDF, fotky) | složky `doklady/`, `protokoly/` | úklid smaže ty, na které už neodkazuje žádný záznam (starší než 1 den) |
 | Poslední předpověď | nastavení (SharedPreferences) | po uplynutí předpovědi nebo smazání místa |
 | Stažené mapy | databáze MapLibre | tlačítkem v Offline mapách; stažení pod stejným názvem starou nahradí |
