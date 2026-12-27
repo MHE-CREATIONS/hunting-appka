@@ -14,6 +14,7 @@ import '../../data/providers.dart';
 import '../../theme/motivy.dart';
 import '../../widgets/spolecne.dart';
 import '../honitby/kontakty.dart';
+import 'vyskyt_vrstva.dart';
 
 final _ha = NumberFormat('#,##0', 'cs');
 
@@ -83,6 +84,7 @@ class _UlozenaHonitbaState extends ConsumerState<_UlozenaHonitba> {
                   onPressed: () => _nacti(kod),
                 ),
             ],
+            if (h.tvar case final tvar? when tvar.prstence.isNotEmpty) ZverVOkoliSekce(tvar: tvar),
             const NadpisSekce('Barva hranice'),
             VolbaBarvyHonitby(h: h, vsechny: vsechny),
           ],
@@ -325,6 +327,14 @@ class _HonitbaVBodeSheetState extends ConsumerState<_HonitbaVBodeSheet> {
                         ? StavEvidence.nacita
                         : StavEvidence.chyba,
                     onZnovu: () => _nactiEvidenci(seznam),
+                  ),
+                if (h != null)
+                  ZverVOkoliSekce(
+                    tvar:
+                        _detaily[h.kod]?.tvar ??
+                        Polygon([
+                          [widget.bod],
+                        ]),
                   ),
                 const SizedBox(height: 16),
                 SizedBox(

@@ -15,6 +15,7 @@ import '../../core/poloha.dart';
 import '../../data/databaze.dart';
 import '../../data/providers.dart';
 import '../../data/teritoria.dart';
+import '../../data/vyskyt.dart';
 import '../../theme/motiv_controller.dart';
 import '../../theme/motivy.dart';
 import 'detail_zarizeni_sheet.dart';
@@ -25,6 +26,7 @@ import 'novy_bod_sheet.dart';
 import 'teritoria_vrstva.dart';
 import 'teritorium_sheet.dart';
 import 'vrstvy_sheet.dart';
+import 'vyskyt_vrstva.dart';
 
 /// Hlavní obrazovka. Aplikace se otevírá rovnou na mapě.
 class MapaScreen extends ConsumerStatefulWidget {
@@ -54,6 +56,7 @@ class _MapaScreenState extends ConsumerState<MapaScreen> {
   static const _vrstvaTeritoriaCara = 'teritoria-cara';
   static const _vrstvaTeritoriaUlovky = 'teritoria-ulovky';
   static const _vrstvaTeritoriaPopisky = 'teritoria-popisky';
+  static const _zdrojVyskyt = 'vyskyt';
   static const _zdrojKresleni = 'kresleni';
 
   /// Hranice NLI se načítají od tohoto přiblížení (jinak by výřez byl obří).
@@ -67,6 +70,9 @@ class _MapaScreenState extends ConsumerState<MapaScreen> {
   /// Výřez, pro který už máme obrysy NLI, a obrysy samotné (přežijí změnu stylu).
   Vyrez? _nliVyrez;
   List<Polygon> _nliObrysy = const [];
+
+  /// Druh, jehož výskyt je právě ve zdroji mapy.
+  String? _vyskytNaMape;
 
   /// Číslo posledního dotazu. Starší odpověď, která dorazí později, se zahodí.
   int _nliPozadavek = 0;
@@ -157,6 +163,9 @@ class _MapaScreenState extends ConsumerState<MapaScreen> {
                 ),
               ),
             ),
+          ),
+          const SafeArea(
+            child: Padding(padding: EdgeInsets.all(12), child: StitekVyskytu()),
           ),
           if (kresli) const Positioned(left: 12, right: 12, bottom: 12, child: PanelKresleni()),
           Positioned(
@@ -252,6 +261,32 @@ class _MapaScreenState extends ConsumerState<MapaScreen> {
         lineOpacity: 0.85,
         lineDasharray: [3, 1.5],
       ),
+    );
+
+    // Orientační výskyt jednoho druhu. Přerušovaný okraj ho odlišuje od
+    // teritorií, která uživatel zakreslil sám.
+    _vyskytNaMape = null;
+    await mapa.addGeoJsonSource(_zdrojVyskyt, vyskytGeojson(null, null));
+    await mapa.addFillLayer(
+      _zdrojVyskyt,
+      'vyskyt-vypln',
+      const FillLayerProperties(fillColor: ['get', 'barva'], fillOpacity: 0.16),
+      filter: const ['has', 'oblast'],
+    );
+    await mapa.addLineLayer(
+      _zdrojVyskyt,
+      'vyskyt-okraj',
+      const LineLayerProperties(lineColor: ['get', 'barva'], lineWidth: 2, lineDasharray: [3, 2]),
+      filter: const ['has', 'oblast'],
+    );
+    await mapa.addCircleLayer(
+      _zdrojVyskyt,
+      'vyskyt-nalezy',
+      const CircleLayerProperties(circleRadius: 3, circleColor: ['get', 'barva'], circleOpacity: 0.8),
+      filter: const [
+        '!',
+        ['has', 'oblast'],
+      ],
     );
 
     // Teritoria zvěře pod hranicemi honiteb, ať hranice zůstanou čitelné.
@@ -443,6 +478,7 @@ class _MapaScreenState extends ConsumerState<MapaScreen> {
     await mapa.setLayerVisibility(_vrstvaBody, n.zarizeni);
     await mapa.setLayerVisibility(_vrstvaPopisky, n.zarizeni);
     await _obnovTeritoria();
+    await _obnovVyskyt();
     if (n.hraniceHoniteb) await _nactiObrysyNli();
   }
 
@@ -606,6 +642,16 @@ class _MapaScreenState extends ConsumerState<MapaScreen> {
 
   Future<void> _obnovTeritoria() async {
     if (_stylNacten) await _mapa?.setGeoJsonSource(_zdrojTeritoria, _teritoriaGeojson());
+  }
+
+  /// Data výskytu se čtou z aplikace, až když je vrstva poprvé potřeba.
+  Future<void> _obnovVyskyt() async {
+    final chtene = ref.read(nastaveniMapyProvider).vyskytDruhu;
+    if (chtene == _vyskytNaMape) return;
+    final data = chtene == null ? null : await ref.read(vyskytProvider.future);
+    if (!mounted || !_stylNacten || ref.read(nastaveniMapyProvider).vyskytDruhu != chtene) return;
+    _vyskytNaMape = chtene;
+    await _mapa?.setGeoJsonSource(_zdrojVyskyt, vyskytGeojson(data, chtene));
   }
 
   Future<void> _obnovKresleni() async {

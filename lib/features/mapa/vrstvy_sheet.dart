@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 
 import 'mapa_stav.dart';
 import 'teritoria_vrstva.dart';
+import 'vyskyt_vrstva.dart';
 
 /// List Vrstvy mapy: podklad a co se přes něj kreslí.
 Future<void> ukazVrstvy(BuildContext context) =>
@@ -77,6 +78,7 @@ class _VrstvySheet extends ConsumerWidget {
               onChanged: (v) => ovladac.nastav(n.copyWith(zarizeni: v)),
             ),
             const VolbaTeritorii(),
+            const VolbaVyskytu(),
             const SizedBox(height: 12),
             Text(
               'Turistická mapa okolí honiteb Dobřeň a Dražejov je v aplikaci i bez signálu. '

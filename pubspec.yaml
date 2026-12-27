@@ -43,6 +43,7 @@ flutter:
     - assets/mapy/turisticka/
     - assets/mapy/pisma/NotoSans-Regular/
     - assets/mapy/pisma/NotoSans-Bold/
+    - assets/vyskyt/
 
   fonts:
     - family: NotoSans

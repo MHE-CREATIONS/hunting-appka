@@ -20,6 +20,7 @@ class NastaveniMapy {
     this.katastr = false,
     this.teritoria = true,
     this.skryteDruhy = const {},
+    this.vyskytDruhu,
   });
 
   final Podklad podklad;
@@ -36,6 +37,10 @@ class NastaveniMapy {
   /// zapnuté, aby se nově zakreslený druh ukázal sám.
   final Set<String> skryteDruhy;
 
+  /// Druh, jehož orientační výskyt je na mapě. Vždy nejvýš jeden, oblasti se
+  /// překrývají přes půl republiky.
+  final String? vyskytDruhu;
+
   bool ukazujeDruh(String druh) => teritoria && !skryteDruhy.contains(druh);
 
   NastaveniMapy copyWith({
@@ -45,6 +50,8 @@ class NastaveniMapy {
     bool? katastr,
     bool? teritoria,
     Set<String>? skryteDruhy,
+    // Funkce, aby šla hodnota nastavit i na null.
+    String? Function()? vyskytDruhu,
   }) => NastaveniMapy(
     podklad: podklad ?? this.podklad,
     hraniceHoniteb: hraniceHoniteb ?? this.hraniceHoniteb,
@@ -52,6 +59,7 @@ class NastaveniMapy {
     katastr: katastr ?? this.katastr,
     teritoria: teritoria ?? this.teritoria,
     skryteDruhy: skryteDruhy ?? this.skryteDruhy,
+    vyskytDruhu: vyskytDruhu == null ? this.vyskytDruhu : vyskytDruhu(),
   );
 }
 

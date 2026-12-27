@@ -39,6 +39,11 @@ class OAplikaciScreen extends StatelessWidget {
             'Hranice honiteb © Národní lesnický institut. Zakreslení předávají obce s rozšířenou působností, '
             'NLI neručí za úplnost a zobrazení není právně závazné.',
           ),
+          odstavec(
+            'Orientační výskyt zvěře: GBIF.org (1. 12. 2026) GBIF Occurrence Download, '
+            'doi.org/10.15468/dl.kbnnz3. Část nálezů má licenci CC BY-NC, jen pro nekomerční použití.',
+          ),
+          odstavec('Lov zvěře po krajích: ČSÚ (CC BY 4.0), přepočteno na 1 000 ha. Hranice krajů © ČÚZK (CC BY 4.0).'),
           const SizedBox(height: 16),
           Text('Písma', style: text.titleMedium),
           const SizedBox(height: 8),
