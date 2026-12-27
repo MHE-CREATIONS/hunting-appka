@@ -6,6 +6,7 @@ import '../../core/poloha.dart';
 import '../../data/barvy_honiteb.dart';
 import '../../data/meteo/meteo_mista.dart';
 import '../../data/providers.dart';
+import '../../theme/motivy.dart';
 
 /// Tlačítko s názvem místa (jako v aplikacích počasí); otevře výběr míst.
 class MistoTlacitko extends ConsumerWidget {
@@ -17,7 +18,7 @@ class MistoTlacitko extends ConsumerWidget {
     final barvy = Theme.of(context).colorScheme;
     return Material(
       color: barvy.surfaceContainerHigh,
-      shape: const StadiumBorder(),
+      shape: Zaobleni.tvarPrvku,
       clipBehavior: Clip.antiAlias,
       child: InkWell(
         onTap: () => _vyberMista(context, ref),

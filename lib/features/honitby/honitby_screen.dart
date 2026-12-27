@@ -7,6 +7,7 @@ import '../../core/formaty.dart';
 import '../../data/barvy_honiteb.dart';
 import '../../data/databaze.dart';
 import '../../data/providers.dart';
+import '../../theme/motivy.dart';
 import '../../widgets/spolecne.dart';
 import '../mapa/honitba_sheet.dart';
 import '../mapa/mapa_stav.dart';
@@ -99,7 +100,7 @@ class _HonitbaKarta extends ConsumerWidget {
                 Container(
                   width: 6,
                   height: 40,
-                  decoration: BoxDecoration(color: barva, borderRadius: BorderRadius.circular(3)),
+                  decoration: BoxDecoration(color: barva, borderRadius: Zaobleni.drobny),
                 ),
                 const SizedBox(width: 12),
                 Expanded(

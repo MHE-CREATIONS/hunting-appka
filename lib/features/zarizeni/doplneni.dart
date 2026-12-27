@@ -10,6 +10,7 @@ import '../../core/formaty.dart';
 import '../../data/databaze.dart';
 import '../../data/providers.dart';
 import '../../data/typy.dart';
+import '../../theme/motivy.dart';
 import '../../widgets/spolecne.dart';
 
 /// Odhad dalšího doplnění z historie zařízení.
@@ -233,7 +234,7 @@ class _DoplneniFormularState extends ConsumerState<_DoplneniFormular> {
               ),
               const SizedBox(height: Mezery.stredni),
               InkWell(
-                borderRadius: BorderRadius.circular(12),
+                borderRadius: Zaobleni.prvek,
                 onTap: () async {
                   final d = await showDatePicker(
                     context: context,

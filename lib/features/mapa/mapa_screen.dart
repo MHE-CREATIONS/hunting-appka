@@ -152,6 +152,7 @@ class _MapaScreenState extends ConsumerState<MapaScreen> {
               ikona: _sledujiPolohu ? Icons.my_location : Icons.location_searching,
               popis: 'Moje poloha',
               aktivni: _sledujiPolohu,
+              kulate: true,
               onPressed: _mojePoloha,
             ),
           ),
@@ -546,24 +547,34 @@ class _MapaScreenState extends ConsumerState<MapaScreen> {
 }
 
 class _MapoveTlacitko extends StatelessWidget {
-  const _MapoveTlacitko({required this.ikona, required this.popis, required this.onPressed, this.aktivni = false});
+  const _MapoveTlacitko({
+    required this.ikona,
+    required this.popis,
+    required this.onPressed,
+    this.aktivni = false,
+    this.kulate = false,
+  });
 
   final IconData ikona;
   final String popis;
   final VoidCallback onPressed;
   final bool aktivni;
 
+  /// Kulaté je jen tlačítko polohy, ostatní ovládání mapy je hranaté.
+  final bool kulate;
+
   @override
   Widget build(BuildContext context) {
     final barvy = Theme.of(context).colorScheme;
+    final ShapeBorder tvar = kulate ? const CircleBorder() : Zaobleni.tvarPrvku;
     return Tooltip(
       message: popis,
       child: Material(
         color: aktivni ? barvy.primary : barvy.surfaceContainer,
-        shape: const CircleBorder(),
+        shape: tvar,
         elevation: 3,
         child: InkWell(
-          customBorder: const CircleBorder(),
+          customBorder: tvar,
           onTap: onPressed,
           child: SizedBox.square(
             dimension: minDotyk,

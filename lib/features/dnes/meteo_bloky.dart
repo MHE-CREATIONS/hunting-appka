@@ -62,7 +62,7 @@ class NadpisBloku extends StatelessWidget {
   }
 }
 
-/// Blok obrazovky Dnes: zaoblená karta s jednotným odsazením.
+/// Blok obrazovky Dnes: karta s jednotným odsazením.
 class Blok extends StatelessWidget {
   const Blok({super.key, required this.child, this.padding = const EdgeInsets.all(16), this.onTap});
 
@@ -73,7 +73,6 @@ class Blok extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Card(
     clipBehavior: Clip.antiAlias,
-    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
     child: InkWell(
       onTap: onTap,
       child: Padding(padding: padding, child: child),
