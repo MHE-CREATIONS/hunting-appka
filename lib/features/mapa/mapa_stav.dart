@@ -18,6 +18,8 @@ class NastaveniMapy {
     this.hraniceHoniteb = true,
     this.zarizeni = true,
     this.katastr = false,
+    this.teritoria = true,
+    this.skryteDruhy = const {},
   });
 
   final Podklad podklad;
@@ -27,11 +29,29 @@ class NastaveniMapy {
   /// Hranice parcel z katastrální mapy ČÚZK (honitby vedou po parcelách).
   final bool katastr;
 
-  NastaveniMapy copyWith({Podklad? podklad, bool? hraniceHoniteb, bool? zarizeni, bool? katastr}) => NastaveniMapy(
+  /// Teritoria spárkaté zvěře a místa, kde se ulovila.
+  final bool teritoria;
+
+  /// Druhy, jejichž teritoria se právě nekreslí. Ukládají se skryté, ne
+  /// zapnuté, aby se nově zakreslený druh ukázal sám.
+  final Set<String> skryteDruhy;
+
+  bool ukazujeDruh(String druh) => teritoria && !skryteDruhy.contains(druh);
+
+  NastaveniMapy copyWith({
+    Podklad? podklad,
+    bool? hraniceHoniteb,
+    bool? zarizeni,
+    bool? katastr,
+    bool? teritoria,
+    Set<String>? skryteDruhy,
+  }) => NastaveniMapy(
     podklad: podklad ?? this.podklad,
     hraniceHoniteb: hraniceHoniteb ?? this.hraniceHoniteb,
     zarizeni: zarizeni ?? this.zarizeni,
     katastr: katastr ?? this.katastr,
+    teritoria: teritoria ?? this.teritoria,
+    skryteDruhy: skryteDruhy ?? this.skryteDruhy,
   );
 }
 
@@ -41,6 +61,8 @@ class NastaveniMapyController extends Notifier<NastaveniMapy> {
   static const _klicPodklad = 'mapa.podklad';
   static const _klicHranice = 'mapa.hranice';
   static const _klicKatastr = 'mapa.katastr';
+  static const _klicTeritoria = 'mapa.teritoria';
+  static const _klicSkryteDruhy = 'mapa.teritoria.skryte';
 
   @override
   NastaveniMapy build() {
@@ -49,6 +71,8 @@ class NastaveniMapyController extends Notifier<NastaveniMapy> {
       podklad: Podklad.values.where((v) => v.name == p.getString(_klicPodklad)).firstOrNull ?? Podklad.turisticka,
       hraniceHoniteb: p.getBool(_klicHranice) ?? true,
       katastr: p.getBool(_klicKatastr) ?? false,
+      teritoria: p.getBool(_klicTeritoria) ?? true,
+      skryteDruhy: {...?p.getStringList(_klicSkryteDruhy)},
     );
   }
 
@@ -58,6 +82,38 @@ class NastaveniMapyController extends Notifier<NastaveniMapy> {
     p.setString(_klicPodklad, n.podklad.name);
     p.setBool(_klicHranice, n.hraniceHoniteb);
     p.setBool(_klicKatastr, n.katastr);
+    p.setBool(_klicTeritoria, n.teritoria);
+    p.setStringList(_klicSkryteDruhy, n.skryteDruhy.toList());
+  }
+}
+
+/// Rozkreslené teritorium: body obvodu v pořadí, jak je uživatel klepl.
+class Kresleni {
+  const Kresleni({this.body = const [], this.teritoriumId});
+
+  final List<Souradnice> body;
+
+  /// Teritorium, kterému se kreslí nový obvod. Null = vzniká nové.
+  final int? teritoriumId;
+}
+
+/// Null = nekreslí se. Dokud se kreslí, klepnutí do mapy přidává body.
+final kresleniProvider = NotifierProvider<KresleniController, Kresleni?>(KresleniController.new);
+
+class KresleniController extends Notifier<Kresleni?> {
+  @override
+  Kresleni? build() => null;
+
+  void zacni({Souradnice? prvniBod, int? teritoriumId}) =>
+      state = Kresleni(body: [?prvniBod], teritoriumId: teritoriumId);
+
+  void pridej(Souradnice bod) => _nastavBody((b) => [...b, bod]);
+  void zpet() => _nastavBody((b) => b.isEmpty ? b : b.sublist(0, b.length - 1));
+  void konec() => state = null;
+
+  void _nastavBody(List<Souradnice> Function(List<Souradnice>) zmena) {
+    final k = state;
+    if (k != null) state = Kresleni(body: zmena(k.body), teritoriumId: k.teritoriumId);
   }
 }
 

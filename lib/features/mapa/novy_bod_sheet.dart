@@ -5,6 +5,7 @@ import '../../core/formaty.dart';
 import '../../data/providers.dart';
 import '../../data/typy.dart';
 import '../dnes/meteo_mista_vyber.dart';
+import 'mapa_stav.dart';
 
 /// Formulář pro nové zařízení nebo místo na mapě.
 Future<void> ukazNovyBod(BuildContext context, {required double lat, required double lon}) =>
@@ -68,6 +69,12 @@ class _NovyBodSheetState extends ConsumerState<_NovyBodSheet> {
     if (!ulozeno || !mounted) return;
     Navigator.of(context).pop();
     ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Uloženo pro počasí na obrazovce Dnes')));
+  }
+
+  /// Začne kreslit teritorium, tohle místo je jeho první bod.
+  void _zakresliTeritorium() {
+    ref.read(kresleniProvider.notifier).zacni(prvniBod: (lat: widget.lat, lon: widget.lon));
+    Navigator.of(context).pop();
   }
 
   @override
@@ -138,6 +145,15 @@ class _NovyBodSheetState extends ConsumerState<_NovyBodSheet> {
                   onPressed: _ukladam ? null : _ulozProPocasi,
                   icon: const Icon(Icons.air),
                   label: const Text('Místo pro počasí'),
+                ),
+              ),
+              const SizedBox(height: 8),
+              SizedBox(
+                width: double.infinity,
+                child: OutlinedButton.icon(
+                  onPressed: _ukladam ? null : _zakresliTeritorium,
+                  icon: const Icon(Icons.pentagon_outlined),
+                  label: const Text('Zakreslit teritorium zvěře'),
                 ),
               ),
             ],

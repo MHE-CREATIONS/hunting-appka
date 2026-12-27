@@ -145,6 +145,17 @@ enum RoleKontaktu {
   final IconData ikona;
 }
 
+/// Kdy se zvěř v teritoriu drží. Hodnota `name` se ukládá do databáze.
+enum ObdobiTeritoria {
+  celorocne('Celoročně'),
+  vegetace('Jaro a léto'),
+  zima('Zima'),
+  rije('Říje');
+
+  const ObdobiTeritoria(this.nazev);
+  final String nazev;
+}
+
 /// Druhy dokladů a termínů. Hodnota `name` se ukládá do databáze.
 enum TypDokladu {
   loveckyListek('Lovecký lístek', Icons.badge_outlined),

@@ -8039,6 +8039,469 @@ class KontaktyHonitebCompanion extends UpdateCompanion<KontaktHonitby> {
   }
 }
 
+class $TeritoriaTabulkaTable extends TeritoriaTabulka
+    with TableInfo<$TeritoriaTabulkaTable, Teritorium> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $TeritoriaTabulkaTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _vytvorenoMeta = const VerificationMeta(
+    'vytvoreno',
+  );
+  @override
+  late final GeneratedColumn<DateTime> vytvoreno = GeneratedColumn<DateTime>(
+    'vytvoreno',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: false,
+    defaultValue: currentDateAndTime,
+  );
+  static const VerificationMeta _zmenenoMeta = const VerificationMeta(
+    'zmeneno',
+  );
+  @override
+  late final GeneratedColumn<DateTime> zmeneno = GeneratedColumn<DateTime>(
+    'zmeneno',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: false,
+    defaultValue: currentDateAndTime,
+  );
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<int> id = GeneratedColumn<int>(
+    'id',
+    aliasedName,
+    false,
+    hasAutoIncrement: true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'PRIMARY KEY AUTOINCREMENT',
+    ),
+  );
+  static const VerificationMeta _druhMeta = const VerificationMeta('druh');
+  @override
+  late final GeneratedColumn<String> druh = GeneratedColumn<String>(
+    'druh',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  @override
+  late final GeneratedColumnWithTypeConverter<ObdobiTeritoria, String> obdobi =
+      GeneratedColumn<String>(
+        'obdobi',
+        aliasedName,
+        false,
+        type: DriftSqlType.string,
+        requiredDuringInsert: false,
+        defaultValue: Constant(ObdobiTeritoria.celorocne.name),
+      ).withConverter<ObdobiTeritoria>($TeritoriaTabulkaTable.$converterobdobi);
+  static const VerificationMeta _polygonGeojsonMeta = const VerificationMeta(
+    'polygonGeojson',
+  );
+  @override
+  late final GeneratedColumn<String> polygonGeojson = GeneratedColumn<String>(
+    'polygon_geojson',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _poznamkaMeta = const VerificationMeta(
+    'poznamka',
+  );
+  @override
+  late final GeneratedColumn<String> poznamka = GeneratedColumn<String>(
+    'poznamka',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    vytvoreno,
+    zmeneno,
+    id,
+    druh,
+    obdobi,
+    polygonGeojson,
+    poznamka,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'teritoria';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<Teritorium> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('vytvoreno')) {
+      context.handle(
+        _vytvorenoMeta,
+        vytvoreno.isAcceptableOrUnknown(data['vytvoreno']!, _vytvorenoMeta),
+      );
+    }
+    if (data.containsKey('zmeneno')) {
+      context.handle(
+        _zmenenoMeta,
+        zmeneno.isAcceptableOrUnknown(data['zmeneno']!, _zmenenoMeta),
+      );
+    }
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    }
+    if (data.containsKey('druh')) {
+      context.handle(
+        _druhMeta,
+        druh.isAcceptableOrUnknown(data['druh']!, _druhMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_druhMeta);
+    }
+    if (data.containsKey('polygon_geojson')) {
+      context.handle(
+        _polygonGeojsonMeta,
+        polygonGeojson.isAcceptableOrUnknown(
+          data['polygon_geojson']!,
+          _polygonGeojsonMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_polygonGeojsonMeta);
+    }
+    if (data.containsKey('poznamka')) {
+      context.handle(
+        _poznamkaMeta,
+        poznamka.isAcceptableOrUnknown(data['poznamka']!, _poznamkaMeta),
+      );
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  Teritorium map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return Teritorium(
+      vytvoreno: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}vytvoreno'],
+      )!,
+      zmeneno: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}zmeneno'],
+      )!,
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}id'],
+      )!,
+      druh: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}druh'],
+      )!,
+      obdobi: $TeritoriaTabulkaTable.$converterobdobi.fromSql(
+        attachedDatabase.typeMapping.read(
+          DriftSqlType.string,
+          data['${effectivePrefix}obdobi'],
+        )!,
+      ),
+      polygonGeojson: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}polygon_geojson'],
+      )!,
+      poznamka: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}poznamka'],
+      ),
+    );
+  }
+
+  @override
+  $TeritoriaTabulkaTable createAlias(String alias) {
+    return $TeritoriaTabulkaTable(attachedDatabase, alias);
+  }
+
+  static JsonTypeConverter2<ObdobiTeritoria, String, String> $converterobdobi =
+      const EnumNameConverter<ObdobiTeritoria>(ObdobiTeritoria.values);
+}
+
+class Teritorium extends DataClass implements Insertable<Teritorium> {
+  final DateTime vytvoreno;
+  final DateTime zmeneno;
+  final int id;
+
+  /// Druh stejným názvem jako u úlovku a dob lovu (`dobyLovu`).
+  final String druh;
+  final ObdobiTeritoria obdobi;
+
+  /// Obvod jako GeoJSON (Polygon, WGS 84).
+  final String polygonGeojson;
+  final String? poznamka;
+  const Teritorium({
+    required this.vytvoreno,
+    required this.zmeneno,
+    required this.id,
+    required this.druh,
+    required this.obdobi,
+    required this.polygonGeojson,
+    this.poznamka,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['vytvoreno'] = Variable<DateTime>(vytvoreno);
+    map['zmeneno'] = Variable<DateTime>(zmeneno);
+    map['id'] = Variable<int>(id);
+    map['druh'] = Variable<String>(druh);
+    {
+      map['obdobi'] = Variable<String>(
+        $TeritoriaTabulkaTable.$converterobdobi.toSql(obdobi),
+      );
+    }
+    map['polygon_geojson'] = Variable<String>(polygonGeojson);
+    if (!nullToAbsent || poznamka != null) {
+      map['poznamka'] = Variable<String>(poznamka);
+    }
+    return map;
+  }
+
+  TeritoriaTabulkaCompanion toCompanion(bool nullToAbsent) {
+    return TeritoriaTabulkaCompanion(
+      vytvoreno: Value(vytvoreno),
+      zmeneno: Value(zmeneno),
+      id: Value(id),
+      druh: Value(druh),
+      obdobi: Value(obdobi),
+      polygonGeojson: Value(polygonGeojson),
+      poznamka: poznamka == null && nullToAbsent
+          ? const Value.absent()
+          : Value(poznamka),
+    );
+  }
+
+  factory Teritorium.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return Teritorium(
+      vytvoreno: serializer.fromJson<DateTime>(json['vytvoreno']),
+      zmeneno: serializer.fromJson<DateTime>(json['zmeneno']),
+      id: serializer.fromJson<int>(json['id']),
+      druh: serializer.fromJson<String>(json['druh']),
+      obdobi: $TeritoriaTabulkaTable.$converterobdobi.fromJson(
+        serializer.fromJson<String>(json['obdobi']),
+      ),
+      polygonGeojson: serializer.fromJson<String>(json['polygonGeojson']),
+      poznamka: serializer.fromJson<String?>(json['poznamka']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'vytvoreno': serializer.toJson<DateTime>(vytvoreno),
+      'zmeneno': serializer.toJson<DateTime>(zmeneno),
+      'id': serializer.toJson<int>(id),
+      'druh': serializer.toJson<String>(druh),
+      'obdobi': serializer.toJson<String>(
+        $TeritoriaTabulkaTable.$converterobdobi.toJson(obdobi),
+      ),
+      'polygonGeojson': serializer.toJson<String>(polygonGeojson),
+      'poznamka': serializer.toJson<String?>(poznamka),
+    };
+  }
+
+  Teritorium copyWith({
+    DateTime? vytvoreno,
+    DateTime? zmeneno,
+    int? id,
+    String? druh,
+    ObdobiTeritoria? obdobi,
+    String? polygonGeojson,
+    Value<String?> poznamka = const Value.absent(),
+  }) => Teritorium(
+    vytvoreno: vytvoreno ?? this.vytvoreno,
+    zmeneno: zmeneno ?? this.zmeneno,
+    id: id ?? this.id,
+    druh: druh ?? this.druh,
+    obdobi: obdobi ?? this.obdobi,
+    polygonGeojson: polygonGeojson ?? this.polygonGeojson,
+    poznamka: poznamka.present ? poznamka.value : this.poznamka,
+  );
+  Teritorium copyWithCompanion(TeritoriaTabulkaCompanion data) {
+    return Teritorium(
+      vytvoreno: data.vytvoreno.present ? data.vytvoreno.value : this.vytvoreno,
+      zmeneno: data.zmeneno.present ? data.zmeneno.value : this.zmeneno,
+      id: data.id.present ? data.id.value : this.id,
+      druh: data.druh.present ? data.druh.value : this.druh,
+      obdobi: data.obdobi.present ? data.obdobi.value : this.obdobi,
+      polygonGeojson: data.polygonGeojson.present
+          ? data.polygonGeojson.value
+          : this.polygonGeojson,
+      poznamka: data.poznamka.present ? data.poznamka.value : this.poznamka,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('Teritorium(')
+          ..write('vytvoreno: $vytvoreno, ')
+          ..write('zmeneno: $zmeneno, ')
+          ..write('id: $id, ')
+          ..write('druh: $druh, ')
+          ..write('obdobi: $obdobi, ')
+          ..write('polygonGeojson: $polygonGeojson, ')
+          ..write('poznamka: $poznamka')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    vytvoreno,
+    zmeneno,
+    id,
+    druh,
+    obdobi,
+    polygonGeojson,
+    poznamka,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is Teritorium &&
+          other.vytvoreno == this.vytvoreno &&
+          other.zmeneno == this.zmeneno &&
+          other.id == this.id &&
+          other.druh == this.druh &&
+          other.obdobi == this.obdobi &&
+          other.polygonGeojson == this.polygonGeojson &&
+          other.poznamka == this.poznamka);
+}
+
+class TeritoriaTabulkaCompanion extends UpdateCompanion<Teritorium> {
+  final Value<DateTime> vytvoreno;
+  final Value<DateTime> zmeneno;
+  final Value<int> id;
+  final Value<String> druh;
+  final Value<ObdobiTeritoria> obdobi;
+  final Value<String> polygonGeojson;
+  final Value<String?> poznamka;
+  const TeritoriaTabulkaCompanion({
+    this.vytvoreno = const Value.absent(),
+    this.zmeneno = const Value.absent(),
+    this.id = const Value.absent(),
+    this.druh = const Value.absent(),
+    this.obdobi = const Value.absent(),
+    this.polygonGeojson = const Value.absent(),
+    this.poznamka = const Value.absent(),
+  });
+  TeritoriaTabulkaCompanion.insert({
+    this.vytvoreno = const Value.absent(),
+    this.zmeneno = const Value.absent(),
+    this.id = const Value.absent(),
+    required String druh,
+    this.obdobi = const Value.absent(),
+    required String polygonGeojson,
+    this.poznamka = const Value.absent(),
+  }) : druh = Value(druh),
+       polygonGeojson = Value(polygonGeojson);
+  static Insertable<Teritorium> custom({
+    Expression<DateTime>? vytvoreno,
+    Expression<DateTime>? zmeneno,
+    Expression<int>? id,
+    Expression<String>? druh,
+    Expression<String>? obdobi,
+    Expression<String>? polygonGeojson,
+    Expression<String>? poznamka,
+  }) {
+    return RawValuesInsertable({
+      if (vytvoreno != null) 'vytvoreno': vytvoreno,
+      if (zmeneno != null) 'zmeneno': zmeneno,
+      if (id != null) 'id': id,
+      if (druh != null) 'druh': druh,
+      if (obdobi != null) 'obdobi': obdobi,
+      if (polygonGeojson != null) 'polygon_geojson': polygonGeojson,
+      if (poznamka != null) 'poznamka': poznamka,
+    });
+  }
+
+  TeritoriaTabulkaCompanion copyWith({
+    Value<DateTime>? vytvoreno,
+    Value<DateTime>? zmeneno,
+    Value<int>? id,
+    Value<String>? druh,
+    Value<ObdobiTeritoria>? obdobi,
+    Value<String>? polygonGeojson,
+    Value<String?>? poznamka,
+  }) {
+    return TeritoriaTabulkaCompanion(
+      vytvoreno: vytvoreno ?? this.vytvoreno,
+      zmeneno: zmeneno ?? this.zmeneno,
+      id: id ?? this.id,
+      druh: druh ?? this.druh,
+      obdobi: obdobi ?? this.obdobi,
+      polygonGeojson: polygonGeojson ?? this.polygonGeojson,
+      poznamka: poznamka ?? this.poznamka,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (vytvoreno.present) {
+      map['vytvoreno'] = Variable<DateTime>(vytvoreno.value);
+    }
+    if (zmeneno.present) {
+      map['zmeneno'] = Variable<DateTime>(zmeneno.value);
+    }
+    if (id.present) {
+      map['id'] = Variable<int>(id.value);
+    }
+    if (druh.present) {
+      map['druh'] = Variable<String>(druh.value);
+    }
+    if (obdobi.present) {
+      map['obdobi'] = Variable<String>(
+        $TeritoriaTabulkaTable.$converterobdobi.toSql(obdobi.value),
+      );
+    }
+    if (polygonGeojson.present) {
+      map['polygon_geojson'] = Variable<String>(polygonGeojson.value);
+    }
+    if (poznamka.present) {
+      map['poznamka'] = Variable<String>(poznamka.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('TeritoriaTabulkaCompanion(')
+          ..write('vytvoreno: $vytvoreno, ')
+          ..write('zmeneno: $zmeneno, ')
+          ..write('id: $id, ')
+          ..write('druh: $druh, ')
+          ..write('obdobi: $obdobi, ')
+          ..write('polygonGeojson: $polygonGeojson, ')
+          ..write('poznamka: $poznamka')
+          ..write(')'))
+        .toString();
+  }
+}
+
 abstract class _$Databaze extends GeneratedDatabase {
   _$Databaze(QueryExecutor e) : super(e);
   $DatabazeManager get managers => $DatabazeManager(this);
@@ -8065,6 +8528,9 @@ abstract class _$Databaze extends GeneratedDatabase {
   late final $KontaktyHonitebTable kontaktyHoniteb = $KontaktyHonitebTable(
     this,
   );
+  late final $TeritoriaTabulkaTable teritoriaTabulka = $TeritoriaTabulkaTable(
+    this,
+  );
   @override
   Iterable<TableInfo<Table, Object?>> get allTables =>
       allSchemaEntities.whereType<TableInfo<Table, Object?>>();
@@ -8081,6 +8547,7 @@ abstract class _$Databaze extends GeneratedDatabase {
     doklady,
     planLovuTabulka,
     kontaktyHoniteb,
+    teritoriaTabulka,
   ];
   @override
   StreamQueryUpdateRules get streamUpdateRules => const StreamQueryUpdateRules([
@@ -13572,6 +14039,252 @@ typedef $$KontaktyHonitebTableProcessedTableManager =
       KontaktHonitby,
       PrefetchHooks Function()
     >;
+typedef $$TeritoriaTabulkaTableCreateCompanionBuilder =
+    TeritoriaTabulkaCompanion Function({
+      Value<DateTime> vytvoreno,
+      Value<DateTime> zmeneno,
+      Value<int> id,
+      required String druh,
+      Value<ObdobiTeritoria> obdobi,
+      required String polygonGeojson,
+      Value<String?> poznamka,
+    });
+typedef $$TeritoriaTabulkaTableUpdateCompanionBuilder =
+    TeritoriaTabulkaCompanion Function({
+      Value<DateTime> vytvoreno,
+      Value<DateTime> zmeneno,
+      Value<int> id,
+      Value<String> druh,
+      Value<ObdobiTeritoria> obdobi,
+      Value<String> polygonGeojson,
+      Value<String?> poznamka,
+    });
+
+class $$TeritoriaTabulkaTableFilterComposer
+    extends Composer<_$Databaze, $TeritoriaTabulkaTable> {
+  $$TeritoriaTabulkaTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<DateTime> get vytvoreno => $composableBuilder(
+    column: $table.vytvoreno,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get zmeneno => $composableBuilder(
+    column: $table.zmeneno,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get druh => $composableBuilder(
+    column: $table.druh,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnWithTypeConverterFilters<ObdobiTeritoria, ObdobiTeritoria, String>
+  get obdobi => $composableBuilder(
+    column: $table.obdobi,
+    builder: (column) => ColumnWithTypeConverterFilters(column),
+  );
+
+  ColumnFilters<String> get polygonGeojson => $composableBuilder(
+    column: $table.polygonGeojson,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get poznamka => $composableBuilder(
+    column: $table.poznamka,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$TeritoriaTabulkaTableOrderingComposer
+    extends Composer<_$Databaze, $TeritoriaTabulkaTable> {
+  $$TeritoriaTabulkaTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<DateTime> get vytvoreno => $composableBuilder(
+    column: $table.vytvoreno,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get zmeneno => $composableBuilder(
+    column: $table.zmeneno,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get druh => $composableBuilder(
+    column: $table.druh,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get obdobi => $composableBuilder(
+    column: $table.obdobi,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get polygonGeojson => $composableBuilder(
+    column: $table.polygonGeojson,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get poznamka => $composableBuilder(
+    column: $table.poznamka,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$TeritoriaTabulkaTableAnnotationComposer
+    extends Composer<_$Databaze, $TeritoriaTabulkaTable> {
+  $$TeritoriaTabulkaTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<DateTime> get vytvoreno =>
+      $composableBuilder(column: $table.vytvoreno, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get zmeneno =>
+      $composableBuilder(column: $table.zmeneno, builder: (column) => column);
+
+  GeneratedColumn<int> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<String> get druh =>
+      $composableBuilder(column: $table.druh, builder: (column) => column);
+
+  GeneratedColumnWithTypeConverter<ObdobiTeritoria, String> get obdobi =>
+      $composableBuilder(column: $table.obdobi, builder: (column) => column);
+
+  GeneratedColumn<String> get polygonGeojson => $composableBuilder(
+    column: $table.polygonGeojson,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get poznamka =>
+      $composableBuilder(column: $table.poznamka, builder: (column) => column);
+}
+
+class $$TeritoriaTabulkaTableTableManager
+    extends
+        RootTableManager<
+          _$Databaze,
+          $TeritoriaTabulkaTable,
+          Teritorium,
+          $$TeritoriaTabulkaTableFilterComposer,
+          $$TeritoriaTabulkaTableOrderingComposer,
+          $$TeritoriaTabulkaTableAnnotationComposer,
+          $$TeritoriaTabulkaTableCreateCompanionBuilder,
+          $$TeritoriaTabulkaTableUpdateCompanionBuilder,
+          (
+            Teritorium,
+            BaseReferences<_$Databaze, $TeritoriaTabulkaTable, Teritorium>,
+          ),
+          Teritorium,
+          PrefetchHooks Function()
+        > {
+  $$TeritoriaTabulkaTableTableManager(
+    _$Databaze db,
+    $TeritoriaTabulkaTable table,
+  ) : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$TeritoriaTabulkaTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$TeritoriaTabulkaTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$TeritoriaTabulkaTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<DateTime> vytvoreno = const Value.absent(),
+                Value<DateTime> zmeneno = const Value.absent(),
+                Value<int> id = const Value.absent(),
+                Value<String> druh = const Value.absent(),
+                Value<ObdobiTeritoria> obdobi = const Value.absent(),
+                Value<String> polygonGeojson = const Value.absent(),
+                Value<String?> poznamka = const Value.absent(),
+              }) => TeritoriaTabulkaCompanion(
+                vytvoreno: vytvoreno,
+                zmeneno: zmeneno,
+                id: id,
+                druh: druh,
+                obdobi: obdobi,
+                polygonGeojson: polygonGeojson,
+                poznamka: poznamka,
+              ),
+          createCompanionCallback:
+              ({
+                Value<DateTime> vytvoreno = const Value.absent(),
+                Value<DateTime> zmeneno = const Value.absent(),
+                Value<int> id = const Value.absent(),
+                required String druh,
+                Value<ObdobiTeritoria> obdobi = const Value.absent(),
+                required String polygonGeojson,
+                Value<String?> poznamka = const Value.absent(),
+              }) => TeritoriaTabulkaCompanion.insert(
+                vytvoreno: vytvoreno,
+                zmeneno: zmeneno,
+                id: id,
+                druh: druh,
+                obdobi: obdobi,
+                polygonGeojson: polygonGeojson,
+                poznamka: poznamka,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$TeritoriaTabulkaTable, Teritorium>(table),
+                  BaseReferences<
+                    _$Databaze,
+                    $TeritoriaTabulkaTable,
+                    Teritorium
+                  >(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$TeritoriaTabulkaTableProcessedTableManager =
+    ProcessedTableManager<
+      _$Databaze,
+      $TeritoriaTabulkaTable,
+      Teritorium,
+      $$TeritoriaTabulkaTableFilterComposer,
+      $$TeritoriaTabulkaTableOrderingComposer,
+      $$TeritoriaTabulkaTableAnnotationComposer,
+      $$TeritoriaTabulkaTableCreateCompanionBuilder,
+      $$TeritoriaTabulkaTableUpdateCompanionBuilder,
+      (
+        Teritorium,
+        BaseReferences<_$Databaze, $TeritoriaTabulkaTable, Teritorium>,
+      ),
+      Teritorium,
+      PrefetchHooks Function()
+    >;
 
 class $DatabazeManager {
   final _$Databaze _db;
@@ -13597,4 +14310,6 @@ class $DatabazeManager {
       $$PlanLovuTabulkaTableTableManager(_db, _db.planLovuTabulka);
   $$KontaktyHonitebTableTableManager get kontaktyHoniteb =>
       $$KontaktyHonitebTableTableManager(_db, _db.kontaktyHoniteb);
+  $$TeritoriaTabulkaTableTableManager get teritoriaTabulka =>
+      $$TeritoriaTabulkaTableTableManager(_db, _db.teritoriaTabulka);
 }

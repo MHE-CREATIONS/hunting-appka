@@ -9,6 +9,7 @@
 ///              └─ Úlovek ─┬─ Vyšetření
 ///                 │       └─ Naložení
 ///              Plomba            Doklad (samostatně)
+///     Teritorium (samostatně, může přesahovat hranice honiteb)
 ///     KontaktHonitby (samostatně, k honitbě patří podle kódu NLI)
 ///
 /// `cascade` = smaže se s nadřazeným záznamem, `setNull` = záznam zůstane,
@@ -273,4 +274,25 @@ class KontaktyHoniteb extends Table with Casy {
   /// Převzato z evidence NLI. Po ruční úpravě false, aby ho nové stažení
   /// nepřepsalo.
   BoolColumn get zNli => boolean().withDefault(const Constant(false))();
+}
+
+/// Teritorium spárkaté zvěře, jak ho uživatel zakreslil do mapy (od verze
+/// schématu 7).
+///
+/// Na honitbu schválně neodkazuje: zvěř hranice nezná a teritorium jich může
+/// zasahovat víc. Do které honitby patří, se pozná z tvaru.
+@DataClassName('Teritorium')
+class TeritoriaTabulka extends Table with Casy {
+  @override
+  String get tableName => 'teritoria';
+
+  IntColumn get id => integer().autoIncrement()();
+
+  /// Druh stejným názvem jako u úlovku a dob lovu (`dobyLovu`).
+  TextColumn get druh => text()();
+  TextColumn get obdobi => textEnum<ObdobiTeritoria>().withDefault(Constant(ObdobiTeritoria.celorocne.name))();
+
+  /// Obvod jako GeoJSON (Polygon, WGS 84).
+  TextColumn get polygonGeojson => text()();
+  TextColumn get poznamka => text().nullable()();
 }

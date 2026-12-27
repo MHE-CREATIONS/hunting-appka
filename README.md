@@ -20,6 +20,7 @@ Testovací verze z rozpracovaných změn (pull requestů) jsou v [seznamu vydán
 - **Offline mapy**: *Více → Offline mapy* stáhne viditelný výřez i s hranicemi honiteb.
 - **Honitby**: vyhledání v evidenci NLI, uložení přesné hranice a údajů uživatele do telefonu.
 - **Zařízení a místa**: dlouhým stiskem na mapě přidáte posed, vnadiště, krmelec a další. U doplňovaných zařízení aplikace odhadne, kdy zásoba dojde.
+- **Teritoria spárkaté zvěře**: ve *Vrstvách mapy* zakreslíte, kde se který druh drží a v jakém období. Úlovky s polohou se ukážou jako tečky v barvě druhu.
 - **Dnes**: počasí a vítr (Open-Meteo), slunce, měsíc a co se dnes smí lovit.
 - **Deník**: úlovky s plombou, prohlídkou, vyšetřením na svalovce a naložením, objednávka vyšetření pro SVÚ v PDF, plán lovu a jeho plnění.
 - **Evidence**: doklady s hlídáním platnosti a přílohami, plomby.

@@ -139,3 +139,19 @@ class Polygon {
     ]);
   }
 }
+
+/// True, když se strany uzavřeného obvodu někde kříží (z ruky zakreslená
+/// „osmička“). Takový tvar nemá jasný vnitřek ani plochu.
+bool obvodSeKrizi(List<Souradnice> body) {
+  double strana(Souradnice a, Souradnice b, Souradnice c) =>
+      (b.lon - a.lon) * (c.lat - a.lat) - (b.lat - a.lat) * (c.lon - a.lon);
+  final n = body.length;
+  for (var i = 0; i < n; i++) {
+    for (var j = i + 2; j < n; j++) {
+      if (i == 0 && j == n - 1) continue; // sousední strany přes začátek obvodu
+      final a = body[i], b = body[i + 1], c = body[j], d = body[(j + 1) % n];
+      if (strana(a, b, c) * strana(a, b, d) < 0 && strana(c, d, a) * strana(c, d, b) < 0) return true;
+    }
+  }
+  return false;
+}
