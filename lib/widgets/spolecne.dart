@@ -236,7 +236,7 @@ class Stitek extends StatelessWidget {
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
       decoration: BoxDecoration(
         color: b.withValues(alpha: 0.14),
-        borderRadius: BorderRadius.circular(8),
+        borderRadius: Zaobleni.drobny,
         border: Border.all(color: b.withValues(alpha: 0.5)),
       ),
       child: Row(

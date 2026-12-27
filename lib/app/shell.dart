@@ -2,6 +2,7 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../features/zaznam/zaznam_sheet.dart';
+import '../theme/motivy.dart';
 
 /// Spodní lišta: Mapa · Dnes · Záznam (+) · Deník · Více.
 /// Prostřední tlačítko není záložka, otevírá rychlou volbu záznamu.
@@ -55,7 +56,7 @@ class _TlacitkoZaznam extends StatelessWidget {
     return Container(
       width: 52,
       height: 36,
-      decoration: BoxDecoration(color: barvy.primary, borderRadius: BorderRadius.circular(18)),
+      decoration: BoxDecoration(color: barvy.primary, borderRadius: Zaobleni.prvek),
       child: Icon(Icons.add, color: barvy.onPrimary, size: 28),
     );
   }

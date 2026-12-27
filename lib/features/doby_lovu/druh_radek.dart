@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../core/formaty.dart';
 import '../../data/doby_lovu.dart';
+import '../../theme/motivy.dart';
 import '../../widgets/ikony_zvere.dart';
 
 const _kategorie = [KategorieLovu.samec, KategorieLovu.samice, KategorieLovu.mlade];
@@ -186,7 +187,7 @@ class _Bunka extends StatelessWidget {
         padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 6),
         decoration: BoxDecoration(
           color: lze ? barvy.primary.withValues(alpha: 0.14) : null,
-          borderRadius: BorderRadius.circular(8),
+          borderRadius: Zaobleni.prvek,
         ),
         child: FittedBox(
           fit: BoxFit.scaleDown,
@@ -378,7 +379,7 @@ class _PruhRoku extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     RRect pruh(double a, double b) =>
-        RRect.fromLTRBR(a * size.width, 3, b * size.width, size.height - 3, const Radius.circular(4));
+        RRect.fromLTRBR(a * size.width, 3, b * size.width, size.height - 3, const Radius.circular(2));
     canvas.drawRRect(pruh(0, 1), Paint()..color = podklad);
     for (final o in obdobi) {
       for (final (a, b) in usekyRoku(o)) {

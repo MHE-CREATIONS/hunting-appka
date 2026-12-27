@@ -23,7 +23,6 @@ class PruhPlneni extends StatelessWidget {
       child: LinearProgressIndicator(
         value: plan == 0 ? (uloveno > 0 ? 1 : 0) : (uloveno / plan).clamp(0, 1),
         minHeight: vyska,
-        borderRadius: BorderRadius.circular(vyska / 2),
         color: uloveno > plan ? barvy.error : barvy.primary,
         backgroundColor: barvy.outlineVariant,
       ),

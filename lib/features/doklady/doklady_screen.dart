@@ -6,6 +6,7 @@ import '../../core/formaty.dart';
 import '../../data/databaze.dart';
 import '../../data/providers.dart';
 import '../../data/typy.dart';
+import '../../theme/motivy.dart';
 import '../../widgets/spolecne.dart';
 import '../../data/soubory.dart';
 
@@ -215,7 +216,7 @@ class _DokladFormularState extends ConsumerState<_DokladFormular> {
     final text = Theme.of(context).textTheme;
     Widget datum(String popis, DateTime? hodnota, ValueChanged<DateTime?> zmena) => Expanded(
       child: InkWell(
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: Zaobleni.prvek,
         onTap: () async {
           final v = await _vyber(hodnota);
           if (v != null) setState(() => zmena(v));

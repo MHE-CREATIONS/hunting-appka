@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../core/formaty.dart';
 import '../../data/databaze.dart';
 import '../../data/providers.dart';
+import '../../theme/motivy.dart';
 import '../../widgets/spolecne.dart';
 import '../zarizeni/doplneni.dart';
 
@@ -187,7 +188,7 @@ class _Udaj extends StatelessWidget {
     final barvy = Theme.of(context).colorScheme;
     return InkWell(
       onTap: onTap,
-      borderRadius: BorderRadius.circular(8),
+      borderRadius: Zaobleni.prvek,
       child: Padding(
         padding: const EdgeInsets.symmetric(vertical: 4),
         child: Column(

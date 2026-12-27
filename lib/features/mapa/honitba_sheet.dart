@@ -11,6 +11,7 @@ import '../../data/barvy_honiteb.dart';
 import '../../data/databaze.dart';
 import '../../data/nli/nli_klient.dart';
 import '../../data/providers.dart';
+import '../../theme/motivy.dart';
 import '../../widgets/spolecne.dart';
 import '../honitby/kontakty.dart';
 
@@ -120,7 +121,7 @@ class VolbaBarvyHonitby extends ConsumerWidget {
                     height: 32,
                     decoration: BoxDecoration(
                       color: b,
-                      shape: BoxShape.circle,
+                      borderRadius: Zaobleni.prvek,
                       border: b == aktualni ? Border.all(color: okraj, width: 3) : null,
                     ),
                     child: b == aktualni ? const Icon(Icons.check, size: 18, color: Colors.black87) : null,

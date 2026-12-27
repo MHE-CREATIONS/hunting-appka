@@ -23,6 +23,26 @@ abstract final class Pisma {
   static const velkaCisla = 'InterThin';
 }
 
+/// Zaoblení rohů. Vzhled je záměrně hranatý: žádné velké rádiusy ani ovály.
+/// Kulaté zůstává jen to, co je kulaté svou podstatou: body v mapě,
+/// tlačítko polohy, kompas a fáze měsíce.
+abstract final class Zaobleni {
+  /// Karty, dialogy a vysouvací panely.
+  static const karta = BorderRadius.all(Radius.circular(6));
+
+  /// Horní rohy panelu vysunutého zespodu.
+  static const panel = BorderRadius.vertical(top: Radius.circular(6));
+
+  /// Tlačítka, vstupní pole, filtry a přepínače.
+  static const prvek = BorderRadius.all(Radius.circular(4));
+
+  /// Drobnosti: štítky, vzorky barev a pruhy grafů.
+  static const drobny = BorderRadius.all(Radius.circular(2));
+
+  static const tvarKarty = RoundedRectangleBorder(borderRadius: karta);
+  static const tvarPrvku = RoundedRectangleBorder(borderRadius: prvek);
+}
+
 /// Minimální velikost dotykového cíle (ovládání v rukavicích).
 const double minDotyk = 56;
 
@@ -154,6 +174,7 @@ ThemeData _postav({required Brightness jas, required ColorScheme barvy}) {
       height: 76,
       backgroundColor: barvy.surfaceContainer,
       indicatorColor: barvy.surfaceContainerHighest,
+      indicatorShape: Zaobleni.tvarPrvku,
       iconTheme: WidgetStateProperty.resolveWith(
         (s) =>
             IconThemeData(size: 28, color: s.contains(WidgetState.selected) ? barvy.primary : barvy.onSurfaceVariant),
@@ -171,13 +192,13 @@ ThemeData _postav({required Brightness jas, required ColorScheme barvy}) {
       color: barvy.surfaceContainer,
       elevation: 0,
       margin: EdgeInsets.zero,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+      shape: Zaobleni.tvarKarty,
     ),
     filledButtonTheme: FilledButtonThemeData(
       style: FilledButton.styleFrom(
         minimumSize: const Size(minDotyk, minDotyk),
         textStyle: const TextStyle(fontFamily: Pisma.rozhrani, fontSize: 17, fontWeight: FontWeight.w700),
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+        shape: Zaobleni.tvarPrvku,
       ),
     ),
     outlinedButtonTheme: OutlinedButtonThemeData(
@@ -186,14 +207,17 @@ ThemeData _postav({required Brightness jas, required ColorScheme barvy}) {
         foregroundColor: barvy.onSurface,
         side: BorderSide(color: barvy.outline),
         textStyle: const TextStyle(fontFamily: Pisma.rozhrani, fontSize: 17, fontWeight: FontWeight.w600),
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+        shape: Zaobleni.tvarPrvku,
       ),
     ),
-    textButtonTheme: TextButtonThemeData(style: TextButton.styleFrom(minimumSize: const Size(minDotyk, minDotyk))),
+    textButtonTheme: TextButtonThemeData(
+      style: TextButton.styleFrom(minimumSize: const Size(minDotyk, minDotyk), shape: Zaobleni.tvarPrvku),
+    ),
     iconButtonTheme: IconButtonThemeData(style: IconButton.styleFrom(minimumSize: const Size(minDotyk, minDotyk))),
     floatingActionButtonTheme: FloatingActionButtonThemeData(
       backgroundColor: barvy.primary,
       foregroundColor: barvy.onPrimary,
+      shape: Zaobleni.tvarKarty,
       sizeConstraints: const BoxConstraints.tightFor(width: 64, height: 64),
     ),
     listTileTheme: ListTileThemeData(
@@ -207,12 +231,29 @@ ThemeData _postav({required Brightness jas, required ColorScheme barvy}) {
     bottomSheetTheme: BottomSheetThemeData(
       backgroundColor: barvy.surfaceContainer,
       modalBackgroundColor: barvy.surfaceContainer,
+      shape: const RoundedRectangleBorder(borderRadius: Zaobleni.panel),
       showDragHandle: true,
       dragHandleColor: barvy.outline,
     ),
-    dialogTheme: DialogThemeData(backgroundColor: barvy.surfaceContainer),
+    dialogTheme: DialogThemeData(backgroundColor: barvy.surfaceContainer, shape: Zaobleni.tvarKarty),
+    datePickerTheme: const DatePickerThemeData(
+      shape: Zaobleni.tvarKarty,
+      dayShape: WidgetStatePropertyAll(Zaobleni.tvarPrvku),
+      yearShape: WidgetStatePropertyAll(Zaobleni.tvarPrvku),
+    ),
+    timePickerTheme: const TimePickerThemeData(
+      shape: Zaobleni.tvarKarty,
+      hourMinuteShape: Zaobleni.tvarPrvku,
+      dayPeriodShape: Zaobleni.tvarPrvku,
+    ),
+    segmentedButtonTheme: const SegmentedButtonThemeData(
+      style: ButtonStyle(shape: WidgetStatePropertyAll(Zaobleni.tvarPrvku)),
+    ),
+    popupMenuTheme: const PopupMenuThemeData(shape: Zaobleni.tvarKarty),
+    progressIndicatorTheme: const ProgressIndicatorThemeData(borderRadius: Zaobleni.drobny),
     snackBarTheme: SnackBarThemeData(
       behavior: SnackBarBehavior.floating,
+      shape: Zaobleni.tvarPrvku,
       backgroundColor: barvy.surfaceContainerHighest,
       contentTextStyle: TextStyle(fontFamily: Pisma.rozhrani, fontSize: 16, color: barvy.onSurface),
     ),
@@ -220,13 +261,14 @@ ThemeData _postav({required Brightness jas, required ColorScheme barvy}) {
       filled: true,
       contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
       fillColor: barvy.surfaceContainerLow,
-      border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
+      border: const OutlineInputBorder(borderRadius: Zaobleni.prvek),
       enabledBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: Zaobleni.prvek,
         borderSide: BorderSide(color: barvy.outline),
       ),
     ),
     chipTheme: ChipThemeData(
+      shape: Zaobleni.tvarPrvku,
       backgroundColor: barvy.surfaceContainerLow,
       selectedColor: barvy.surfaceContainerHighest,
       labelStyle: TextStyle(fontFamily: Pisma.rozhrani, fontSize: 15, color: barvy.onSurface),
