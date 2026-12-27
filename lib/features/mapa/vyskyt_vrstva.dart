@@ -18,6 +18,8 @@ import 'teritoria_vrstva.dart' show ZnackaDruhu;
 const _vysvetleni = [
   'Oblasti vznikly z nálezů, které lidé od roku 2010 zapsali do veřejných databází (GBIF). Kolem každého nálezu je '
       'okruh 5 km a blízké nálezy jsou spojené.',
+  'Na Mělnicku je k nim přidané i okolí 5 km kolem honiteb, kde se v roce 2022 lovil daněk nebo muflon. Čísla '
+      'zveřejnil OMS Mělník, nejspíš zahrnují jen samce. Jinde lov po honitbách zveřejněný nemáme.',
   'Prázdné místo neznamená, že tu druh není, jen ho tu nikdo nezapsal. Platí to hlavně pro jelena evropského. Než se '
       'pro honitbu rozhodnete, ověřte si výskyt u uživatele honitby.',
   'Vaše teritoria a úlovky v honitbě mají před odhadem přednost.',
@@ -88,7 +90,7 @@ class VolbaVyskytu extends ConsumerWidget {
               child: ListTile(
                 contentPadding: EdgeInsets.zero,
                 title: Text('Orientační výskyt druhu'),
-                subtitle: Text('Z veřejných nálezů po celé ČR'),
+                subtitle: Text('Z veřejných nálezů, na Mělnicku i z lovu'),
               ),
             ),
             InfoTlacitko(nadpis: 'Orientační výskyt', texty: _vysvetleni),
@@ -135,16 +137,20 @@ class StitekVyskytu extends ConsumerWidget {
 /// Zvěř v okolí honitby, i té, kterou uživatel nezná. Klepnutí na druh ho
 /// ukáže na mapě. [tvar] může být i jediný bod, když hranice není k dispozici.
 class ZverVOkoliSekce extends ConsumerWidget {
-  const ZverVOkoliSekce({super.key, required this.tvar, this.honitbaId});
+  const ZverVOkoliSekce({super.key, required this.tvar, this.honitbaId, this.kod});
 
   final Polygon tvar;
 
   /// Uložená honitba, ke které patří úlovky. Null = honitba uložená není.
   final int? honitbaId;
 
+  /// Úřední kód honitby, podle něj se dohledá zveřejněný lov.
+  final String? kod;
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final druhy = ref.watch(vyskytProvider).value?.vOkoli(tvar) ?? const [];
+    final vyskyt = ref.watch(vyskytProvider).value;
+    final druhy = vyskyt?.vOkoli(tvar) ?? const [];
     if (druhy.isEmpty) return const SizedBox.shrink();
     final vlastni = vlastniDruhy(
       tvar,
@@ -152,6 +158,7 @@ class ZverVOkoliSekce extends ConsumerWidget {
       ref.watch(ulovkyProvider).value ?? const [],
       honitbaId: honitbaId,
     );
+    final lov = vyskyt?.honitby[kod] ?? const {};
     final barvy = Theme.of(context).colorScheme;
     final daleko = [
       for (final d in druhy)
@@ -177,7 +184,14 @@ class ZverVOkoliSekce extends ConsumerWidget {
                   dense: true,
                   leading: ZnackaDruhu(d.druh, velikost: 20),
                   title: Text(kratkyDruh(d.druh)),
-                  subtitle: d.lovNa1000Ha == null ? null : Text('Lov v kraji ${_kusy(d.lovNa1000Ha!)}'),
+                  subtitle: lov[d.druh] == null && d.lovNa1000Ha == null
+                      ? null
+                      : Text(
+                          [
+                            if (lov[d.druh] case final l?) 'Uloveno v honitbě ${l.kusy} (${l.rok})',
+                            if (d.lovNa1000Ha case final kusy?) 'Lov v kraji ${_kusy(kusy)}',
+                          ].join('\n'),
+                        ),
                   trailing: vlastni.contains(d.druh)
                       ? const Stitek('Vlastní záznam', ikona: Icons.check)
                       : d.stav == StavVyskytu.dolozeny

@@ -84,7 +84,8 @@ class _UlozenaHonitbaState extends ConsumerState<_UlozenaHonitba> {
                   onPressed: () => _nacti(kod),
                 ),
             ],
-            if (h.tvar case final tvar? when tvar.prstence.isNotEmpty) ZverVOkoliSekce(tvar: tvar, honitbaId: h.id),
+            if (h.tvar case final tvar? when tvar.prstence.isNotEmpty)
+              ZverVOkoliSekce(tvar: tvar, honitbaId: h.id, kod: h.kod),
             const NadpisSekce('Barva hranice'),
             VolbaBarvyHonitby(h: h, vsechny: vsechny),
           ],
@@ -330,6 +331,7 @@ class _HonitbaVBodeSheetState extends ConsumerState<_HonitbaVBodeSheet> {
                   ),
                 if (h != null)
                   ZverVOkoliSekce(
+                    kod: h.kod,
                     tvar:
                         _detaily[h.kod]?.tvar ??
                         Polygon([

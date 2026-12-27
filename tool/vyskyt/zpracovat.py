@@ -1,6 +1,6 @@
-"""Z nálezů a statistiky ČSÚ složí assets/vyskyt/vyskyt.json pro aplikaci.
+"""Z nálezů, lovu v honitbách a statistiky ČSÚ složí assets/vyskyt/vyskyt.json pro aplikaci.
 
-Oblast výskytu: okolí nálezů (5 km), blízké nálezy se spojí. Je to orientační odhad,
+Oblast výskytu: okolí nálezů a honiteb s lovem (5 km), blízké se spojí. Je to orientační odhad,
 ne úřední hranice. Použití: python zpracovat.py   (pip install shapely)
 """
 
@@ -10,6 +10,7 @@ import urllib.request
 from collections import defaultdict
 from pathlib import Path
 
+from shapely import from_wkt
 from shapely.affinity import scale
 from shapely.geometry import Point, mapping, shape
 from shapely.ops import unary_union
@@ -48,7 +49,18 @@ def polygony(tvar):
     return [[[[round(x, 3), round(y, 3)] for x, y in r[:-1]] for r in p] for p in casti]
 
 
-def druhy():
+def lov_honitby():
+    """Ulovené kusy podle honitby a druhu: {kod: {druh: {"rok": …, "kusy": …}}}."""
+    lov = defaultdict(dict)
+    with open(SLOZKA / "lov_honitby.csv", encoding="utf-8") as f:
+        for r in csv.DictReader(f):
+            lov[r["kod"]][r["druh"]] = {"rok": int(r["rok"]), "kusy": int(r["uloveno"])}
+    return lov
+
+
+def druhy(lov):
+    with open(SLOZKA / "honitby.csv", encoding="utf-8") as f:
+        honitby = {r["kod"]: kilometry(from_wkt(r["tvar_wkt"])) for r in csv.DictReader(f)}
     nalezy = defaultdict(dict)
     with open(SLOZKA / "nalezy_gbif.csv", encoding="utf-8") as f:
         for r in csv.DictReader(f):
@@ -58,6 +70,7 @@ def druhy():
             nalezy[r["druh"]][misto] = max(int(r["rok"]), nalezy[r["druh"]].get(misto, 0))
     for druh, mista in sorted(nalezy.items()):
         okoli = [kilometry(Point(m)).buffer(SPOJENI_KM) for m in mista]
+        okoli += [honitby[kod].buffer(SPOJENI_KM) for kod, d in lov.items() if druh in d]
         oblast = unary_union(okoli).buffer(-STAZENI_KM).simplify(0.25)
         yield druh, {
             "oblast": polygony(stupne(oblast)),
@@ -85,7 +98,7 @@ def kraje():
 
 
 VYSTUP.parent.mkdir(exist_ok=True)
-VYSTUP.write_text(
-    json.dumps({"druhy": dict(druhy()), "kraje": list(kraje())}, ensure_ascii=False, separators=(",", ":")), "utf-8"
-)
+lov = lov_honitby()
+data = {"druhy": dict(druhy(lov)), "kraje": list(kraje()), "honitby": lov}
+VYSTUP.write_text(json.dumps(data, ensure_ascii=False, separators=(",", ":")), "utf-8")
 print(f"{VYSTUP.name}: {VYSTUP.stat().st_size / 1000:.0f} kB")

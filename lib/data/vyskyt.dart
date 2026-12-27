@@ -1,5 +1,5 @@
-/// Orientační výskyt spárkaté zvěře z veřejných zdrojů: nálezy z databáze GBIF
-/// a statistika lovu po krajích (ČSÚ). Data připravuje `tool/vyskyt/`, tam jsou
+/// Orientační výskyt spárkaté zvěře z veřejných zdrojů: nálezy z databáze GBIF,
+/// lov v honitbách (zatím jen Mělnicko) a po krajích (ČSÚ). Data připravuje `tool/vyskyt/`, tam jsou
 /// i licence a omezení.
 ///
 /// Nález je jen tam, kde ho někdo zapsal. Texty proto nikdy netvrdí, že tu druh
@@ -23,6 +23,9 @@ const druhyPoCeleCr = ['Srnec obecný', 'Prase divoké'];
 const blizkoHraniceKm = 10.0;
 
 enum StavVyskytu { dolozeny, blizkoHranice, nedolozeny }
+
+/// Kolik kusů se v honitbě ulovilo v mysliveckém roce [rok].
+typedef LovVHonitbe = ({int rok, int kusy});
 
 /// Druh a jeho vztah k jednomu místu nebo honitbě.
 class DruhVOkoli {
@@ -63,7 +66,7 @@ class Kraj {
 }
 
 class Vyskyt {
-  const Vyskyt({required this.druhy, required this.kraje});
+  const Vyskyt({required this.druhy, required this.kraje, this.honitby = const {}});
 
   factory Vyskyt.zJson(String text) {
     Polygon polygon(Object? casti) => Polygon([
@@ -95,11 +98,21 @@ class Vyskyt {
             lov: (k['lov'] as Map).cast<String, int>(),
           ),
       ],
+      honitby: {
+        for (final MapEntry(key: kod, value: lov) in (d['honitby'] as Map<String, dynamic>).entries)
+          kod: {
+            for (final MapEntry(key: druh, value: v) in (lov as Map<String, dynamic>).entries)
+              druh: (rok: (v as Map)['rok'] as int, kusy: v['kusy'] as int),
+          },
+      },
     );
   }
 
   final Map<String, OblastVyskytu> druhy;
   final List<Kraj> kraje;
+
+  /// Lov podle kódu honitby a druhu, jen kde ho někdo zveřejnil.
+  final Map<String, Map<String, LovVHonitbe>> honitby;
 
   Kraj? krajV(Souradnice misto) => kraje.where((k) => k.hranice.obsahuje(misto)).firstOrNull;
 

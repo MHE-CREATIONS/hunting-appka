@@ -6,22 +6,28 @@ Podklad pro vrstvu *Orientační výskyt* a přehled *Zvěř v okolí* u honitby
 |---|---|
 | `nalezy_gbif.csv` | Nálezy z ČR ze snímku GBIF z 1. 12. 2026, jen šest druhů s ostrůvkovitým výskytem |
 | `csu_kraje.csv` | Jarní kmenové stavy k 31. 3. 2025 a lov 1. 4. 2024 – 31. 3. 2025 po krajích (ČSÚ). Součty krajů souhlasí s celostátními čísly. |
+| `lov_honitby.csv` | Ulovení daňci (152) a mufloni (18) v honitbách Mělnicka v mysliveckém roce 2022, součty souhlasí se zdrojem |
+| `honitby.csv` | Zjednodušené tvary těchto honiteb (NLI) |
 | `stahnout_gbif.py` | Nové stažení nálezů (asi 15 minut) |
 | `zpracovat.py` | Složí `vyskyt.json` |
 
 ## Jak oblast vzniká
 
 Berou se nálezy od roku 2010 s přesností do 5 km. Kolem každého je okruh 5 km a nálezy do 16 km od sebe se spojí.
+Stejně se počítá i okolí honiteb, kde se druh lovil.
 U muflona jen záznamy určené jako *musimon*, ostatní *Ovis aries* mohou být ovce domácí. Koza bezoárová chybí, záznamy *Capra* jsou kozy domácí.
 
 ## Omezení
 
 - Nález je jen tam, kde ho někdo zapsal. **Prázdné místo neznamená, že tam druh nežije.** Nejvíc to platí pro jelena evropského.
+- Lov po honitbách úřady souhrnně nezveřejňují, máme ho jen pro Mělnicko. Tabulky zdroje jsou přehledy trofejové zvěře, čísla proto nejspíš zahrnují jen samce. Honitba bez řádku neznamená nulu.
 - Srnec a prase žijí po celé ČR, oblast se pro ně nepočítá.
 - Nálezy za státní hranicí v datech nejsou.
 
 ## Licence
 
 - **GBIF:** GBIF.org (1. 12. 2026) GBIF Occurrence Download, https://doi.org/10.15468/dl.kbnnz3. Část záznamů (hlavně iNaturalist a Observation.org) je **CC BY-NC, tedy jen pro nekomerční použití**. Před placenou verzí je potřeba řádky s `CC_BY_NC_4_0` z CSV vynechat (oblasti se výrazně zmenší), nebo získat souhlas.
+- **Lov v honitbách:** OMS Mělník, [Zpravodaj a katalog 2023](https://melnik.cmmj.cz/wp-content/uploads/sites/25/2023/05/zpravodaj_a_katalog_2023_cely.pdf), licence neuvedena. Převzatá jsou jen čísla, žádná jména.
+- **Tvary honiteb:** NLI, licence neuvedena. Před šířením aplikace si vyžádat souhlas.
 - **ČSÚ:** CC BY 4.0, údaje přepočtené na 1 000 ha.
 - **Hranice krajů:** ČÚZK, CC BY 4.0, zjednodušené.
