@@ -23,7 +23,7 @@ Testovací verze z rozpracovaných změn (pull requestů) jsou v [seznamu vydán
 - **Teritoria spárkaté zvěře**: ve *Vrstvách mapy* zakreslíte, kde se který druh drží a v jakém období. Úlovky s polohou se ukážou jako tečky v barvě druhu.
 - **Orientační výskyt zvěře**: vrstva z veřejných nálezů (na Mělnicku i z lovu v honitbách) pro jelena, daňka, siku, muflona, kamzíka a jelence. U každé honitby přehled *Zvěř v okolí* s upozorněním na blízkou hranici výskytu.
 - **Dnes**: počasí a vítr (Open-Meteo), slunce, měsíc a co se dnes smí lovit.
-- **Deník**: úlovky s plombou, prohlídkou, vyšetřením na svalovce a naložením, objednávka vyšetření pro SVÚ v PDF, plán lovu a jeho plnění.
+- **Deník**: úlovky s plombou, prohlídkou, vyšetřením na svalovce a naložením, objednávka vyšetření pro SVÚ v PDF, plán lovu a jeho plnění, měsíční hlášení o plnění plánu (Mysl 8) v PDF.
 - **Evidence**: doklady s hlídáním platnosti a přílohami, plomby.
 
 Zatím chybí nástřel a dosled, pozorování, zóny v honitbě a synchronizace mezi telefony.

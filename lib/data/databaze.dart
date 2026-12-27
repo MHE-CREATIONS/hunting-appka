@@ -87,6 +87,8 @@ class Databaze extends _$Databaze {
     beforeOpen: (details) async {
       // SQLite kontrolu vazeb (cascade, setNull) sám nezapíná.
       await customStatement('PRAGMA foreign_keys = ON');
+      // První testovací sestavení plánu mělo pro lončáka vlastní řádek.
+      await customStatement("UPDATE OR IGNORE plan_lovu SET polozka = 'samec1' WHERE polozka = 'loncak'");
     },
   );
 
