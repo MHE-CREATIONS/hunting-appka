@@ -52,8 +52,7 @@ void main() {
   Future<MesicniHlaseni> hlaseni(int rok, int mesic) async =>
       sestavHlaseni(honitba: h, rok: rok, mesic: mesic, ulovky: await db.sledujUlovky().first);
 
-  RadekHlaseni radek(MesicniHlaseni v, String druh) =>
-      [...v.sparkata, ...v.drobna].firstWhere((r) => r.radek.druh == druh);
+  RadekHlaseni radek(MesicniHlaseni v, String druh) => [...v.sparkata, ...v.drobna].firstWhere((r) => r.druh == druh);
 
   test('řádky formuláře odpovídají druhům v aplikaci', () {
     for (final r in [...radkySparkate, ...radkyDrobne]) {
@@ -76,21 +75,21 @@ void main() {
 
     final v = await hlaseni(2026, 12);
     final srnci = radek(v, 'Srnec obecný');
-    expect((srnci.mesic.celkem, srnci.mesic.mladata, srnci.mesic.samci), (1, 1, 0));
+    expect((srnci.mesic!.celkem, srnci.mesic!.mladata, srnci.mesic!.samci), (1, 1, 0));
     expect(
       (
-        srnci.kumulativne.celkem,
-        srnci.kumulativne.samciTridy.join(),
-        srnci.kumulativne.samice,
-        srnci.kumulativne.mladata,
+        srnci.kumulativne!.celkem,
+        srnci.kumulativne!.samciTridy.join(),
+        srnci.kumulativne!.samice,
+        srnci.kumulativne!.mladata,
       ),
       (3, '001', 1, 1),
     );
-    final prase = radek(v, 'Prase divoké').mesic;
+    final prase = radek(v, 'Prase divoké').mesic!;
     expect((prase.celkem, prase.samciTridy.join(), prase.samci, prase.samice), (3, '100', 1, 1));
     expect(v.nezarazeno.length, 1);
-    expect(radek(v, 'Bažant obecný').mesic.samci, 1);
-    expect(v.mimoFormular, {'Liška obecná': 1});
+    expect(radek(v, 'Bažant obecný').mesic!.samci, 1);
+    expect((v.drobna.last.nazev, v.drobna.last.mesic!.celkem), ('liška obecná', 1)); // volný řádek
     expect(v.termin, DateTime(2027, 1, 5));
   });
 
@@ -99,7 +98,15 @@ void main() {
     await ulovek(DateTime(2027, 4, 26), 'Prase divoké', kategorie: 'sele', p: Pohlavi.samec);
     final v = await hlaseni(2027, 4);
     final prase = radek(v, 'Prase divoké');
-    expect((prase.mesic.celkem, prase.kumulativne.celkem, v.zMinulehoPlanu), (2, 1, 1));
+    expect((prase.mesic!.celkem, prase.kumulativne!.celkem, v.zMinulehoPlanu), (2, 1, 1));
+  });
+
+  test('siky vede aplikace společně: počet na volném řádku, předtištěné k rozepsání', () async {
+    expect((await hlaseni(2026, 12)).sparkata.length, radkySparkate.length); // bez úlovku jen nuly
+    await ulovek(DateTime(2026, 12, 5), 'Sika japonský a Dybowského', kategorie: 'laň', p: Pohlavi.samice);
+    final v = await hlaseni(2026, 12);
+    expect(v.sparkata.where((r) => r.nazev.startsWith('sika') && r.mesic == null).length, 2);
+    expect(v.sparkata.last.mesic!.samice, 1);
   });
 
   test('podává se za předchozí měsíc, i přes Nový rok', () {
@@ -111,6 +118,8 @@ void main() {
     await ulovek(DateTime(2026, 12, 5), 'Prase divoké', kategorie: 'lončák', p: Pohlavi.samec);
     await ulovek(DateTime(2026, 12, 8), 'Bažant obecný', p: Pohlavi.samec);
     await ulovek(DateTime(2026, 12, 9), 'Zajíc polní', p: Pohlavi.samec);
+    await ulovek(DateTime(2026, 12, 10), 'Liška obecná', p: Pohlavi.samec);
+    await ulovek(DateTime(2026, 12, 11), 'Srnec obecný', kategorie: 'srna', p: Pohlavi.samice);
     final data = await vytvorPdfHlaseni(await hlaseni(2026, 12), urad: 'Jihlava', drzitel: 'Honební společenstvo');
     expect(String.fromCharCodes(data.take(4)), '%PDF');
     // Pro ruční kontrolu vzhledu: ULOZ_PDF=/cesta/soubor.pdf flutter test …

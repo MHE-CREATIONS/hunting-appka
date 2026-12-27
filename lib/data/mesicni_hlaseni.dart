@@ -9,11 +9,11 @@ import 'plan_lovu.dart';
 import 'typy.dart';
 import 'zverina.dart';
 
-/// Řádek formuláře. [druh] je druh v aplikaci, null = aplikace ho nevede.
+/// Předtištěný řádek formuláře. [druh] je druh v aplikaci, null = aplikace ho
+/// nevede (polák, lyska: nemají dobu lovu).
 typedef RadekFormulare = ({String nazev, String? druh});
 
-/// Spárkatá zvěř v pořadí formuláře. Siky má formulář na dvou řádcích,
-/// aplikace je vede jako jeden druh, proto mají společný řádek.
+/// Strana 1 formuláře, spárkatá zvěř.
 const radkySparkate = <RadekFormulare>[
   (nazev: 'jelen evropský', druh: 'Jelen evropský'),
   (nazev: 'daněk skvrnitý', druh: 'Daněk skvrnitý'),
@@ -22,10 +22,11 @@ const radkySparkate = <RadekFormulare>[
   (nazev: 'prase divoké', druh: 'Prase divoké'),
   (nazev: 'jelenec běloocasý', druh: 'Jelenec běloocasý'),
   (nazev: 'kamzík horský', druh: 'Kamzík horský'),
-  (nazev: 'sika japonský, sika Dybowského', druh: 'Sika japonský a Dybowského'),
+  (nazev: 'sika japonský', druh: _siky),
+  (nazev: 'sika Dybowského', druh: _siky),
 ];
 
-/// Drobná zvěř v pořadí formuláře. Tři druhy hus vede aplikace společně.
+/// Strana 2 formuláře, drobná zvěř.
 const radkyDrobne = <RadekFormulare>[
   (nazev: 'zajíc polní', druh: 'Zajíc polní'),
   (nazev: 'králík divoký', druh: 'Králík divoký'),
@@ -35,10 +36,22 @@ const radkyDrobne = <RadekFormulare>[
   (nazev: 'polák velký', druh: null),
   (nazev: 'polák chocholačka', druh: null),
   (nazev: 'lyska černá', druh: null),
-  (nazev: 'husa velká, polní, běločelá', druh: 'Husa velká, polní a běločelá'),
+  (nazev: 'husa velká', druh: _husy),
+  (nazev: 'husa polní', druh: _husy),
+  (nazev: 'husa běločelá', druh: _husy),
   (nazev: 'holub hřivnáč', druh: 'Holub hřivnáč'),
   (nazev: 'krocan divoký', druh: 'Krocan divoký'),
 ];
+
+/// Kolik prázdných řádků má formulář pro další druhy.
+const volneRadkySparkate = 3;
+const volneRadkyDrobne = 11;
+
+// Aplikace vede tyto druhy společně, formulář zvlášť. Když se nějaký uloví,
+// počet se napíše na volný řádek a předtištěné řádky zůstanou k rozepsání.
+const _siky = 'Sika japonský a Dybowského';
+const _husy = 'Husa velká, polní a běločelá';
+const druhyKRozepsani = {_siky, _husy};
 
 /// Druhy, u kterých formulář dělí kusy podle pohlaví a na divokou populaci
 /// a voliérový chov. U ostatní drobné zvěře má v těchto sloupcích křížky.
@@ -66,7 +79,15 @@ class PoctyHlaseni {
       kategorieDruhu(u.druh).where((k) => k.nazev == u.kategorie).firstOrNull?.pohlavi ?? u.pohlavi;
 }
 
-typedef RadekHlaseni = ({RadekFormulare radek, PoctyHlaseni mesic, PoctyHlaseni kumulativne});
+/// Vyplněný řádek. Bez počtů (null) zůstane prázdný k ručnímu doplnění.
+class RadekHlaseni {
+  const RadekHlaseni(this.nazev, {this.druh, this.mesic, this.kumulativne});
+
+  final String nazev;
+  final String? druh;
+  final PoctyHlaseni? mesic;
+  final PoctyHlaseni? kumulativne;
+}
 
 class MesicniHlaseni {
   const MesicniHlaseni({
@@ -76,7 +97,6 @@ class MesicniHlaseni {
     required this.sparkata,
     required this.drobna,
     required this.nezarazeno,
-    required this.mimoFormular,
     required this.zMinulehoPlanu,
   });
 
@@ -88,9 +108,6 @@ class MesicniHlaseni {
 
   /// Spárkatá zvěř bez pohlaví nebo věku: je jen ve sloupci Celkem.
   final List<Ulovek> nezarazeno;
-
-  /// Druhy ulovené v měsíci, které formulář nemá (liška, kuna…), s počtem.
-  final Map<String, int> mimoFormular;
 
   /// Selata, lončáci a krocani ulovení 1.–24. 4. patří ještě do minulého
   /// plánu, proto jsou v měsíci, ale ne v součtu od počátku.
@@ -115,29 +132,34 @@ MesicniHlaseni sestavHlaseni({
   final vMesici = jeji.where((u) => !u.datum.isBefore(zacatek)).toList();
   final odPocatku = jeji.where((u) => sezonaKusu(u) == sezona).toList();
 
-  List<RadekHlaseni> radky(List<RadekFormulare> formular) => [
-    for (final r in formular)
-      (
-        radek: r,
-        mesic: PoctyHlaseni(vMesici.where((u) => u.druh == r.druh).toList()),
-        kumulativne: PoctyHlaseni(odPocatku.where((u) => u.druh == r.druh).toList()),
-      ),
-  ];
+  PoctyHlaseni pocty(List<Ulovek> kusy, String? druh) => PoctyHlaseni(kusy.where((u) => u.druh == druh).toList());
 
-  final veFormulari = {...radkySparkate, ...radkyDrobne}.map((r) => r.druh).toSet();
-  final mimo = <String, int>{};
-  for (final u in vMesici.where((u) => !veFormulari.contains(u.druh))) {
-    mimo.update(u.druh, (n) => n + 1, ifAbsent: () => 1);
+  List<RadekHlaseni> strana(List<RadekFormulare> formular, {required bool sparkata}) {
+    final uloveno = {...vMesici, ...odPocatku}.map((u) => u.druh).toSet();
+    final predtistene = formular.map((r) => r.druh).toSet();
+    return [
+      for (final r in formular)
+        if (druhyKRozepsani.contains(r.druh) && uloveno.contains(r.druh))
+          RadekHlaseni(r.nazev)
+        else
+          RadekHlaseni(r.nazev, druh: r.druh, mesic: pocty(vMesici, r.druh), kumulativne: pocty(odPocatku, r.druh)),
+      // Další ulovené druhy (liška, kuna, koza bezoárová…) na volné řádky.
+      for (final d in druhyZvere)
+        if (uloveno.contains(d) &&
+            jeSparkata(d) == sparkata &&
+            (!predtistene.contains(d) || druhyKRozepsani.contains(d)))
+          RadekHlaseni(d.toLowerCase(), druh: d, mesic: pocty(vMesici, d), kumulativne: pocty(odPocatku, d)),
+    ];
   }
+
   return MesicniHlaseni(
     honitba: honitba,
     rok: rok,
     mesic: mesic,
-    sparkata: radky(radkySparkate),
-    drobna: radky(radkyDrobne),
+    sparkata: strana(radkySparkate, sparkata: true),
+    drobna: strana(radkyDrobne, sparkata: false),
     nezarazeno: {...vMesici, ...odPocatku}.where((u) => jeSparkata(u.druh) && klicKusu(u) == null).toList(),
-    mimoFormular: mimo,
-    zMinulehoPlanu: vMesici.where((u) => veFormulari.contains(u.druh) && sezonaKusu(u) != sezona).length,
+    zMinulehoPlanu: vMesici.where((u) => sezonaKusu(u) != sezona).length,
   );
 }
 

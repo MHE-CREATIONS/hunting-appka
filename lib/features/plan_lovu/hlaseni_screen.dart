@@ -72,8 +72,12 @@ class _HlaseniScreenState extends ConsumerState<HlaseniScreen> {
     if (honitba == null || ulovky == null) return Scaffold(appBar: AppBar(title: const Text('Měsíční hlášení')));
 
     final h = sestavHlaseni(honitba: honitba, rok: _mesic.year, mesic: _mesic.month, ulovky: ulovky);
-    final radky = [...h.sparkata, ...h.drobna].where((r) => r.mesic.celkem > 0 || r.kumulativne.celkem > 0).toList();
-    final sPuvodem = radky.any((r) => druhySPuvodem.contains(r.radek.druh));
+    final radky = [
+      ...h.sparkata,
+      ...h.drobna,
+    ].where((r) => (r.mesic?.celkem ?? 0) + (r.kumulativne?.celkem ?? 0) > 0).toList();
+    final sPuvodem = radky.any((r) => druhySPuvodem.contains(r.druh));
+    final kRozepsani = radky.any((r) => druhyKRozepsani.contains(r.druh));
     final ted = DateTime.now();
     final lzeDal = DateTime(_mesic.year, _mesic.month + 1).isBefore(ted);
     final chybi = [
@@ -88,13 +92,14 @@ class _HlaseniScreenState extends ConsumerState<HlaseniScreen> {
           InfoTlacitko(
             nadpis: 'Měsíční hlášení o plnění plánu',
             texty: [
-              'PDF má údaje a členění formuláře Mysl 8 (příloha č. 8 vyhlášky č. 553/2004 Sb.). Uživatel honitby ho '
+              'PDF je rozvržené jako formulář Mysl 8 (příloha č. 8 vyhlášky č. 553/2004 Sb.). Uživatel honitby ho '
                   'podává úřadu do 5. dne následujícího měsíce, pokud se nedohodnou jinak (§ 36 odst. 4 zákona '
                   'č. 449/2001 Sb., o myslivosti).',
               'Počítají se úlovky z Deníku s vyplněnou honitbou, i dohledané a nalezené uhynulé kusy.',
               'Bažanty, kachny a krocany dělí formulář na divokou populaci a voliérový chov. Aplikace původ nesleduje '
                   'a píše je k divoké populaci.',
-              'Dva druhy siky a tři druhy hus mají v PDF společný řádek, aplikace je vede dohromady.',
+              'Dva druhy siky a tři druhy hus vede aplikace společně. Jejich počet napíše na volný řádek a předtištěné '
+                  'řádky nechá prázdné k rozepsání. Na volných řádcích jsou i druhy, které formulář nemá (liška, kuna…).',
             ],
           ),
         ],
@@ -127,14 +132,14 @@ class _HlaseniScreenState extends ConsumerState<HlaseniScreen> {
               children: [
                 for (final r in radky)
                   ListTile(
-                    leading: IkonaDruhu(r.radek.druh!),
-                    title: Text(r.radek.druh!),
-                    subtitle: Text('od počátku ${r.kumulativne.celkem}'),
-                    trailing: Text('${r.mesic.celkem}', style: text.titleLarge),
+                    leading: IkonaDruhu(r.druh!),
+                    title: Text(r.druh!),
+                    subtitle: Text('od počátku ${r.kumulativne!.celkem}'),
+                    trailing: Text('${r.mesic!.celkem}', style: text.titleLarge),
                   ),
               ],
             ),
-          if (h.nezarazeno.isNotEmpty || h.mimoFormular.isNotEmpty || sPuvodem) ...[
+          if (h.nezarazeno.isNotEmpty || kRozepsani || sPuvodem) ...[
             const NadpisSekce('Ke kontrole'),
             SkupinaKarta(
               children: [
@@ -148,11 +153,10 @@ class _HlaseniScreenState extends ConsumerState<HlaseniScreen> {
                   ),
                 if (sPuvodem)
                   const ListTile(leading: Icon(Icons.info_outline), title: Text('Voliérový chov doplňte v PDF ručně')),
-                if (h.mimoFormular.isNotEmpty)
-                  ListTile(
-                    leading: const Icon(Icons.info_outline),
-                    title: const Text('Formulář tyto druhy nemá'),
-                    subtitle: Text(h.mimoFormular.entries.map((e) => '${e.key} ${e.value}').join(', ')),
+                if (kRozepsani)
+                  const ListTile(
+                    leading: Icon(Icons.info_outline),
+                    title: Text('Siky a husy v PDF rozepište podle druhu'),
                   ),
               ],
             ),
