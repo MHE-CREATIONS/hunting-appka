@@ -1,10 +1,14 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:lovecka_appka/core/geo.dart';
+import 'package:lovecka_appka/data/databaze.dart';
+import 'package:lovecka_appka/data/providers.dart';
 import 'package:lovecka_appka/data/teritoria.dart';
+import 'package:lovecka_appka/data/typy.dart';
 import 'package:lovecka_appka/data/vyskyt.dart';
 import 'package:lovecka_appka/features/mapa/mapa_stav.dart';
 import 'package:lovecka_appka/features/mapa/vyskyt_vrstva.dart';
@@ -83,6 +87,46 @@ void main() {
     expect(casti.map((c) => (c as List).length), [1, 2]);
   });
 
+  test('vlastní teritorium a úlovek v honitbě druh doloží', () {
+    final honitba = obdelnik(50.4, 14.4, 50.5, 14.5);
+    final ted = DateTime(2026);
+    Teritorium t(String druh, Polygon p) => Teritorium(
+      id: 1,
+      vytvoreno: ted,
+      zmeneno: ted,
+      druh: druh,
+      obdobi: ObdobiTeritoria.celorocne,
+      polygonGeojson: p.toGeojson(),
+    );
+    Ulovek u(String druh, {int? honitbaId, double? lat}) => Ulovek(
+      id: 1,
+      vytvoreno: ted,
+      zmeneno: ted,
+      datum: ted,
+      druh: druh,
+      honitbaId: honitbaId,
+      lat: lat,
+      lon: lat == null ? null : 14.45,
+      pohlavi: Pohlavi.samec,
+      zpusob: ZpusobUlovku.individualni,
+      riziko: false,
+    );
+    expect(
+      vlastniDruhy(
+        honitba,
+        [t('Daněk skvrnitý', obdelnik(50.45, 14.45, 50.6, 14.6)), t('Kamzík horský', obdelnik(51, 14, 52, 15))],
+        [
+          u('Muflon', honitbaId: 7),
+          u('Jelen evropský', lat: 50.45),
+          u('Jelenec běloocasý', honitbaId: 8, lat: 50.45),
+          u('Sika japonský a Dybowského'),
+        ],
+        honitbaId: 7,
+      ),
+      {'Daněk skvrnitý', 'Muflon', 'Jelen evropský'},
+    );
+  });
+
   testWidgets('přehled u honitby upozorní na hranici a ukáže druh na mapě', (tester) async {
     SharedPreferences.setMockInitialValues({});
     final nastaveni = await SharedPreferences.getInstance();
@@ -101,10 +145,17 @@ void main() {
         ),
       ],
     );
+    final teritoria = StreamController<List<Teritorium>>();
+    addTearDown(teritoria.close);
     late WidgetRef ref;
     await tester.pumpWidget(
       ProviderScope(
-        overrides: [nastaveniProvider.overrideWithValue(nastaveni), vyskytProvider.overrideWith((ref) => data)],
+        overrides: [
+          nastaveniProvider.overrideWithValue(nastaveni),
+          vyskytProvider.overrideWith((ref) => data),
+          teritoriaProvider.overrideWith((ref) => teritoria.stream),
+          ulovkyProvider.overrideWith((ref) => Stream.value(const <Ulovek>[])),
+        ],
         child: MaterialApp(
           theme: motivPro(Motiv.tmavy),
           home: Consumer(
@@ -133,6 +184,21 @@ void main() {
     expect(find.text('Lov v kraji 1,5\u00a0/\u00a01\u00a0000\u00a0ha'), findsOneWidget);
     expect(find.text('6 km od hranice'), findsOneWidget);
     expect(find.textContaining('Jelen 106 km, lov v kraji 2,9'), findsOneWidget);
+
+    // Uživatel zakreslí daňka do honitby: upozornění na hranici zmizí.
+    teritoria.add([
+      Teritorium(
+        id: 1,
+        vytvoreno: DateTime(2026),
+        zmeneno: DateTime(2026),
+        druh: 'Daněk skvrnitý',
+        obdobi: ObdobiTeritoria.celorocne,
+        polygonGeojson: obdelnik(50.46, 14.41, 50.48, 14.45).toGeojson(),
+      ),
+    ]);
+    await tester.pumpAndSettle();
+    expect(find.text('Vlastní záznam'), findsOneWidget);
+    expect(find.text('6 km od hranice'), findsNothing);
 
     await tester.tap(find.text('Daněk'));
     await tester.pumpAndSettle();

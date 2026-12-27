@@ -84,7 +84,7 @@ class _UlozenaHonitbaState extends ConsumerState<_UlozenaHonitba> {
                   onPressed: () => _nacti(kod),
                 ),
             ],
-            if (h.tvar case final tvar? when tvar.prstence.isNotEmpty) ZverVOkoliSekce(tvar: tvar),
+            if (h.tvar case final tvar? when tvar.prstence.isNotEmpty) ZverVOkoliSekce(tvar: tvar, honitbaId: h.id),
             const NadpisSekce('Barva hranice'),
             VolbaBarvyHonitby(h: h, vsechny: vsechny),
           ],

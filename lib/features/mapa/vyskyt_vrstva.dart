@@ -8,6 +8,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../core/formaty.dart';
 import '../../core/geo.dart';
 import '../../data/barvy_honiteb.dart' show hexBarvy;
+import '../../data/providers.dart';
 import '../../data/teritoria.dart';
 import '../../data/vyskyt.dart';
 import '../../widgets/spolecne.dart';
@@ -19,6 +20,7 @@ const _vysvetleni = [
       'okruh 5 km a blízké nálezy jsou spojené.',
   'Prázdné místo neznamená, že tu druh není, jen ho tu nikdo nezapsal. Platí to hlavně pro jelena evropského. Než se '
       'pro honitbu rozhodnete, ověřte si výskyt u uživatele honitby.',
+  'Vaše teritoria a úlovky v honitbě mají před odhadem přednost.',
   'Lov v kraji je počet ulovených kusů za rok: ČSÚ, 1. 4. 2024 až 31. 3. 2025, přepočteno na 1 000 ha rozlohy kraje. Siku, kamzíka a jelence tabulka '
       'po krajích neuvádí.',
 ];
@@ -133,18 +135,27 @@ class StitekVyskytu extends ConsumerWidget {
 /// Zvěř v okolí honitby, i té, kterou uživatel nezná. Klepnutí na druh ho
 /// ukáže na mapě. [tvar] může být i jediný bod, když hranice není k dispozici.
 class ZverVOkoliSekce extends ConsumerWidget {
-  const ZverVOkoliSekce({super.key, required this.tvar});
+  const ZverVOkoliSekce({super.key, required this.tvar, this.honitbaId});
 
   final Polygon tvar;
+
+  /// Uložená honitba, ke které patří úlovky. Null = honitba uložená není.
+  final int? honitbaId;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final druhy = ref.watch(vyskytProvider).value?.vOkoli(tvar) ?? const [];
     if (druhy.isEmpty) return const SizedBox.shrink();
+    final vlastni = vlastniDruhy(
+      tvar,
+      ref.watch(teritoriaProvider).value ?? const [],
+      ref.watch(ulovkyProvider).value ?? const [],
+      honitbaId: honitbaId,
+    );
     final barvy = Theme.of(context).colorScheme;
     final daleko = [
       for (final d in druhy)
-        if (d.stav == StavVyskytu.nedolozeny) d,
+        if (!vlastni.contains(d.druh) && d.stav == StavVyskytu.nedolozeny) d,
     ];
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -161,13 +172,15 @@ class ZverVOkoliSekce extends ConsumerWidget {
               subtitle: const Text('Běžně po celé ČR'),
             ),
             for (final d in druhy)
-              if (d.stav != StavVyskytu.nedolozeny)
+              if (vlastni.contains(d.druh) || d.stav != StavVyskytu.nedolozeny)
                 ListTile(
                   dense: true,
                   leading: ZnackaDruhu(d.druh, velikost: 20),
                   title: Text(kratkyDruh(d.druh)),
                   subtitle: d.lovNa1000Ha == null ? null : Text('Lov v kraji ${_kusy(d.lovNa1000Ha!)}'),
-                  trailing: d.stav == StavVyskytu.dolozeny
+                  trailing: vlastni.contains(d.druh)
+                      ? const Stitek('Vlastní záznam', ikona: Icons.check)
+                      : d.stav == StavVyskytu.dolozeny
                       ? const Stitek('Doložený', ikona: Icons.check)
                       : Stitek(
                           '${_km(d.kmKOblasti)} od hranice',

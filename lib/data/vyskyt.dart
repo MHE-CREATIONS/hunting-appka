@@ -13,6 +13,8 @@ import 'package:flutter/services.dart' show rootBundle;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../core/geo.dart';
+import 'databaze.dart';
+import 'teritoria.dart';
 
 /// Druhy, které žijí po celé ČR. Oblast výskytu by u nich nic neřekla.
 const druhyPoCeleCr = ['Srnec obecný', 'Prase divoké'];
@@ -146,6 +148,19 @@ double vzdalenostKm(Polygon a, Polygon b) {
   }
   return math.sqrt(nejmin);
 }
+
+/// Druhy, které v honitbě doložil sám uživatel: zakreslil tam teritorium, nebo
+/// je tam ulovil. Zná ji líp než veřejné nálezy.
+Set<String> vlastniDruhy(Polygon honitba, List<Teritorium> teritoria, List<Ulovek> ulovky, {int? honitbaId}) => {
+  for (final t in teritoria)
+    if (vzdalenostKm(honitba, t.tvar) == 0) t.druh,
+  for (final u in ulovky)
+    // Zvolená honitba je spolehlivější než poloha, ta může být z místa zápisu.
+    if (u.honitbaId != null
+        ? u.honitbaId == honitbaId
+        : u.lat != null && u.lon != null && honitba.obsahuje((lat: u.lat!, lon: u.lon!)))
+      u.druh,
+};
 
 /// Načte se až při prvním použití a pak zůstane v paměti.
 final vyskytProvider = FutureProvider<Vyskyt>(
