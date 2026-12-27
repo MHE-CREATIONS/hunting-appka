@@ -205,7 +205,12 @@ class _UlovekFormularState extends ConsumerState<UlovekFormular> {
             SegmentedButton<Pohlavi>(
               showSelectedIcon: false,
               segments: [
-                for (final p in Pohlavi.values) ButtonSegment(value: p, icon: Icon(p.ikona), label: Text(p.nazev)),
+                for (final p in Pohlavi.values)
+                  ButtonSegment(
+                    value: p,
+                    tooltip: p.nazev,
+                    icon: Icon(p.ikona, size: 28, semanticLabel: p.nazev),
+                  ),
               ],
               selected: {_pohlavi},
               onSelectionChanged: (v) => setState(() => _pohlavi = v.first),

@@ -36,4 +36,26 @@ void main() {
       expect(c.r, greaterThan(c.b * 3));
     }
   });
+
+  test('rohy jsou hranaté, nejvýš 6 px, žádné ovály', () {
+    for (final motiv in Motiv.values) {
+      final t = motivPro(motiv);
+      final tvary = [
+        t.cardTheme.shape,
+        t.dialogTheme.shape,
+        t.bottomSheetTheme.shape,
+        t.chipTheme.shape,
+        t.navigationBarTheme.indicatorShape,
+        t.floatingActionButtonTheme.shape,
+        t.filledButtonTheme.style?.shape?.resolve({}),
+        t.outlinedButtonTheme.style?.shape?.resolve({}),
+        t.textButtonTheme.style?.shape?.resolve({}),
+        t.segmentedButtonTheme.style?.shape?.resolve({}),
+      ];
+      for (final tvar in tvary) {
+        final rohy = (tvar! as RoundedRectangleBorder).borderRadius.resolve(TextDirection.ltr);
+        expect(rohy.topLeft.x, inInclusiveRange(1, 6));
+      }
+    }
+  });
 }
