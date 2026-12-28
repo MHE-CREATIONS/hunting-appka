@@ -59,3 +59,21 @@ SlunecniCasy vypoctiSlunce(DateTime datum, double lat, double lon) {
     obcanskySoumrak: soumrak,
   );
 }
+
+/// Výška slunce nad obzorem a jeho azimut od severu po směru hodin, ve stupních.
+/// Zjednodušený výpočet s chybou do půl stupně.
+({double vyska, double azimut}) polohaSlunce(DateTime cas, double lat, double lon) {
+  const rad = math.pi / 180;
+  final n = cas.toUtc().millisecondsSinceEpoch / 86400000 + 2440587.5 - 2451545.0;
+  final m = (357.528 + 0.9856003 * n) * rad;
+  final delka = (280.460 + 0.9856474 * n + 1.915 * math.sin(m) + 0.020 * math.sin(2 * m)) * rad;
+  const sklonOsy = 23.439 * rad;
+  final deklinace = math.asin(math.sin(sklonOsy) * math.sin(delka));
+  final rektascenze = math.atan2(math.cos(sklonOsy) * math.sin(delka), math.cos(delka));
+  final hvezdnyCas = (280.46062 + 360.98564737 * n + lon) * rad;
+  final h = hvezdnyCas - rektascenze;
+  final f = lat * rad;
+  final vyska = math.asin(math.sin(f) * math.sin(deklinace) + math.cos(f) * math.cos(deklinace) * math.cos(h));
+  final azimut = math.atan2(-math.sin(h), math.tan(deklinace) * math.cos(f) - math.sin(f) * math.cos(h));
+  return (vyska: vyska / rad, azimut: (azimut / rad + 360) % 360);
+}
