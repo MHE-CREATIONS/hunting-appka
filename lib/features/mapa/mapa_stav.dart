@@ -21,6 +21,7 @@ class NastaveniMapy {
     this.teritoria = true,
     this.skryteDruhy = const {},
     this.vyskytDruhu,
+    this.vitr = false,
   });
 
   final Podklad podklad;
@@ -41,6 +42,10 @@ class NastaveniMapy {
   /// překrývají přes půl republiky.
   final String? vyskytDruhu;
 
+  /// Animace místního větru. Po spuštění aplikace je vždy vypnutá, protože
+  /// kreslí bez přestání a stahuje předpověď.
+  final bool vitr;
+
   bool ukazujeDruh(String druh) => teritoria && !skryteDruhy.contains(druh);
 
   NastaveniMapy copyWith({
@@ -52,6 +57,7 @@ class NastaveniMapy {
     Set<String>? skryteDruhy,
     // Funkce, aby šla hodnota nastavit i na null.
     String? Function()? vyskytDruhu,
+    bool? vitr,
   }) => NastaveniMapy(
     podklad: podklad ?? this.podklad,
     hraniceHoniteb: hraniceHoniteb ?? this.hraniceHoniteb,
@@ -60,6 +66,7 @@ class NastaveniMapy {
     teritoria: teritoria ?? this.teritoria,
     skryteDruhy: skryteDruhy ?? this.skryteDruhy,
     vyskytDruhu: vyskytDruhu == null ? this.vyskytDruhu : vyskytDruhu(),
+    vitr: vitr ?? this.vitr,
   );
 }
 

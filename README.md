@@ -17,6 +17,7 @@ Testovací verze z rozpracovaných změn (pull requestů) jsou v [seznamu vydán
 
 - **Mapa**: turistická, topografická (ČÚZK), základní a ortofoto. Vrstvy hranice honiteb (NLI), katastr a vlastní zařízení. Noční červený režim jedním tlačítkem.
 - **Turistická mapa honiteb**: Dobřeň a Dražejov s okolím aspoň 750 m jsou přibalené v aplikaci, fungují bez signálu.
+- **Místní vítr**: tlačítkem na mapě zapnete animaci proudění větru na dva dny dopředu. Předpověď se přepočítá podle terénu, lesa a denní doby (hřebeny, údolí, závětří, noční stékání studeného vzduchu). Je to odhad, ne měření.
 - **Offline mapy**: *Více → Offline mapy* stáhne viditelný výřez i s hranicemi honiteb.
 - **Honitby**: vyhledání v evidenci NLI, uložení přesné hranice a údajů uživatele do telefonu.
 - **Zařízení a místa**: dlouhým stiskem na mapě přidáte posed, vnadiště, krmelec a další. U doplňovaných zařízení aplikace odhadne, kdy zásoba dojde.
@@ -49,6 +50,7 @@ Aplikace se podepisuje testovacím klíčem `android/app/podpis/testovaci-podpis
 
 - Mapa © přispěvatelé [OpenStreetMap](https://www.openstreetmap.org/copyright) (ODbL), dlaždice [OpenFreeMap](https://openfreemap.org).
 - Turistická mapa HuntXP: data OpenStreetMap (ODbL) a výškopis DMR 5G © ČÚZK (CC BY 4.0), postup v [tool/turisticka_mapa](tool/turisticka_mapa/README.md).
+- Místní vítr: [Open-Meteo](https://open-meteo.com) (CC BY 4.0, zdarma **jen nekomerčně**), model ICON od DWD, výškopis DMR 5G a DMP 1G © ČÚZK (CC BY 4.0).
 - Ortofoto © [ČÚZK](https://cuzk.gov.cz).
 - Hranice honiteb © [Národní lesnický institut](https://nli.gov.cz). Zakreslení není právně závazné.
 - Výskyt zvěře: [GBIF.org](https://doi.org/10.15468/dl.kbnnz3), část záznamů CC BY-NC (**jen nekomerčně**), a [ČSÚ](https://csu.gov.cz/myslivost) (CC BY 4.0), lov v honitbách Mělnicka OMS Mělník. Podrobnosti v [tool/vyskyt](tool/vyskyt/README.md).

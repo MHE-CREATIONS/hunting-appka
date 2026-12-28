@@ -40,6 +40,10 @@ class OAplikaciScreen extends StatelessWidget {
             'NLI neručí za úplnost a zobrazení není právně závazné.',
           ),
           odstavec(
+            'Místní vítr: předpověď Open-Meteo (CC BY 4.0) z modelu ICON od DWD, přepočtená aplikací podle výškopisu '
+            'DMR 5G a DMP 1G © ČÚZK (CC BY 4.0).',
+          ),
+          odstavec(
             'Orientační výskyt zvěře: GBIF.org (1. 12. 2026) GBIF Occurrence Download, '
             'doi.org/10.15468/dl.kbnnz3. Část nálezů má licenci CC BY-NC, jen pro nekomerční použití.',
           ),

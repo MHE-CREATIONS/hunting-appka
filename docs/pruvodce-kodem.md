@@ -10,7 +10,7 @@ Pro každého, kdo chce do aplikace zasáhnout. Názvy v kódu jsou česky bez d
 | `lib/theme/` | barvy MHE a tři motivy |
 | `lib/core/` | výpočty bez obrazovek: slunce, měsíc, geometrie hranic, formát dat a čísel |
 | `lib/data/` | databáze, přílohy, úklid, předpisy (doby lovu, plán, zvěřina) |
-| `lib/data/meteo/`, `lib/data/nli/` | počasí z Open-Meteo, hranice honiteb z NLI |
+| `lib/data/meteo/`, `lib/data/vitr/`, `lib/data/nli/` | počasí z Open-Meteo, místní vítr podle terénu, hranice honiteb z NLI |
 | `lib/features/` | obrazovky, jedna složka na modul |
 | `lib/widgets/` | stavební prvky společné pro víc obrazovek |
 | `test/` | testy, názvem odpovídají tomu, co zkoušejí |
@@ -33,6 +33,7 @@ Obrazovka nikdy nečeká na uložení, aby se překreslila: zapíše do databáz
 | Záznamy (honitby, kontakty, úlovky, plomby, doklady…) | databáze `lovecka_appka.sqlite` | jen když je smaže uživatel |
 | Přílohy (PDF, fotky) | složky `doklady/`, `protokoly/` | úklid smaže ty, na které už neodkazuje žádný záznam (starší než 1 den) |
 | Poslední předpověď | nastavení (SharedPreferences) | po uplynutí předpovědi nebo smazání místa |
+| Výškopis a předpověď pro vítr na mapě | složka `vitr/` | drží se 12 naposledy prohlížených území, asi 2,5 MB |
 | Stažené mapy | databáze MapLibre | tlačítkem v Offline mapách; stažení pod stejným názvem starou nahradí |
 | Hranice NLI k offline mapám | `nli_obrysy.json` | s mapou, ke které patří |
 | Naposledy prohlížené dlaždice mapy | mezipaměť MapLibre | sama, drží nejvýš 50 MB |
@@ -55,6 +56,8 @@ Obrazovka nikdy nečeká na uložení, aby se překreslila: zapíše do databáz
 **Přidat obrazovku.** Složka v `lib/features/`, adresa v `lib/app/router.dart`, odkaz ve `vice_screen.dart`.
 
 **Přidat honitbu do turistické mapy nebo změnit její vzhled.** Postup je v `tool/turisticka_mapa/README.md`.
+
+**Upravit výpočet místního větru.** Vztahy a konstanty jsou v `lib/data/vitr/proudeni.dart`, u každé je důvod. Co má platit na hřebeni, v údolí, za lesem a v noci, hlídá `test/vitr_test.dart`.
 
 **Změnit barvy nebo písmo.** `lib/theme/`. Každou změnu zkontrolujte i v nočním červeném motivu.
 

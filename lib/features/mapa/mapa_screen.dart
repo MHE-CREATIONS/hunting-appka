@@ -25,6 +25,7 @@ import 'mapove_zdroje.dart';
 import 'novy_bod_sheet.dart';
 import 'teritoria_vrstva.dart';
 import 'teritorium_sheet.dart';
+import 'vitr_vrstva.dart';
 import 'vrstvy_sheet.dart';
 import 'vyskyt_vrstva.dart';
 
@@ -101,6 +102,7 @@ class _MapaScreenState extends ConsumerState<MapaScreen> {
     ref.listen(ulovkyProvider, (_, _) => _obnovTeritoria());
     ref.listen(kresleniProvider, (_, _) => _obnovKresleni());
     final kresli = ref.watch(kresleniProvider.select((k) => k != null));
+    final vitr = ref.watch(nastaveniMapyProvider.select((n) => n.vitr));
     ref.listen(cilMapyProvider, (_, cil) => _ukazCil(cil));
 
     return Scaffold(
@@ -124,10 +126,12 @@ class _MapaScreenState extends ConsumerState<MapaScreen> {
               attributionButtonPosition: AttributionButtonPosition.bottomLeft,
               logoEnabled: false,
               trackCameraPosition: true,
-              onMapCreated: (c) {
+              // Čárky větru se kreslí nad mapou zpříma, na nakloněné by neseděly.
+              tiltGesturesEnabled: !vitr,
+              onMapCreated: (c) => setState(() {
                 _mapa = c;
                 _stylNacten = false;
-              },
+              }),
               onStyleLoadedCallback: _poNacteniStylu,
               onMapLongClick: (_, souradnice) => _novyBod(souradnice),
               onMapClick: _klepnuti,
@@ -139,6 +143,12 @@ class _MapaScreenState extends ConsumerState<MapaScreen> {
             const IgnorePointer(
               child: ColoredBox(color: Color(0xA6300000), child: SizedBox.expand()),
             ),
+          if (vitr && _mapa != null) ...[
+            Positioned.fill(
+              child: AnimaceVetru(key: ObjectKey(_mapa), mapa: _mapa!),
+            ),
+            if (!kresli) const Positioned.fill(child: ZamerovacVetru()),
+          ],
           SafeArea(
             child: Padding(
               padding: const EdgeInsets.all(12),
@@ -159,6 +169,13 @@ class _MapaScreenState extends ConsumerState<MapaScreen> {
                       aktivni: motiv == Motiv.nocni,
                       onPressed: () => ref.read(motivProvider.notifier).prepniNocni(),
                     ),
+                    const SizedBox(height: 12),
+                    _MapoveTlacitko(
+                      ikona: Icons.air,
+                      popis: vitr ? 'Vypnout vítr' : 'Ukázat místní vítr',
+                      aktivni: vitr,
+                      onPressed: _prepniVitr,
+                    ),
                   ],
                 ),
               ),
@@ -168,9 +185,14 @@ class _MapaScreenState extends ConsumerState<MapaScreen> {
             child: Padding(padding: EdgeInsets.all(12), child: StitekVyskytu()),
           ),
           if (kresli) const Positioned(left: 12, right: 12, bottom: 12, child: PanelKresleni()),
+          if (vitr && !kresli) const Positioned(left: 12, right: 12, bottom: 12, child: PanelVetru()),
           Positioned(
             right: 12,
-            bottom: kresli ? PanelKresleni.vyska + 24 : 16,
+            bottom: kresli
+                ? PanelKresleni.vyska + 24
+                : vitr
+                ? PanelVetru.vyska + 24
+                : 16,
             child: _MapoveTlacitko(
               ikona: _sledujiPolohu ? Icons.my_location : Icons.location_searching,
               popis: 'Moje poloha',
@@ -180,6 +202,7 @@ class _MapaScreenState extends ConsumerState<MapaScreen> {
             ),
           ),
           if (!kresli &&
+              !vitr &&
               (ref.watch(zarizeniProvider).value?.isEmpty ?? true) &&
               (ref.watch(honitbyProvider).value?.isEmpty ?? true))
             Positioned(
@@ -702,6 +725,12 @@ class _MapaScreenState extends ConsumerState<MapaScreen> {
     if (ref.read(nastaveniMapyProvider).hraniceHoniteb && (mapa.cameraPosition?.zoom ?? 0) >= 9) {
       await ukazHonitbuVBode(context, s);
     }
+  }
+
+  Future<void> _prepniVitr() async {
+    final n = ref.read(nastaveniMapyProvider);
+    ref.read(nastaveniMapyProvider.notifier).nastav(n.copyWith(vitr: !n.vitr));
+    if (!n.vitr && (_mapa?.cameraPosition?.tilt ?? 0) > 0) await _mapa?.animateCamera(CameraUpdate.tiltTo(0));
   }
 
   Future<void> _mojePoloha() async {
