@@ -57,6 +57,9 @@ flutter:
       fonts:
         - asset: assets/fonts/NotoSerifDisplay-SemiBold.ttf
           weight: 600
+    - family: HuntXPIkony
+      fonts:
+        - asset: assets/fonts/HuntXPIkony.ttf
     - family: InterThin
       fonts:
         - asset: assets/fonts/Inter-Thin.ttf

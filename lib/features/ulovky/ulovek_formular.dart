@@ -167,7 +167,7 @@ class _UlovekFormularState extends ConsumerState<UlovekFormular> {
               children: [
                 for (final k in navrhy)
                   ChoiceChip(
-                    avatar: Icon(k.mlade ? Icons.child_care : k.pohlavi!.ikona, size: 18),
+                    avatar: Icon(k.mlade ? ikonaMladete : k.pohlavi!.ikona, size: 18),
                     label: Text(k.nazev),
                     showCheckmark: false,
                     selected: !_jina && _kategorie.text == k.nazev,
