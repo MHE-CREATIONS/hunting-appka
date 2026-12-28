@@ -54,12 +54,16 @@ String symbolDruhu(String druh) {
   return '🐦';
 }
 
+/// Mládě zvěře: stojící kolouch se skvrnami. Vlastní ikonové písmo, zdroj
+/// a postup sestavení v tool/ikony/.
+const ikonaMladete = IconData(0xe900, fontFamily: 'HuntXPIkony');
+
 /// Ikony kategorií podle pohlaví a věku.
 extension IkonaKategorie on KategorieLovu {
   IconData get ikona => switch (this) {
     KategorieLovu.samec => Icons.male,
     KategorieLovu.samice => Icons.female,
-    KategorieLovu.mlade => Icons.child_care,
+    KategorieLovu.mlade => ikonaMladete,
     KategorieLovu.vse => Icons.all_inclusive,
   };
 }

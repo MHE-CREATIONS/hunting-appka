@@ -39,7 +39,7 @@ class PopisPolozky extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final text = Theme.of(context).textTheme.bodyLarge;
-    final ikona = p.mlade ? Icons.child_care : p.pohlavi?.ikona;
+    final ikona = p.mlade ? ikonaMladete : p.pohlavi?.ikona;
     if (ikona == null) return Text(p.nazev, style: text);
     return Tooltip(
       message: p.nazev,

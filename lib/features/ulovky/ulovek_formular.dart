@@ -234,7 +234,7 @@ class _UlovekFormularState extends ConsumerState<UlovekFormular> {
                 for (final v in vekove)
                   ChoiceChip(
                     label: v.mlade
-                        ? Icon(Icons.child_care, size: 22, semanticLabel: v.popisek)
+                        ? Icon(ikonaMladete, size: 22, semanticLabel: v.popisek)
                         : Text([v.popisek, ?v.upresneni].join(' · ')),
                     tooltip: v.popisek,
                     showCheckmark: false,
