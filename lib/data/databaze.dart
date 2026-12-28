@@ -33,16 +33,17 @@ part 'databaze.g.dart';
     Doklady,
     PlanLovuTabulka,
     KontaktyHoniteb,
+    TeritoriaTabulka,
   ],
 )
 class Databaze extends _$Databaze {
   Databaze([QueryExecutor? executor]) : super(executor ?? driftDatabase(name: 'lovecka_appka'));
 
   @override
-  int get schemaVersion => 6;
+  int get schemaVersion => 7;
 
   /// Převod databáze ze starší verze aplikace. Kroky jdou po sobě, takže
-  /// telefon s verzí 2 projde 3, 4, 5 i 6. Hotové kroky už neměňte, jen přidávejte.
+  /// telefon s verzí 2 projde postupně 3, 4, 5, 6 i 7. Hotové kroky už neměňte, jen přidávejte.
   ///
   /// Testovací sestavení se instalují přes sebe i pozpátku. Starší sestavení
   /// přitom jen sníží číslo verze a nové sloupce v souboru nechá. Krok proto
@@ -81,6 +82,7 @@ class Databaze extends _$Databaze {
         await m.createTable(planLovuTabulka);
       }
       if (z < 6) await m.createTable(kontaktyHoniteb);
+      if (z < 7) await m.createTable(teritoriaTabulka);
     },
     beforeOpen: (details) async {
       // SQLite kontrolu vazeb (cascade, setNull) sám nezapíná.
@@ -144,6 +146,21 @@ class Databaze extends _$Databaze {
       ..where(zarizeniTabulka.typ.equalsValue(typ));
     return (await dotaz.getSingle()).read(pocet) ?? 0;
   }
+
+  // Teritoria zvěře
+
+  Stream<List<Teritorium>> sledujTeritoria() =>
+      (select(teritoriaTabulka)..orderBy([(t) => OrderingTerm.asc(t.druh), (t) => OrderingTerm.asc(t.id)])).watch();
+
+  Future<int> ulozTeritorium(TeritoriaTabulkaCompanion data, {int? id}) async {
+    if (id == null) return into(teritoriaTabulka).insert(data);
+    await (update(
+      teritoriaTabulka,
+    )..where((t) => t.id.equals(id))).write(data.copyWith(zmeneno: Value(DateTime.now())));
+    return id;
+  }
+
+  Future<void> smazTeritorium(int id) => (delete(teritoriaTabulka)..where((t) => t.id.equals(id))).go();
 
   // Honitby
 

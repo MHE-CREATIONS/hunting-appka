@@ -14,6 +14,8 @@ import '../../data/barvy_honiteb.dart';
 import '../../core/poloha.dart';
 import '../../data/databaze.dart';
 import '../../data/providers.dart';
+import '../../data/teritoria.dart';
+import '../../data/vyskyt.dart';
 import '../../theme/motiv_controller.dart';
 import '../../theme/motivy.dart';
 import 'detail_zarizeni_sheet.dart';
@@ -21,7 +23,10 @@ import 'honitba_sheet.dart';
 import 'mapa_stav.dart';
 import 'mapove_zdroje.dart';
 import 'novy_bod_sheet.dart';
+import 'teritoria_vrstva.dart';
+import 'teritorium_sheet.dart';
 import 'vrstvy_sheet.dart';
+import 'vyskyt_vrstva.dart';
 
 /// Hlavní obrazovka. Aplikace se otevírá rovnou na mapě.
 class MapaScreen extends ConsumerStatefulWidget {
@@ -46,6 +51,13 @@ class _MapaScreenState extends ConsumerState<MapaScreen> {
   static const _vrstvaMojeCara = 'moje-honitby-cara';
   static const _vrstvaBody = 'zarizeni-body';
   static const _vrstvaPopisky = 'zarizeni-popisky';
+  static const _zdrojTeritoria = 'teritoria';
+  static const _vrstvaTeritoriaVypln = 'teritoria-vypln';
+  static const _vrstvaTeritoriaCara = 'teritoria-cara';
+  static const _vrstvaTeritoriaUlovky = 'teritoria-ulovky';
+  static const _vrstvaTeritoriaPopisky = 'teritoria-popisky';
+  static const _zdrojVyskyt = 'vyskyt';
+  static const _zdrojKresleni = 'kresleni';
 
   /// Hranice NLI se načítají od tohoto přiblížení (jinak by výřez byl obří).
   static const _minZoomNli = 11.0;
@@ -58,6 +70,9 @@ class _MapaScreenState extends ConsumerState<MapaScreen> {
   /// Výřez, pro který už máme obrysy NLI, a obrysy samotné (přežijí změnu stylu).
   Vyrez? _nliVyrez;
   List<Polygon> _nliObrysy = const [];
+
+  /// Druh, jehož výskyt je právě ve zdroji mapy.
+  String? _vyskytNaMape;
 
   /// Číslo posledního dotazu. Starší odpověď, která dorazí později, se zahodí.
   int _nliPozadavek = 0;
@@ -82,6 +97,10 @@ class _MapaScreenState extends ConsumerState<MapaScreen> {
     ref.listen(zarizeniProvider, (_, dalsi) => _obnovZarizeni(dalsi.value));
     ref.listen(honitbyProvider, (_, dalsi) => _obnovMojeHonitby(dalsi.value));
     ref.listen(nastaveniMapyProvider, (_, _) => _pouzijNastaveni());
+    ref.listen(teritoriaProvider, (_, _) => _obnovTeritoria());
+    ref.listen(ulovkyProvider, (_, _) => _obnovTeritoria());
+    ref.listen(kresleniProvider, (_, _) => _obnovKresleni());
+    final kresli = ref.watch(kresleniProvider.select((k) => k != null));
     ref.listen(cilMapyProvider, (_, cil) => _ukazCil(cil));
 
     return Scaffold(
@@ -145,9 +164,13 @@ class _MapaScreenState extends ConsumerState<MapaScreen> {
               ),
             ),
           ),
+          const SafeArea(
+            child: Padding(padding: EdgeInsets.all(12), child: StitekVyskytu()),
+          ),
+          if (kresli) const Positioned(left: 12, right: 12, bottom: 12, child: PanelKresleni()),
           Positioned(
             right: 12,
-            bottom: 16,
+            bottom: kresli ? PanelKresleni.vyska + 24 : 16,
             child: _MapoveTlacitko(
               ikona: _sledujiPolohu ? Icons.my_location : Icons.location_searching,
               popis: 'Moje poloha',
@@ -156,7 +179,8 @@ class _MapaScreenState extends ConsumerState<MapaScreen> {
               onPressed: _mojePoloha,
             ),
           ),
-          if ((ref.watch(zarizeniProvider).value?.isEmpty ?? true) &&
+          if (!kresli &&
+              (ref.watch(zarizeniProvider).value?.isEmpty ?? true) &&
               (ref.watch(honitbyProvider).value?.isEmpty ?? true))
             Positioned(
               left: 12,
@@ -183,7 +207,8 @@ class _MapaScreenState extends ConsumerState<MapaScreen> {
 
   /// Doplní do mapy zdroje a vrstvy aplikace. MapLibre je při každé změně
   /// podkladu zahodí, proto se vkládají znovu. Pořadí vrstev = pořadí volání,
-  /// poslední je nahoře: katastr, hranice NLI, moje honitby, zařízení.
+  /// poslední je nahoře: katastr, hranice NLI, teritoria zvěře, moje honitby,
+  /// zařízení, rozkreslené teritorium.
   Future<void> _poNacteniStylu() async {
     final mapa = _mapa;
     if (mapa == null) return;
@@ -236,6 +261,55 @@ class _MapaScreenState extends ConsumerState<MapaScreen> {
         lineOpacity: 0.85,
         lineDasharray: [3, 1.5],
       ),
+    );
+
+    // Orientační výskyt jednoho druhu. Přerušovaný okraj ho odlišuje od
+    // teritorií, která uživatel zakreslil sám.
+    _vyskytNaMape = null;
+    await mapa.addGeoJsonSource(_zdrojVyskyt, vyskytGeojson(null, null));
+    await mapa.addFillLayer(
+      _zdrojVyskyt,
+      'vyskyt-vypln',
+      const FillLayerProperties(fillColor: ['get', 'barva'], fillOpacity: 0.16),
+      filter: const ['has', 'oblast'],
+    );
+    await mapa.addLineLayer(
+      _zdrojVyskyt,
+      'vyskyt-okraj',
+      const LineLayerProperties(lineColor: ['get', 'barva'], lineWidth: 2, lineDasharray: [3, 2]),
+      filter: const ['has', 'oblast'],
+    );
+    await mapa.addCircleLayer(
+      _zdrojVyskyt,
+      'vyskyt-nalezy',
+      const CircleLayerProperties(circleRadius: 3, circleColor: ['get', 'barva'], circleOpacity: 0.8),
+      filter: const [
+        '!',
+        ['has', 'oblast'],
+      ],
+    );
+
+    // Teritoria zvěře pod hranicemi honiteb, ať hranice zůstanou čitelné.
+    await mapa.addGeoJsonSource(_zdrojTeritoria, _teritoriaGeojson());
+    await mapa.addFillLayer(
+      _zdrojTeritoria,
+      _vrstvaTeritoriaVypln,
+      const FillLayerProperties(fillColor: ['get', 'barva'], fillOpacity: 0.28),
+      filter: const [
+        '==',
+        ['geometry-type'],
+        'Polygon',
+      ],
+    );
+    await mapa.addLineLayer(
+      _zdrojTeritoria,
+      _vrstvaTeritoriaCara,
+      const LineLayerProperties(lineColor: ['get', 'barva'], lineWidth: 2.5, lineJoin: 'round'),
+      filter: const [
+        '==',
+        ['geometry-type'],
+        'Polygon',
+      ],
     );
 
     // Moje uložené honitby: hranice v barvě honitby, jemná výplň. Společná
@@ -294,6 +368,17 @@ class _MapaScreenState extends ConsumerState<MapaScreen> {
     );
     unawaited(_spocitejHranice(honitby));
 
+    await mapa.addCircleLayer(
+      _zdrojTeritoria,
+      _vrstvaTeritoriaUlovky,
+      CircleLayerProperties(
+        circleRadius: 4.5,
+        circleColor: ['get', 'barva'],
+        circleStrokeWidth: 1.5,
+        circleStrokeColor: tmava ? '#FAF5EE' : '#20392A',
+      ),
+      filter: const ['has', 'ulovek'],
+    );
     await mapa.addGeoJsonSource(_zdrojZarizeni, _geojson(ref.read(zarizeniProvider).value ?? const []));
     await mapa.addCircleLayer(
       _zdrojZarizeni,
@@ -321,6 +406,62 @@ class _MapaScreenState extends ConsumerState<MapaScreen> {
       minzoom: 12,
     );
 
+    await mapa.addSymbolLayer(
+      _zdrojTeritoria,
+      _vrstvaTeritoriaPopisky,
+      SymbolLayerProperties(
+        textField: ['get', 'popisek'],
+        textFont: [podklad.pismo],
+        textSize: 14,
+        textColor: tmava ? '#FAF5EE' : '#20392A',
+        textHaloColor: tmava ? '#121F17' : '#FAF5EE',
+        textHaloWidth: 1.5,
+      ),
+      filter: const ['has', 'popisek'],
+      minzoom: 11,
+    );
+
+    // Právě kreslený obvod úplně nahoře.
+    await mapa.addGeoJsonSource(_zdrojKresleni, kresleniGeojson(ref.read(kresleniProvider)));
+    await mapa.addFillLayer(
+      _zdrojKresleni,
+      'kresleni-vypln',
+      const FillLayerProperties(fillColor: '#FFFFFF', fillOpacity: 0.25),
+      filter: const [
+        '==',
+        ['geometry-type'],
+        'Polygon',
+      ],
+    );
+    // Tmavý okraj pod bílou čarou, ať je obvod vidět na světlé mapě i ortofotu.
+    for (final (nazev, barva, sirkaCary) in [('kresleni-okraj', '#121F17', 6.0), ('kresleni-cara', '#FFFFFF', 3.0)]) {
+      await mapa.addLineLayer(
+        _zdrojKresleni,
+        nazev,
+        LineLayerProperties(lineColor: barva, lineWidth: sirkaCary, lineJoin: 'round', lineCap: 'round'),
+        filter: const [
+          '!=',
+          ['geometry-type'],
+          'Point',
+        ],
+      );
+    }
+    await mapa.addCircleLayer(
+      _zdrojKresleni,
+      'kresleni-body',
+      const CircleLayerProperties(
+        circleRadius: 7,
+        circleColor: '#FFFFFF',
+        circleStrokeWidth: 2.5,
+        circleStrokeColor: '#121F17',
+      ),
+      filter: const [
+        '==',
+        ['geometry-type'],
+        'Point',
+      ],
+    );
+
     _stylNacten = true;
     await _pouzijNastaveni();
     final cil = ref.read(cilMapyProvider);
@@ -336,6 +477,8 @@ class _MapaScreenState extends ConsumerState<MapaScreen> {
     await mapa.setLayerVisibility(_vrstvaKatastr, n.katastr);
     await mapa.setLayerVisibility(_vrstvaBody, n.zarizeni);
     await mapa.setLayerVisibility(_vrstvaPopisky, n.zarizeni);
+    await _obnovTeritoria();
+    await _obnovVyskyt();
     if (n.hraniceHoniteb) await _nactiObrysyNli();
   }
 
@@ -491,15 +634,48 @@ class _MapaScreenState extends ConsumerState<MapaScreen> {
     ],
   };
 
+  Map<String, dynamic> _teritoriaGeojson() => teritoriaGeojson(
+    ref.read(teritoriaProvider).value ?? const [],
+    ref.read(ulovkyProvider).value ?? const [],
+    ref.read(nastaveniMapyProvider),
+  );
+
+  Future<void> _obnovTeritoria() async {
+    if (_stylNacten) await _mapa?.setGeoJsonSource(_zdrojTeritoria, _teritoriaGeojson());
+  }
+
+  /// Data výskytu se čtou z aplikace, až když je vrstva poprvé potřeba.
+  Future<void> _obnovVyskyt() async {
+    final chtene = ref.read(nastaveniMapyProvider).vyskytDruhu;
+    if (chtene == _vyskytNaMape) return;
+    final data = chtene == null ? null : await ref.read(vyskytProvider.future);
+    if (!mounted || !_stylNacten || ref.read(nastaveniMapyProvider).vyskytDruhu != chtene) return;
+    _vyskytNaMape = chtene;
+    await _mapa?.setGeoJsonSource(_zdrojVyskyt, vyskytGeojson(data, chtene));
+  }
+
+  Future<void> _obnovKresleni() async {
+    if (_stylNacten) await _mapa?.setGeoJsonSource(_zdrojKresleni, kresleniGeojson(ref.read(kresleniProvider)));
+  }
+
   Future<void> _novyBod(LatLng souradnice) async {
     HapticFeedback.mediumImpact();
+    if (ref.read(kresleniProvider) != null) {
+      ref.read(kresleniProvider.notifier).pridej((lat: souradnice.latitude, lon: souradnice.longitude));
+      return;
+    }
     await ukazNovyBod(context, lat: souradnice.latitude, lon: souradnice.longitude);
   }
 
-  /// Klepnutí: nejdřív zařízení, pak moje honitba, nakonec dotaz na NLI.
+  /// Klepnutí: při kreslení přidá bod. Jinak nejdřív zařízení, pak teritoria
+  /// zvěře, moje honitba a nakonec dotaz na NLI.
   Future<void> _klepnuti(Point<double> bod, LatLng souradnice) async {
     final mapa = _mapa;
     if (mapa == null || !_stylNacten) return;
+    if (ref.read(kresleniProvider) != null) {
+      ref.read(kresleniProvider.notifier).pridej((lat: souradnice.latitude, lon: souradnice.longitude));
+      return;
+    }
     final nalezene = await mapa.queryRenderedFeatures(bod, [_vrstvaBody], null);
     if (!mounted) return;
     if (nalezene.isNotEmpty) {
@@ -510,6 +686,12 @@ class _MapaScreenState extends ConsumerState<MapaScreen> {
       return;
     }
     final s = (lat: souradnice.latitude, lon: souradnice.longitude);
+    final nastaveni = ref.read(nastaveniMapyProvider);
+    final teritoria = ref.read(teritoriaProvider).value ?? const <Teritorium>[];
+    if (teritoria.any((t) => nastaveni.ukazujeDruh(t.druh) && t.tvar.obsahuje(s))) {
+      await ukazTeritoriaVMiste(context, s);
+      return;
+    }
     // Uvnitř uložené honitby ukážeme ji, jinak se zeptáme NLI.
     for (final h in ref.read(honitbyProvider).value ?? const <Honitba>[]) {
       if (h.tvar?.obsahuje(s) ?? false) {
