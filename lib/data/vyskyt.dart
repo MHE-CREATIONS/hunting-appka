@@ -1,5 +1,5 @@
 /// Orientační výskyt spárkaté zvěře z veřejných zdrojů: nálezy z databáze GBIF,
-/// lov v honitbách (zatím jen Mělnicko) a po krajích (ČSÚ). Data připravuje `tool/vyskyt/`, tam jsou
+/// normované stavy a lov v části honiteb a lov po krajích (ČSÚ). Data připravuje `tool/vyskyt/`, tam jsou
 /// i licence a omezení.
 ///
 /// Nález je jen tam, kde ho někdo zapsal. Texty proto nikdy netvrdí, že tu druh
@@ -66,7 +66,7 @@ class Kraj {
 }
 
 class Vyskyt {
-  const Vyskyt({required this.druhy, required this.kraje, this.honitby = const {}});
+  const Vyskyt({required this.druhy, required this.kraje, this.honitby = const {}, this.normovane = const {}});
 
   factory Vyskyt.zJson(String text) {
     Polygon polygon(Object? casti) => Polygon([
@@ -105,6 +105,10 @@ class Vyskyt {
               druh: (rok: (v as Map)['rok'] as int, kusy: v['kusy'] as int),
           },
       },
+      normovane: {
+        for (final MapEntry(key: kod, value: druhy) in (d['normovane'] as Map<String, dynamic>).entries)
+          kod: (druhy as List).cast<String>(),
+      },
     );
   }
 
@@ -113,6 +117,9 @@ class Vyskyt {
 
   /// Lov podle kódu honitby a druhu, jen kde ho někdo zveřejnil.
   final Map<String, Map<String, LovVHonitbe>> honitby;
+
+  /// Druhy, kterým úřad v honitbě stanovil normované stavy, podle kódu honitby.
+  final Map<String, List<String>> normovane;
 
   Kraj? krajV(Souradnice misto) => kraje.where((k) => k.hranice.obsahuje(misto)).firstOrNull;
 

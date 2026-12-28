@@ -1,6 +1,6 @@
 """Z nálezů, lovu v honitbách a statistiky ČSÚ složí assets/vyskyt/vyskyt.json pro aplikaci.
 
-Oblast výskytu: okolí nálezů a honiteb s lovem (5 km), blízké se spojí. Je to orientační odhad,
+Oblast výskytu: okolí nálezů a honiteb s doloženým druhem (5 km), blízké se spojí. Je to orientační odhad,
 ne úřední hranice. Použití: python zpracovat.py   (pip install shapely)
 """
 
@@ -58,7 +58,16 @@ def lov_honitby():
     return lov
 
 
-def druhy(lov):
+def normovane_honitby():
+    """Druhy, pro které úřad honitbě stanovil normované stavy: {kod: [druh, …]}."""
+    normovane = defaultdict(list)
+    with open(SLOZKA / "normovane_honitby.csv", encoding="utf-8") as f:
+        for r in csv.DictReader(f):
+            normovane[r["kod"]].append(r["druh"])
+    return normovane
+
+
+def druhy(lov, normovane):
     with open(SLOZKA / "honitby.csv", encoding="utf-8") as f:
         honitby = {r["kod"]: kilometry(from_wkt(r["tvar_wkt"])) for r in csv.DictReader(f)}
     nalezy = defaultdict(dict)
@@ -70,7 +79,11 @@ def druhy(lov):
             nalezy[r["druh"]][misto] = max(int(r["rok"]), nalezy[r["druh"]].get(misto, 0))
     for druh, mista in sorted(nalezy.items()):
         okoli = [kilometry(Point(m)).buffer(SPOJENI_KM) for m in mista]
-        okoli += [honitby[kod].buffer(SPOJENI_KM) for kod, d in lov.items() if druh in d]
+        okoli += [
+            tvar.buffer(SPOJENI_KM)
+            for kod, tvar in honitby.items()
+            if druh in lov.get(kod, {}) or druh in normovane.get(kod, [])
+        ]
         oblast = unary_union(okoli).buffer(-STAZENI_KM).simplify(0.25)
         yield druh, {
             "oblast": polygony(stupne(oblast)),
@@ -98,7 +111,7 @@ def kraje():
 
 
 VYSTUP.parent.mkdir(exist_ok=True)
-lov = lov_honitby()
-data = {"druhy": dict(druhy(lov)), "kraje": list(kraje()), "honitby": lov}
+lov, normovane = lov_honitby(), normovane_honitby()
+data = {"druhy": dict(druhy(lov, normovane)), "kraje": list(kraje()), "honitby": lov, "normovane": normovane}
 VYSTUP.write_text(json.dumps(data, ensure_ascii=False, separators=(",", ":")), "utf-8")
 print(f"{VYSTUP.name}: {VYSTUP.stat().st_size / 1000:.0f} kB")

@@ -18,8 +18,10 @@ import 'teritoria_vrstva.dart' show ZnackaDruhu;
 const _vysvetleni = [
   'Oblasti vznikly z nálezů, které lidé od roku 2010 zapsali do veřejných databází (GBIF). Kolem každého nálezu je '
       'okruh 5 km a blízké nálezy jsou spojené.',
-  'Na Mělnicku je k nim přidané i okolí 5 km kolem honiteb, kde se v roce 2022 lovil daněk nebo muflon. Čísla '
-      'zveřejnil OMS Mělník, nejspíš zahrnují jen samce. Jinde lov po honitbách zveřejněný nemáme.',
+  'Stejný okruh mají i honitby, kterým úřad stanovil normované stavy daného druhu. Rozhodnutí jsou z příloh '
+      'nájemních smluv Lesů ČR z roku 2023 v registru smluv, některá jsou už z roku 2002. Pokrývají asi 120 honiteb.',
+  'Na Mělnicku je přidaný i lov daňků a muflonů v honitbách v roce 2022. Čísla zveřejnil OMS Mělník, nejspíš '
+      'zahrnují jen samce.',
   'Prázdné místo neznamená, že tu druh není, jen ho tu nikdo nezapsal. Platí to hlavně pro jelena evropského. Než se '
       'pro honitbu rozhodnete, ověřte si výskyt u uživatele honitby.',
   'Vaše teritoria a úlovky v honitbě mají před odhadem přednost.',
@@ -90,7 +92,7 @@ class VolbaVyskytu extends ConsumerWidget {
               child: ListTile(
                 contentPadding: EdgeInsets.zero,
                 title: Text('Orientační výskyt druhu'),
-                subtitle: Text('Z veřejných nálezů, na Mělnicku i z lovu'),
+                subtitle: Text('Z veřejných nálezů a údajů o honitbách'),
               ),
             ),
             InfoTlacitko(nadpis: 'Orientační výskyt', texty: _vysvetleni),
@@ -159,6 +161,7 @@ class ZverVOkoliSekce extends ConsumerWidget {
       honitbaId: honitbaId,
     );
     final lov = vyskyt?.honitby[kod] ?? const {};
+    final normovane = vyskyt?.normovane[kod] ?? const [];
     final barvy = Theme.of(context).colorScheme;
     final daleko = [
       for (final d in druhy)
@@ -184,10 +187,11 @@ class ZverVOkoliSekce extends ConsumerWidget {
                   dense: true,
                   leading: ZnackaDruhu(d.druh, velikost: 20),
                   title: Text(kratkyDruh(d.druh)),
-                  subtitle: lov[d.druh] == null && d.lovNa1000Ha == null
+                  subtitle: !normovane.contains(d.druh) && lov[d.druh] == null && d.lovNa1000Ha == null
                       ? null
                       : Text(
                           [
+                            if (normovane.contains(d.druh)) 'Normovaná zvěř honitby',
                             if (lov[d.druh] case final l?) 'Uloveno v honitbě ${l.kusy} (${l.rok})',
                             if (d.lovNa1000Ha case final kusy?) 'Lov v kraji ${_kusy(kusy)}',
                           ].join('\n'),

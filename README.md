@@ -21,7 +21,7 @@ Testovací verze z rozpracovaných změn (pull requestů) jsou v [seznamu vydán
 - **Honitby**: vyhledání v evidenci NLI, uložení přesné hranice a údajů uživatele do telefonu.
 - **Zařízení a místa**: dlouhým stiskem na mapě přidáte posed, vnadiště, krmelec a další. U doplňovaných zařízení aplikace odhadne, kdy zásoba dojde.
 - **Teritoria spárkaté zvěře**: ve *Vrstvách mapy* zakreslíte, kde se který druh drží a v jakém období. Úlovky s polohou se ukážou jako tečky v barvě druhu.
-- **Orientační výskyt zvěře**: vrstva z veřejných nálezů (na Mělnicku i z lovu v honitbách) pro jelena, daňka, siku, muflona, kamzíka a jelence. U každé honitby přehled *Zvěř v okolí* s upozorněním na blízkou hranici výskytu.
+- **Orientační výskyt zvěře**: vrstva z veřejných nálezů (doplněná o normované stavy a lov v části honiteb) pro jelena, daňka, siku, muflona, kamzíka a jelence. U každé honitby přehled *Zvěř v okolí* s upozorněním na blízkou hranici výskytu.
 - **Dnes**: počasí a vítr (Open-Meteo), slunce, měsíc a co se dnes smí lovit.
 - **Deník**: úlovky s plombou, prohlídkou, vyšetřením na svalovce a naložením, objednávka vyšetření pro SVÚ v PDF, plán lovu a jeho plnění.
 - **Evidence**: doklady s hlídáním platnosti a přílohami, plomby.
@@ -51,5 +51,5 @@ Aplikace se podepisuje testovacím klíčem `android/app/podpis/testovaci-podpis
 - Turistická mapa HuntXP: data OpenStreetMap (ODbL) a výškopis DMR 5G © ČÚZK (CC BY 4.0), postup v [tool/turisticka_mapa](tool/turisticka_mapa/README.md).
 - Ortofoto © [ČÚZK](https://cuzk.gov.cz).
 - Hranice honiteb © [Národní lesnický institut](https://nli.gov.cz). Zakreslení není právně závazné.
-- Výskyt zvěře: [GBIF.org](https://doi.org/10.15468/dl.kbnnz3), část záznamů CC BY-NC (**jen nekomerčně**), a [ČSÚ](https://csu.gov.cz/myslivost) (CC BY 4.0), lov v honitbách Mělnicka OMS Mělník. Podrobnosti v [tool/vyskyt](tool/vyskyt/README.md).
+- Výskyt zvěře: [GBIF.org](https://doi.org/10.15468/dl.kbnnz3), část záznamů CC BY-NC (**jen nekomerčně**), a [ČSÚ](https://csu.gov.cz/myslivost) (CC BY 4.0), normované stavy z [registru smluv](https://smlouvy.gov.cz) a lov v honitbách Mělnicka od OMS Mělník. Podrobnosti v [tool/vyskyt](tool/vyskyt/README.md).
 - Písma Noto Sans, Noto Serif Display a Inter, licence SIL Open Font License 1.1 (`assets/fonts/`).

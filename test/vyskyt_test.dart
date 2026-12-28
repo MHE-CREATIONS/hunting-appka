@@ -56,6 +56,12 @@ void main() {
     int soucet(String druh) => vyskyt.honitby.values.fold(0, (s, h) => s + (h[druh]?.kusy ?? 0));
     expect((soucet('Daněk skvrnitý'), soucet('Muflon')), (152, 18));
     expect(vyskyt.honitby['CZ2114110016']!['Daněk skvrnitý'], (rok: 2022, kusy: 28));
+    // Normované stavy: známé druhy a každá honitba leží v oblasti svého druhu.
+    expect(vyskyt.normovane.length, greaterThan(100));
+    expect(vyskyt.normovane['CZ4212210005'], ['Jelen evropský']);
+    for (final MapEntry(key: kod, value: druhy) in vyskyt.normovane.entries) {
+      expect(vyskyt.druhy.keys, containsAll(druhy), reason: kod);
+    }
     // Bod v honitbě Dobřeň, z nálezů GBIF samotných vycházel daněk až za hranicí.
     final danek = vyskyt.vOkoli(bod(50.487, 14.528)).where((d) => d.druh == 'Daněk skvrnitý').single;
     expect(danek.stav, StavVyskytu.dolozeny);
@@ -153,6 +159,9 @@ void main() {
           lov: const {'Muflon': 150, 'Jelen evropský': 290},
         ),
       ],
+      normovane: const {
+        'CZ1': ['Muflon'],
+      },
       honitby: const {
         'CZ1': {'Muflon': (rok: 2022, kusy: 5)},
       },
@@ -194,7 +203,10 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Srnec a Prase'), findsOneWidget);
     expect(find.text('Doložený'), findsOneWidget);
-    expect(find.text('Uloveno v honitbě 5 (2022)\nLov v kraji 1,5\u00a0/\u00a01\u00a0000\u00a0ha'), findsOneWidget);
+    expect(
+      find.text('Normovaná zvěř honitby\nUloveno v honitbě 5 (2022)\nLov v kraji 1,5\u00a0/\u00a01\u00a0000\u00a0ha'),
+      findsOneWidget,
+    );
     expect(find.text('6 km od hranice'), findsOneWidget);
     expect(find.textContaining('Jelen 106 km, lov v kraji 2,9'), findsOneWidget);
 
