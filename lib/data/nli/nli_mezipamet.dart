@@ -15,7 +15,30 @@ class NliMezipamet {
   /// Obsah souboru po prvním načtení. Soubor se pak už jen přepisuje.
   List<_Oblast>? _oblasti;
 
-  Future<File> _soubor() async => File('${(await _adresar()).path}/nli_obrysy.json');
+  Future<File> _soubor() async => File('${(await _adresar()).path}/nli_obrysy_2.json');
+
+  /// Soubor starších verzí, obrysy v něm můžou být zkreslené.
+  Future<File> _starySoubor() async => File('${(await _adresar()).path}/nli_obrysy.json');
+
+  /// Stáhne znovu obrysy uložené starší verzí aplikace a starý soubor smaže.
+  /// Vrátí false, když se něco nepovedlo a má se to zkusit příště.
+  Future<bool> obnovStare(Future<List<Polygon>> Function(Vyrez) stahni) async {
+    final stary = await _starySoubor();
+    if (!await stary.exists()) return true;
+    try {
+      for (final j in jsonDecode(await stary.readAsString()) as List) {
+        final o = _Oblast.zJson(j as Map<String, dynamic>);
+        final uzMame = (await _nacti()).any((n) => n.klic == o.klic);
+        if (!uzMame) await uloz(o.klic, o.vyrez, await stahni(o.vyrez));
+      }
+    } on FormatException {
+      // Poškozený soubor nemá co obnovit.
+    } on Exception {
+      return false;
+    }
+    await stary.delete();
+    return true;
+  }
 
   Future<List<_Oblast>> _nacti() async {
     if (_oblasti != null) return _oblasti!;
@@ -45,7 +68,20 @@ class NliMezipamet {
   Future<void> smaz(String klic) async {
     final oblasti = await _nacti();
     oblasti.removeWhere((o) => o.klic == klic);
+    await _smazStarou(klic);
     await (await _soubor()).writeAsString(jsonEncode([for (final o in oblasti) o.doJson()]));
+  }
+
+  /// Smazaná mapa se nesmí vrátit z neobnoveného souboru starší verze.
+  Future<void> _smazStarou(String klic) async {
+    final stary = await _starySoubor();
+    if (!await stary.exists()) return;
+    try {
+      final data = jsonDecode(await stary.readAsString()) as List;
+      await stary.writeAsString(jsonEncode([...data.where((o) => (o as Map)['klic'] != klic)]));
+    } on FormatException {
+      await stary.delete();
+    }
   }
 
   /// Uložené obrysy, které zasahují do výřezu.

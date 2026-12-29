@@ -6,7 +6,8 @@ import '../../core/poloha.dart';
 import '../../data/barvy_honiteb.dart';
 import '../../data/meteo/meteo_mista.dart';
 import '../../data/providers.dart';
-import '../../theme/motivy.dart';
+import '../../widgets/lucide.dart';
+import '../../widgets/obrazovka.dart';
 
 /// Tlačítko s názvem místa (jako v aplikacích počasí); otevře výběr míst.
 class MistoTlacitko extends ConsumerWidget {
@@ -15,38 +16,21 @@ class MistoTlacitko extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final vybrane = ref.watch(meteoMistaProvider.select((s) => s.vybrane));
-    final barvy = Theme.of(context).colorScheme;
-    return Material(
-      color: barvy.surfaceContainerHigh,
-      shape: Zaobleni.tvarPrvku,
-      clipBehavior: Clip.antiAlias,
-      child: InkWell(
-        onTap: () => _vyberMista(context, ref),
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(14, 10, 10, 10),
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Icon(vybrane == null ? Icons.my_location : Icons.place_outlined, size: 20, color: barvy.primary),
-              const SizedBox(width: 8),
-              Flexible(
-                child: Text(
-                  vybrane?.nazev ?? 'Moje poloha',
-                  overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w600),
-                ),
-              ),
-              const SizedBox(width: 4),
-              Icon(Icons.expand_more, color: barvy.onSurfaceVariant),
-            ],
-          ),
-        ),
-      ),
+    final nazev = vybrane?.nazev ?? 'Moje poloha';
+    return TextoveTlacitko(
+      text: nazev,
+      popis: 'Změnit místo, $nazev',
+      ikona: vybrane == null ? Lucide.crosshair : Lucide.mapPin,
+      barvaIkony: Theme.of(context).colorScheme.primary,
+      ikonaZa: Lucide.chevronDown,
+      onTap: () => vyberMista(context, ref),
     );
   }
 }
 
-Future<void> _vyberMista(BuildContext context, WidgetRef ref) => showModalBottomSheet<void>(
+/// Výběr místa pro počasí a slunce. Když poloha není povolená, volba „Moje
+/// poloha“ o ni požádá.
+Future<void> vyberMista(BuildContext context, WidgetRef ref) => showModalBottomSheet<void>(
   context: context,
   isScrollControlled: true,
   builder: (c) => Consumer(
@@ -80,9 +64,12 @@ Future<void> _vyberMista(BuildContext context, WidgetRef ref) => showModalBottom
                 ikona: Icons.my_location,
                 nazev: 'Moje poloha',
                 vybrano: stav.vybraneId == null,
-                onTap: () {
+                onTap: () async {
                   ovladac.vyber(null);
                   Navigator.of(c).pop();
+                  if (ref.read(stavPolohyProvider) != StavPolohy.povoleno) {
+                    await ref.read(stavPolohyProvider.notifier).pozadej();
+                  }
                 },
               ),
               for (final m in stav.mista)

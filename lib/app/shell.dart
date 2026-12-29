@@ -19,31 +19,35 @@ class AppShell extends StatelessWidget {
     final vybrano = _vetve.indexOf(navigace.currentIndex);
     return Scaffold(
       body: navigace,
-      bottomNavigationBar: NavigationBar(
-        selectedIndex: vybrano,
-        onDestinationSelected: (i) {
-          final vetev = _vetve[i];
-          if (vetev == null) {
-            ukazZaznam(context);
-          } else {
-            navigace.goBranch(vetev, initialLocation: vetev == navigace.currentIndex);
-          }
-        },
-        destinations: [
-          const NavigationDestination(icon: Icon(Icons.map_outlined), selectedIcon: Icon(Icons.map), label: 'Mapa'),
-          const NavigationDestination(
-            icon: Icon(Icons.wb_twilight_outlined),
-            selectedIcon: Icon(Icons.wb_twilight),
-            label: 'Dnes',
-          ),
-          NavigationDestination(icon: _TlacitkoZaznam(), label: 'Záznam'),
-          const NavigationDestination(
-            icon: Icon(Icons.menu_book_outlined),
-            selectedIcon: Icon(Icons.menu_book),
-            label: 'Deník',
-          ),
-          const NavigationDestination(icon: Icon(Icons.more_horiz), label: 'Více'),
-        ],
+      // Lišta má pevnou výšku. Při velkém písmu by se „Záznam“ zalomil a uřízl.
+      bottomNavigationBar: MediaQuery.withClampedTextScaling(
+        maxScaleFactor: 1.15,
+        child: NavigationBar(
+          selectedIndex: vybrano,
+          onDestinationSelected: (i) {
+            final vetev = _vetve[i];
+            if (vetev == null) {
+              ukazZaznam(context);
+            } else {
+              navigace.goBranch(vetev, initialLocation: vetev == navigace.currentIndex);
+            }
+          },
+          destinations: [
+            const NavigationDestination(icon: Icon(Icons.map_outlined), selectedIcon: Icon(Icons.map), label: 'Mapa'),
+            const NavigationDestination(
+              icon: Icon(Icons.wb_twilight_outlined),
+              selectedIcon: Icon(Icons.wb_twilight),
+              label: 'Dnes',
+            ),
+            NavigationDestination(icon: _TlacitkoZaznam(), label: 'Záznam'),
+            const NavigationDestination(
+              icon: Icon(Icons.menu_book_outlined),
+              selectedIcon: Icon(Icons.menu_book),
+              label: 'Deník',
+            ),
+            const NavigationDestination(icon: Icon(Icons.more_horiz), label: 'Více'),
+          ],
+        ),
       ),
     );
   }

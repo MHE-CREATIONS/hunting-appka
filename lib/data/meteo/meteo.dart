@@ -13,6 +13,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../../core/cas.dart';
 import '../../core/poloha.dart';
 import '../../theme/motiv_controller.dart';
 import 'meteo_mista.dart';
@@ -26,7 +27,7 @@ class MeteoHodina {
     this.vlhkost,
     required this.vitr,
     required this.narazy,
-    required this.smer,
+    this.smer,
     this.tlak,
     this.srazky = 0,
     this.pravdepodobnost,
@@ -38,9 +39,13 @@ class MeteoHodina {
   final double teplota;
   final double? pocitova;
   final double? vlhkost;
+
+  /// Rychlost a nárazy, NaN = předpověď je neuvádí.
   final double vitr;
   final double narazy;
-  final double smer;
+
+  /// Odkud fouká, null = neznámý směr.
+  final double? smer;
   final double? tlak;
   final double srazky;
   final double? pravdepodobnost;
@@ -110,9 +115,9 @@ class MeteoPredpoved {
       teplota: d(c['temperature_2m']) ?? double.nan,
       pocitova: d(c['apparent_temperature']),
       vlhkost: d(c['relative_humidity_2m']),
-      vitr: d(c['wind_speed_10m']) ?? 0,
-      narazy: d(c['wind_gusts_10m']) ?? 0,
-      smer: d(c['wind_direction_10m']) ?? 0,
+      vitr: d(c['wind_speed_10m']) ?? double.nan,
+      narazy: d(c['wind_gusts_10m']) ?? double.nan,
+      smer: d(c['wind_direction_10m']),
       tlak: d(c['pressure_msl']),
       srazky: d(c['precipitation']) ?? 0,
       oblacnost: d(c['cloud_cover']),
@@ -138,9 +143,9 @@ class MeteoPredpoved {
           MeteoHodina(
             cas: casy[i],
             teplota: d(tep[i])!,
-            vitr: d(vit[i]) ?? 0,
-            narazy: d(nar[i]) ?? 0,
-            smer: d(sme[i]) ?? 0,
+            vitr: d(vit[i]) ?? double.nan,
+            narazy: d(nar[i]) ?? double.nan,
+            smer: d(sme[i]),
             tlak: d(tla[i]),
             srazky: d(sra[i]) ?? 0,
             pravdepodobnost: d(pra[i]),
@@ -297,7 +302,7 @@ final meteoProvider = StreamProvider<MeteoPredpoved>(retry: (_, _) => null, (ref
   final mezipamet = MeteoMezipamet(ref.watch(nastaveniProvider), misto: vybrane?.id);
   final vynuceno = ref.read(meteoVynutitProvider).vezmi();
 
-  final ted = DateTime.now();
+  final ted = ref.watch(hodinyProvider)();
   var ulozena = mezipamet.nacti(ted: ted);
   // Předpověď, která už celá uplynula, nemá co ukázat.
   if (ulozena != null && ulozena.hodiny.isEmpty) ulozena = null;

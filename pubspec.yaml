@@ -55,8 +55,10 @@ flutter:
           weight: 700
     - family: NotoSerifDisplay
       fonts:
-        - asset: assets/fonts/NotoSerifDisplay-SemiBold.ttf
-          weight: 600
+        - asset: assets/fonts/NotoSerifDisplay-Regular.ttf
+    - family: Lucide
+      fonts:
+        - asset: assets/fonts/Lucide.ttf
     - family: InterThin
       fonts:
         - asset: assets/fonts/Inter-Thin.ttf

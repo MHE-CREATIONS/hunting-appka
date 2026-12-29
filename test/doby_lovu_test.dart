@@ -1,9 +1,10 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:intl/date_symbol_data_local.dart';
 import 'package:lovecka_appka/data/doby_lovu.dart';
-import 'package:lovecka_appka/features/doby_lovu/druh_radek.dart';
+import 'package:lovecka_appka/features/doby_lovu/osa_roku.dart';
 
-List<String> _dnes(DateTime d) => lzeLovitDnes(d).map((p) => p.nazev).toList();
+List<DobaLovu> _lzeLovit(DateTime d) => dobyLovu.where((p) => p.lzeLovit(d)).toList();
+List<String> _dnes(DateTime d) => _lzeLovit(d).map((p) => p.nazev).toList();
 
 void main() {
   setUpAll(() => initializeDateFormatting('cs'));
@@ -35,11 +36,11 @@ void main() {
   test('dočasná pravidla § 2a končí 31. 3. 2030', () {
     expect(_dnes(DateTime(2030, 3, 31)), contains('Srnec obecný, zvěř do 2 let'));
     expect(_dnes(DateTime(2030, 4, 1)), isNot(contains('Srnec obecný, zvěř do 2 let')));
-    final kamzik2029 = lzeLovitDnes(DateTime(2029, 12, 15)).where((p) => p.druh == 'Kamzík horský');
-    final kamzik2030 = lzeLovitDnes(DateTime(2030, 12, 15)).where((p) => p.druh == 'Kamzík horský');
+    final kamzik2029 = _lzeLovit(DateTime(2029, 12, 15)).where((p) => p.druh == 'Kamzík horský');
+    final kamzik2030 = _lzeLovit(DateTime(2030, 12, 15)).where((p) => p.druh == 'Kamzík horský');
     expect(kamzik2029, hasLength(1));
     expect(kamzik2030, isEmpty);
-    expect(lzeLovitDnes(DateTime(2030, 11, 15)).where((p) => p.druh == 'Kamzík horský'), hasLength(1));
+    expect(_lzeLovit(DateTime(2030, 11, 15)).where((p) => p.druh == 'Kamzík horský'), hasLength(1));
   });
 
   test('krocan má dvě období', () {
@@ -73,33 +74,11 @@ void main() {
     }
   });
 
-  test('blížící se konec doby lovu', () {
-    List<DobaLovu> druh(String d) => dobyLovu.where((p) => p.druh == d).toList();
-    expect(textKonce(druh('Srnec obecný'), DateTime(2026, 12, 26)), 'Končí za 5 dní');
-    expect(textKonce(druh('Srnec obecný'), DateTime(2026, 12, 28)), 'Končí za 3 dny');
-    expect(textKonce(druh('Srnec obecný'), DateTime(2026, 12, 30)), 'Končí zítra');
-    expect(textKonce(druh('Srnec obecný'), DateTime(2026, 12, 31, 22)), 'Dnes poslední den');
-    expect(textKonce(druh('Liška obecná'), DateTime(2026, 12, 26)), isNull);
-    expect(textKonce(druh('Prase divoké'), DateTime(2026, 12, 31)), isNull);
-  });
-
-  test('konec se týká jen některé kategorie', () {
-    List<DobaLovu> druh(String d) => dobyLovu.where((p) => p.druh == d && p.platiK(DateTime(2026, 12, 26))).toList();
-    expect(kategorieKonce(druh('Muflon'), DateTime(2026, 12, 26)), [KategorieLovu.samice]);
-    expect(kategorieKonce(druh('Kamzík horský'), DateTime(2026, 12, 26)), isEmpty);
-  });
-
   test('pruh na ose mysliveckého roku', () {
     // Zimní období je v jednom kuse, celoroční přes celou osu.
     expect(usekyRoku(const Obdobi(1, 7, 31, 1)), [(3 / 12, 10 / 12)]);
     expect(usekyRoku(const Obdobi.celorocne()), [(0.0, 1.0)]);
     // Krocan 15. 3. – 15. 4. přechází přes 1. duben.
     expect(usekyRoku(const Obdobi(15, 3, 15, 4)), hasLength(2));
-  });
-
-  test('brzy začíná', () {
-    final brzy = brzyZacina(DateTime(2026, 4, 20));
-    expect(brzy.map((e) => e.$1.nazev), contains('Srnec obecný, srnec'));
-    expect(brzy.firstWhere((e) => e.$1.nazev == 'Srnec obecný, srnec').$2, DateTime(2026, 5, 1));
   });
 }

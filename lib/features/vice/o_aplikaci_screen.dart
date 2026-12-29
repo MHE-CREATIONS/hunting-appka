@@ -52,7 +52,9 @@ class OAplikaciScreen extends StatelessWidget {
           const SizedBox(height: 16),
           Text('Písma', style: text.titleMedium),
           const SizedBox(height: 8),
-          odstavec('Noto Sans, Noto Serif Display a Inter, licence SIL Open Font License 1.1.'),
+          odstavec(
+            'Noto Sans, Noto Serif Display a Inter, licence SIL Open Font License 1.1. Ikony Lucide, licence ISC.',
+          ),
           const SizedBox(height: 8),
           OutlinedButton(
             onPressed: () => showLicensePage(context: context, applicationName: 'HuntXP'),

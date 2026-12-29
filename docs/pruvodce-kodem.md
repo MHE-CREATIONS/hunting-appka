@@ -35,7 +35,7 @@ Obrazovka nikdy nečeká na uložení, aby se překreslila: zapíše do databáz
 | Poslední předpověď | nastavení (SharedPreferences) | po uplynutí předpovědi nebo smazání místa |
 | Výškopis a předpověď pro vítr na mapě | složka `vitr/` | drží se 12 naposledy prohlížených území, asi 2,5 MB |
 | Stažené mapy | databáze MapLibre | tlačítkem v Offline mapách; stažení pod stejným názvem starou nahradí |
-| Hranice NLI k offline mapám | `nli_obrysy.json` | s mapou, ke které patří |
+| Hranice NLI k offline mapám | `nli_obrysy_2.json` | s mapou, ke které patří |
 | Naposledy prohlížené dlaždice mapy | mezipaměť MapLibre | sama, drží nejvýš 50 MB |
 | Objednávka pro SVÚ | dočasná složka | systém telefonu |
 
@@ -43,7 +43,13 @@ Obrazovka nikdy nečeká na uložení, aby se překreslila: zapíše do databáz
 
 ## Časté úpravy
 
-**Změnit dobu lovu.** `lib/data/doby_lovu.dart`, tabulka `dobyLovu`. Dočasná pravidla mají `platiOd` a `platiDo`. Uveďte předpis a upravte `test/doby_lovu_test.dart`.
+**Změnit dobu lovu.** `lib/data/doby_lovu.dart`, tabulka `dobyLovu`. Dočasná pravidla mají `platiOd` a `platiDo`. Uveďte předpis, posuňte `dobyLovuOverenoK` a upravte `test/doby_lovu_test.dart`.
+
+**Přidat druh do přehledu dob lovu nebo změnit filtry.** `lib/data/kalendar_lovu.dart`. Termíny se tu neopakují, druh jen odkazuje na pravidla z `dobyLovu`. Texty legendy jsou na jednom místě v `features/doby_lovu/znacky.dart`, bere je odtud i nápověda.
+
+**Přidat ikonu Lucide.** Dopište ji do `tool/ikony_lucide/sestav_pismo.py` a `lib/widgets/lucide.dart`. V písmu jsou jen použité ikony.
+
+**Prohlédnout si obrazovky bez telefonu.** `flutter test tool/nahledy/nahledy_test.dart` uloží snímky Dnes a Dob lovu do `build/nahledy/`.
 
 **Přidat druh zařízení.** `TypZarizeni` v `lib/data/typy.dart`. Existující hodnoty nepřejmenovávejte, jejich názvy jsou uložené v databázi. Popisek měnit můžete.
 
@@ -59,10 +65,11 @@ Obrazovka nikdy nečeká na uložení, aby se překreslila: zapíše do databáz
 
 **Upravit výpočet místního větru.** Vztahy a konstanty jsou v `lib/data/vitr/proudeni.dart`, u každé je důvod. Co má platit na hřebeni, v údolí, za lesem a v noci, hlídá `test/vitr_test.dart`.
 
-**Změnit barvy nebo písmo.** `lib/theme/`. Každou změnu zkontrolujte i v nočním červeném motivu.
+**Změnit barvy nebo písmo.** `lib/theme/`, rozměry obrazovek Dnes a Doby lovu v `rozmery.dart`, barvy značek v `barvy_stavu.dart`. Každou změnu zkontrolujte i v nočním červeném motivu.
 
 ## Aby aplikace zůstala rychlá
 
+- Čas berte z `hodinyProvider` a den z `ceskyDen` (`lib/core/cas.dart`), ne z `DateTime.now()`. Den lovu se řídí hodinami v Česku a testy ho můžou posunout.
 - Každá část obrazovky čeká jen na svá data (`CastObrazovky`). Celou obrazovku kvůli jedné části neblokujte.
 - Dlouhé seznamy vykreslujte po částech (`SeznamPoCastech`).
 - `.value == null` znamená „ještě se načítá“, ne „nic tu není“.

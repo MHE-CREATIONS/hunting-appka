@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:lovecka_appka/theme/barvy_stavu.dart';
 import 'package:lovecka_appka/theme/motivy.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -25,6 +26,17 @@ void main() {
         expect(kontrast(b.onSurfaceVariant, b.surfaceContainer), greaterThanOrEqualTo(motiv == Motiv.nocni ? 3 : 4.5));
         expect(kontrast(b.primary, b.surface), greaterThanOrEqualTo(4.5));
         expect(kontrast(b.onPrimary, b.primary), greaterThanOrEqualTo(4.5));
+      });
+
+      test('značky a termíny dob lovu jsou čitelné na všech podkladech', () {
+        final s = motivPro(motiv).extension<BarvyStavu>()!;
+        final mez = motiv == Motiv.nocni ? 3 : 4.5;
+        for (final podklad in [b.surface, b.surfaceContainer, b.surfaceContainerHighest, s.otevrenyRadek]) {
+          for (final barva in [s.vDobe, s.konci, s.mimo, s.neznamy, b.primary, b.onSurface, b.onSurfaceVariant]) {
+            expect(kontrast(barva, podklad), greaterThanOrEqualTo(mez), reason: '$barva na $podklad');
+          }
+        }
+        expect(kontrast(s.upozorneniText, s.upozorneniPlocha), greaterThanOrEqualTo(4.5));
       });
     });
   }

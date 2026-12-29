@@ -1,10 +1,10 @@
 /// Doby lovu podle vyhlášky č. 245/2002 Sb., o době lovu jednotlivých druhů
 /// zvěře, ve znění vyhlášky č. 64/2025 Sb. (účinné od 1. 4. 2025).
 ///
-/// Tabulka je převzatá z návrhu aplikace (přehled ČMMJ porovnaný s textem
-/// novely, stav k 28. 11. 2026). Dočasné doby podle § 2a platí do 31. 3. 2030,
-/// proto mají pravidla datum platnosti a po něm se automaticky přestanou
-/// používat.
+/// Tabulka je porovnaná s textem § 1, § 2 a § 2a na webu Ministerstva
+/// zemědělství ([dobyLovuOverenoK]). Celý § 2a je dočasný a platí jen do
+/// 31. 3. 2030, proto mají jeho pravidla datum platnosti a po něm se
+/// automaticky přestanou používat. Aplikace pak ukáže, že termín nelze ověřit.
 library;
 
 enum SkupinaZvere {
@@ -59,13 +59,6 @@ class Obdobi {
     var rok = d.year;
     if (_prechaziRok() && d.month * 100 + d.day >= odMesic * 100 + odDen) rok++;
     return DateTime(rok, doMesic, _konecDen(rok));
-  }
-
-  /// Nejbližší začátek období po dni [d] (včetně).
-  DateTime pristiZacatek(DateTime d) {
-    final letos = DateTime(d.year, odMesic, odDen);
-    final den = DateTime(d.year, d.month, d.day);
-    return letos.isBefore(den) ? DateTime(d.year + 1, odMesic, odDen) : letos;
   }
 
   String get text {
@@ -141,9 +134,6 @@ class DobaLovu {
     return DateTime.utc(k.year, k.month, k.day).difference(DateTime.utc(d.year, d.month, d.day)).inDays;
   }
 
-  /// Nejbližší začátek některého z období po dni [d].
-  DateTime pristiZacatek(DateTime d) => obdobi.map((o) => o.pristiZacatek(d)).reduce((a, b) => a.isBefore(b) ? a : b);
-
   String get textObdobi => obdobi.map((o) => o.text).join(' a ');
 }
 
@@ -153,123 +143,141 @@ final _od2030 = DateTime(2030, 4, 1);
 /// Zdroj, uvedený v aplikaci u přehledu.
 const zdrojDobLovu =
     'Vyhláška č. 245/2002 Sb., o době lovu jednotlivých druhů zvěře, ve znění vyhlášky č. 64/2025 Sb. '
-    '(účinné od 1. 4. 2025). Dočasné doby podle § 2a platí do 31. 3. 2030.';
+    '(účinné od 1. 4. 2025). Doby podle § 2a jsou dočasné a platí do 31. 3. 2030.';
+
+/// Kdy byla tabulka naposledy porovnaná s textem vyhlášky.
+final dobyLovuOverenoK = DateTime(2026, 12, 29);
 
 const vyjimkyDobLovu = [
   'V oboře lze celoročně lovit druhy, pro které byla obora zřízena (§ 2 odst. 1).',
   'V oblastech chovu tetřeva, tetřívka, jeřábka a koroptve lze celoročně lovit lišku, kuny a jezevce (§ 2 odst. 2).',
   'V oplocených vinicích lze celoročně lovit zajíce a králíka (§ 2 odst. 3).',
+  'S loveckým dravcem lze zajíce lovit od 1. 9. do 31. 12. a bažanta obecného od 1. 9. do 31. 1. (§ 2 odst. 4).',
+  'Odchytem lze zajíce lovit od 1. 1. do 31. 1. a bažanta obecného od 1. 1. do 31. 3. (§ 2 odst. 5).',
   'Zajíce lze na stejném honebním pozemku lovit jen jednou ročně, bažanta dvakrát (§ 3 odst. 1).',
   'Zvláště chráněná zvěř (např. los, vlk, rys, medvěd, tetřev) se lovit nesmí.',
 ];
 
 final dobyLovu = <DobaLovu>[
   // Spárkatá
-  const DobaLovu(
+  DobaLovu(
     druh: 'Jelen evropský',
     kategorie: 'jelen',
     skupina: SkupinaZvere.sparkata,
-    obdobi: [Obdobi(1, 7, 31, 1)],
+    obdobi: const [Obdobi(1, 7, 31, 1)],
+    ustanoveni: '§ 2a písm. b)',
+    platiDo: _do2030,
   ),
-  const DobaLovu(
+  DobaLovu(
     druh: 'Jelen evropský',
     kategorie: 'laň',
     skupina: SkupinaZvere.sparkata,
-    obdobi: [Obdobi(1, 8, 31, 1)],
-    ustanoveni: '§ 2a odst. 1',
+    obdobi: const [Obdobi(1, 8, 31, 1)],
+    ustanoveni: '§ 2a písm. b)',
+    platiDo: _do2030,
   ),
   DobaLovu(
     druh: 'Jelen evropský',
     kategorie: 'zvěř do 2 let',
     skupina: SkupinaZvere.sparkata,
     obdobi: const [Obdobi.celorocne()],
-    ustanoveni: '§ 2a',
+    ustanoveni: '§ 2a písm. b)',
     platiDo: _do2030,
   ),
-  const DobaLovu(
+  DobaLovu(
     druh: 'Daněk skvrnitý',
     kategorie: 'daněk',
     skupina: SkupinaZvere.sparkata,
-    obdobi: [Obdobi(1, 7, 31, 1)],
+    obdobi: const [Obdobi(1, 7, 31, 1)],
+    ustanoveni: '§ 2a písm. a)',
+    platiDo: _do2030,
   ),
-  const DobaLovu(
+  DobaLovu(
     druh: 'Daněk skvrnitý',
     kategorie: 'daněla',
     skupina: SkupinaZvere.sparkata,
-    obdobi: [Obdobi(1, 8, 31, 1)],
-    ustanoveni: '§ 2a odst. 1',
+    obdobi: const [Obdobi(1, 8, 31, 1)],
+    ustanoveni: '§ 2a písm. a)',
+    platiDo: _do2030,
   ),
   DobaLovu(
     druh: 'Daněk skvrnitý',
     kategorie: 'zvěř do 2 let',
     skupina: SkupinaZvere.sparkata,
     obdobi: const [Obdobi.celorocne()],
-    ustanoveni: '§ 2a',
+    ustanoveni: '§ 2a písm. a)',
     platiDo: _do2030,
   ),
-  const DobaLovu(
+  DobaLovu(
     druh: 'Sika japonský a Dybowského',
     kategorie: 'jelen',
     skupina: SkupinaZvere.sparkata,
-    obdobi: [Obdobi(1, 7, 31, 1)],
+    obdobi: const [Obdobi(1, 7, 31, 1)],
+    ustanoveni: '§ 2a písm. d) a e)',
+    platiDo: _do2030,
   ),
-  const DobaLovu(
+  DobaLovu(
     druh: 'Sika japonský a Dybowského',
     kategorie: 'laň',
     skupina: SkupinaZvere.sparkata,
-    obdobi: [Obdobi(1, 8, 31, 1)],
-    ustanoveni: '§ 2 odst. 1',
+    obdobi: const [Obdobi(1, 8, 31, 1)],
+    ustanoveni: '§ 2a písm. d) a e)',
+    platiDo: _do2030,
   ),
   DobaLovu(
     druh: 'Sika japonský a Dybowského',
     kategorie: 'zvěř do 2 let',
     skupina: SkupinaZvere.sparkata,
     obdobi: const [Obdobi.celorocne()],
-    ustanoveni: '§ 2a',
+    ustanoveni: '§ 2a písm. d) a e)',
     platiDo: _do2030,
   ),
-  const DobaLovu(
+  DobaLovu(
     druh: 'Muflon',
     kategorie: 'muflon',
     skupina: SkupinaZvere.sparkata,
-    obdobi: [Obdobi(1, 7, 31, 3)],
-    ustanoveni: '§ 2a odst. 1',
+    obdobi: const [Obdobi(1, 7, 31, 3)],
+    ustanoveni: '§ 2a písm. c)',
+    platiDo: _do2030,
   ),
-  const DobaLovu(
+  DobaLovu(
     druh: 'Muflon',
     kategorie: 'muflonka',
     skupina: SkupinaZvere.sparkata,
-    obdobi: [Obdobi(1, 7, 31, 12)],
-    ustanoveni: '§ 2a odst. 1',
+    obdobi: const [Obdobi(1, 7, 31, 12)],
+    ustanoveni: '§ 2a písm. c)',
+    platiDo: _do2030,
   ),
   DobaLovu(
     druh: 'Muflon',
     kategorie: 'zvěř do 2 let',
     skupina: SkupinaZvere.sparkata,
     obdobi: const [Obdobi.celorocne()],
-    ustanoveni: '§ 2a',
+    ustanoveni: '§ 2a písm. c)',
     platiDo: _do2030,
   ),
-  const DobaLovu(
+  DobaLovu(
     druh: 'Srnec obecný',
     kategorie: 'srnec',
     skupina: SkupinaZvere.sparkata,
-    obdobi: [Obdobi(1, 5, 30, 9)],
-    ustanoveni: '§ 2 odst. 1',
+    obdobi: const [Obdobi(1, 5, 30, 9)],
+    ustanoveni: '§ 2a písm. f)',
+    platiDo: _do2030,
   ),
-  const DobaLovu(
+  DobaLovu(
     druh: 'Srnec obecný',
     kategorie: 'srna',
     skupina: SkupinaZvere.sparkata,
-    obdobi: [Obdobi(1, 8, 31, 12)],
-    ustanoveni: '§ 2 odst. 1',
+    obdobi: const [Obdobi(1, 8, 31, 12)],
+    ustanoveni: '§ 2a písm. f)',
+    platiDo: _do2030,
   ),
   DobaLovu(
     druh: 'Srnec obecný',
     kategorie: 'zvěř do 2 let',
     skupina: SkupinaZvere.sparkata,
     obdobi: const [Obdobi.celorocne()],
-    ustanoveni: '§ 2a',
+    ustanoveni: '§ 2a písm. f)',
     platiDo: _do2030,
   ),
   const DobaLovu(
@@ -277,14 +285,14 @@ final dobyLovu = <DobaLovu>[
     kategorie: 'jelen, laň, kolouch',
     skupina: SkupinaZvere.sparkata,
     obdobi: [Obdobi(1, 9, 31, 12)],
-    ustanoveni: '§ 2a odst. 1',
+    ustanoveni: '§ 1 písm. c)',
   ),
   DobaLovu(
     druh: 'Kamzík horský',
     kategorie: 'kamzík, kamzice, kamzíče',
     skupina: SkupinaZvere.sparkata,
     obdobi: const [Obdobi(1, 10, 31, 12)],
-    ustanoveni: '§ 2a',
+    ustanoveni: '§ 2a písm. g)',
     vyhled: 'Od 1. 4. 2030 bude doba lovu končit už 30. 11.',
     platiDo: _do2030,
   ),
@@ -293,7 +301,7 @@ final dobyLovu = <DobaLovu>[
     kategorie: 'kamzík, kamzice, kamzíče',
     skupina: SkupinaZvere.sparkata,
     obdobi: const [Obdobi(1, 10, 30, 11)],
-    ustanoveni: '§ 1',
+    ustanoveni: '§ 1 písm. e)',
     platiOd: _od2030,
   ),
   const DobaLovu(
@@ -301,45 +309,46 @@ final dobyLovu = <DobaLovu>[
     kategorie: 'kozel, koza, kůzle',
     skupina: SkupinaZvere.sparkata,
     obdobi: [Obdobi(1, 9, 31, 12)],
-    ustanoveni: '§ 2 odst. 1',
+    ustanoveni: '§ 1 písm. f)',
   ),
   const DobaLovu(
     druh: 'Prase divoké',
     kategorie: 'všechny kategorie',
     skupina: SkupinaZvere.sparkata,
     obdobi: [Obdobi.celorocne()],
+    ustanoveni: '§ 1 písm. k)',
   ),
   // Srstnatá
   const DobaLovu(
     druh: 'Jezevec lesní',
     skupina: SkupinaZvere.srstnata,
     obdobi: [Obdobi(1, 9, 30, 11)],
-    ustanoveni: '§ 2 odst. 2',
+    ustanoveni: '§ 1 písm. d)',
   ),
   const DobaLovu(
     druh: 'Liška obecná',
     skupina: SkupinaZvere.srstnata,
     obdobi: [Obdobi(1, 7, 0, 2)],
-    ustanoveni: '§ 2 odst. 2',
+    ustanoveni: '§ 1 písm. i)',
   ),
   const DobaLovu(
     druh: 'Kuna lesní a skalní',
     skupina: SkupinaZvere.srstnata,
     obdobi: [Obdobi(1, 11, 0, 2)],
-    ustanoveni: '§ 2 odst. 2',
+    ustanoveni: '§ 1 písm. h)',
   ),
   const DobaLovu(
     druh: 'Zajíc polní',
     skupina: SkupinaZvere.srstnata,
     obdobi: [Obdobi(1, 11, 31, 12)],
-    ustanoveni: '§ 2 odst. 3 a 5',
+    ustanoveni: '§ 1 písm. o)',
     poznamka: 'Na stejném honebním pozemku jen jednou ročně.',
   ),
   const DobaLovu(
     druh: 'Králík divoký',
     skupina: SkupinaZvere.srstnata,
     obdobi: [Obdobi(1, 9, 31, 12)],
-    ustanoveni: '§ 2 odst. 3',
+    ustanoveni: '§ 1 písm. g)',
   ),
   // Pernatá
   const DobaLovu(
@@ -347,6 +356,7 @@ final dobyLovu = <DobaLovu>[
     kategorie: 'kohout',
     skupina: SkupinaZvere.pernata,
     obdobi: [Obdobi(16, 10, 31, 1)],
+    ustanoveni: '§ 1 písm. q)',
     poznamka: 'V bažantnici celoročně.',
   ),
   const DobaLovu(
@@ -354,6 +364,7 @@ final dobyLovu = <DobaLovu>[
     kategorie: 'kohout',
     skupina: SkupinaZvere.pernata,
     obdobi: [Obdobi(16, 10, 15, 3)],
+    ustanoveni: '§ 1 písm. p)',
     poznamka: 'V bažantnici celoročně.',
   ),
   const DobaLovu(
@@ -361,6 +372,7 @@ final dobyLovu = <DobaLovu>[
     kategorie: 'krocan',
     skupina: SkupinaZvere.pernata,
     obdobi: [Obdobi(1, 10, 31, 12), Obdobi(15, 3, 15, 4)],
+    ustanoveni: '§ 1 písm. x)',
     poznamka: 'V bažantnici celoročně.',
   ),
   const DobaLovu(
@@ -368,53 +380,53 @@ final dobyLovu = <DobaLovu>[
     kategorie: 'krůta',
     skupina: SkupinaZvere.pernata,
     obdobi: [Obdobi(1, 10, 31, 12)],
+    ustanoveni: '§ 1 písm. x)',
     poznamka: 'V bažantnici celoročně.',
   ),
   const DobaLovu(
     druh: 'Orebice rudá',
     skupina: SkupinaZvere.pernata,
     obdobi: [Obdobi(1, 9, 0, 2)],
+    ustanoveni: '§ 1 písm. bb)',
     poznamka: 'V bažantnici celoročně.',
   ),
   const DobaLovu(
     druh: 'Perlička obecná',
     skupina: SkupinaZvere.pernata,
     obdobi: [Obdobi(16, 10, 31, 12)],
+    ustanoveni: '§ 1 písm. y)',
     poznamka: 'V bažantnici celoročně.',
   ),
   const DobaLovu(
     druh: 'Husa velká, polní a běločelá',
     skupina: SkupinaZvere.pernata,
     obdobi: [Obdobi(16, 8, 15, 1)],
+    ustanoveni: '§ 1 písm. t) až v)',
     poznamka: 'Lov na tahu jen ve středu, sobotu a neděli.',
   ),
   const DobaLovu(
     druh: 'Kachna divoká',
     skupina: SkupinaZvere.pernata,
     obdobi: [Obdobi(1, 9, 30, 11)],
+    ustanoveni: '§ 1 písm. w)',
     poznamka: 'Lov na tahu jen ve středu a sobotu.',
   ),
-  const DobaLovu(druh: 'Holub hřivnáč', skupina: SkupinaZvere.pernata, obdobi: [Obdobi(1, 8, 31, 10)]),
-  const DobaLovu(druh: 'Hrdlička zahradní', skupina: SkupinaZvere.pernata, obdobi: [Obdobi(16, 10, 15, 2)]),
-  const DobaLovu(druh: 'Straka obecná a vrána obecná', skupina: SkupinaZvere.pernata, obdobi: [Obdobi(1, 7, 0, 2)]),
+  const DobaLovu(
+    druh: 'Holub hřivnáč',
+    skupina: SkupinaZvere.pernata,
+    obdobi: [Obdobi(1, 8, 31, 10)],
+    ustanoveni: '§ 1 písm. s)',
+  ),
+  const DobaLovu(
+    druh: 'Hrdlička zahradní',
+    skupina: SkupinaZvere.pernata,
+    obdobi: [Obdobi(16, 10, 15, 2)],
+    ustanoveni: '§ 1 písm. r)',
+  ),
+  const DobaLovu(
+    druh: 'Straka obecná a vrána obecná',
+    skupina: SkupinaZvere.pernata,
+    obdobi: [Obdobi(1, 7, 0, 2)],
+    ustanoveni: '§ 1 písm. z) a aa)',
+  ),
 ];
-
-/// Pravidla platná k danému dni (bez těch, kterým skončila nebo nezačala platnost).
-List<DobaLovu> pravidlaK(DateTime d) => dobyLovu.where((p) => p.platiK(d)).toList();
-
-/// Co lze lovit v daný den v běžné honitbě (bez obory a bažantnice).
-List<DobaLovu> lzeLovitDnes(DateTime d) => dobyLovu.where((p) => p.lzeLovit(d)).toList();
-
-/// Doby lovu, které začnou do [dni] dnů.
-List<(DobaLovu, DateTime)> brzyZacina(DateTime d, {int dni = 30}) {
-  final den = DateTime(d.year, d.month, d.day);
-  final vysledek = <(DobaLovu, DateTime)>[];
-  for (final p in pravidlaK(d)) {
-    if (p.lzeLovit(d)) continue;
-    final zacatky = p.obdobi.map((o) => o.pristiZacatek(den)).toList()..sort();
-    final z = zacatky.first;
-    if (z.difference(den).inDays <= dni && p.platiK(z)) vysledek.add((p, z));
-  }
-  vysledek.sort((a, b) => a.$2.compareTo(b.$2));
-  return vysledek;
-}

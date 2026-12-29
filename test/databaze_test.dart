@@ -1,6 +1,8 @@
 import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:lovecka_appka/core/geo.dart';
 import 'package:lovecka_appka/data/databaze.dart';
+import 'package:lovecka_appka/data/nli/nli_klient.dart';
 import 'package:lovecka_appka/data/typy.dart';
 
 void main() {
@@ -18,6 +20,36 @@ void main() {
     expect(seznam.map((z) => z.nazev), ['Vnadiště 1', 'Posed u lesa']);
     expect(seznam.first.typ, TypZarizeni.vnadiste);
     expect(seznam.first.poznamka, 'kukuřice');
+  });
+
+  test('obrys z mapy nepřepíše celou uloženou hranici, neúplnou ano', () async {
+    DetailHonitby honitba(double velikost, {required bool zMapy}) => DetailHonitby(
+      kod: 'CZ1',
+      nazev: 'Zkušební',
+      zMapy: zMapy,
+      tvar: Polygon([
+        [
+          (lat: 49.0, lon: 16.0),
+          (lat: 49.0, lon: 16 + velikost),
+          (lat: 49.05, lon: 16 + velikost),
+          (lat: 49.05, lon: 16.0),
+        ],
+      ]),
+    );
+    Future<String?> hranice() async => (await db.sledujHonitby().first).single.hraniceGeojson;
+
+    final cast = honitba(0.02, zMapy: true);
+    final presna = honitba(0.05, zMapy: false);
+    await db.ulozHonitbuZNli(cast);
+    await db.ulozHonitbuZNli(presna);
+    expect(await hranice(), presna.tvar.toGeojson());
+    await db.ulozHonitbuZNli(honitba(0.0501, zMapy: true));
+    expect(await hranice(), presna.tvar.toGeojson());
+
+    await db.ulozHonitbuZNli(honitba(0.02, zMapy: false));
+    final cela = honitba(0.05, zMapy: true);
+    await db.ulozHonitbuZNli(cela);
+    expect(await hranice(), cela.tvar.toGeojson());
   });
 
   test('počítá zařízení podle typu (pro výchozí název)', () async {

@@ -12,6 +12,7 @@ const bezvetri = 0.3;
 
 /// Slovní síla větru podle Beaufortovy stupnice (rychlost v m/s).
 String silaVetru(double ms) => switch (ms) {
+  _ when ms.isNaN => 'Vítr neznámý',
   < bezvetri => 'Bezvětří',
   < 1.6 => 'Vánek',
   < 3.4 => 'Slabý vítr',
@@ -40,6 +41,27 @@ String odkudFouka(double stupne) => const [
   'od západu',
   'od severozápadu',
 ][_osmina(stupne)];
+
+/// Odkud vítr fouká, za slovem vítr: „vítr z jihozápadu“.
+String zeStrany(double stupne) => const [
+  'ze severu',
+  'ze severovýchodu',
+  'z východu',
+  'z jihovýchodu',
+  'z jihu',
+  'z jihozápadu',
+  'ze západu',
+  'ze severozápadu',
+][_osmina(stupne)];
+
+/// Totéž zkratkou: „z JZ“, „ze S“.
+String zeStranyZkratkou(double stupne) {
+  final strana = svetovaStrana(stupne);
+  return '${strana.startsWith('S') || strana == 'Z' ? 'ze' : 'z'} $strana';
+}
+
+/// Směr, který má smysl ukázat šipkou. Při bezvětří nebo neznámém směru null.
+double? smerSipky(double vitr, double? smer) => vitr < bezvetri || vitr.isNaN ? null : smer;
 
 /// Kam vítr nese pach, slovy (opačně, než odkud fouká).
 String kamNesePach(double stupne) => const [

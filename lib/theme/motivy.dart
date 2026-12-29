@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import 'barvy_stavu.dart';
 import 'mhe_barvy.dart';
 
 /// Tři motivy aplikace. Výchozí je tmavý, protože aplikace se hodně používá
@@ -36,6 +37,9 @@ abstract final class Zaobleni {
   /// Tlačítka, vstupní pole, filtry a přepínače.
   static const prvek = BorderRadius.all(Radius.circular(4));
 
+  /// Věkový štítek zvěře (1. rok, 2. rok, Do 2 let).
+  static const stitek = BorderRadius.all(Radius.circular(3));
+
   /// Drobnosti: štítky, vzorky barev a pruhy grafů.
   static const drobny = BorderRadius.all(Radius.circular(2));
 
@@ -49,37 +53,39 @@ const double minDotyk = 56;
 ThemeData motivPro(Motiv motiv) => switch (motiv) {
   Motiv.tmavy => _postav(
     jas: Brightness.dark,
+    stavy: BarvyStavu.tmave,
     barvy: const ColorScheme(
       brightness: Brightness.dark,
-      primary: MheBarvy.zlatyOker,
-      onPrimary: MheBarvy.lesniZelena,
+      primary: MheBarvy.okerSvetly,
+      onPrimary: MheBarvy.pozadiTmave,
       primaryContainer: MheBarvy.zvyraznenaPlocha,
-      onPrimaryContainer: MheBarvy.slonovaKost,
+      onPrimaryContainer: MheBarvy.textTmavy,
       secondary: MheBarvy.vedlejsiText,
       onSecondary: MheBarvy.pozadiTmave,
       secondaryContainer: MheBarvy.zvyraznenaPlocha,
-      onSecondaryContainer: MheBarvy.slonovaKost,
-      tertiary: MheBarvy.zlatyOker,
-      onTertiary: MheBarvy.lesniZelena,
+      onSecondaryContainer: MheBarvy.textTmavy,
+      tertiary: MheBarvy.okerSvetly,
+      onTertiary: MheBarvy.pozadiTmave,
       error: MheBarvy.chybaTmava,
       onError: MheBarvy.pozadiTmave,
       surface: MheBarvy.pozadiTmave,
-      onSurface: MheBarvy.slonovaKost,
+      onSurface: MheBarvy.textTmavy,
       onSurfaceVariant: MheBarvy.vedlejsiText,
       surfaceContainerLowest: MheBarvy.pozadiTmave,
-      surfaceContainerLow: Color(0xFF182A1F),
-      surfaceContainer: MheBarvy.lesniZelena,
-      surfaceContainerHigh: MheBarvy.lesniZelena,
+      surfaceContainerLow: MheBarvy.plochaTlumena,
+      surfaceContainer: MheBarvy.plochaTmava,
+      surfaceContainerHigh: MheBarvy.plochaTmava,
       surfaceContainerHighest: MheBarvy.zvyraznenaPlocha,
-      outline: Color(0xFF5B6E60),
-      outlineVariant: MheBarvy.zvyraznenaPlocha,
-      inverseSurface: MheBarvy.slonovaKost,
-      onInverseSurface: MheBarvy.lesniZelena,
+      outline: MheBarvy.obrys,
+      outlineVariant: MheBarvy.delici,
+      inverseSurface: MheBarvy.textTmavy,
+      onInverseSurface: MheBarvy.pozadiTmave,
       shadow: Colors.black,
     ),
   ),
   Motiv.nocni => _postav(
     jas: Brightness.dark,
+    stavy: BarvyStavu.nocni,
     barvy: const ColorScheme(
       brightness: Brightness.dark,
       primary: NocniBarvy.akcent,
@@ -111,6 +117,7 @@ ThemeData motivPro(Motiv motiv) => switch (motiv) {
   ),
   Motiv.denni => _postav(
     jas: Brightness.light,
+    stavy: BarvyStavu.denni,
     barvy: const ColorScheme(
       brightness: Brightness.light,
       primary: MheBarvy.lesniZelena,
@@ -142,13 +149,14 @@ ThemeData motivPro(Motiv motiv) => switch (motiv) {
   ),
 };
 
-ThemeData _postav({required Brightness jas, required ColorScheme barvy}) {
+ThemeData _postav({required Brightness jas, required ColorScheme barvy, required BarvyStavu stavy}) {
   final zaklad = ThemeData(useMaterial3: true, brightness: jas, colorScheme: barvy, fontFamily: Pisma.rozhrani);
   final text = zaklad.textTheme;
   TextStyle nadpis(TextStyle? s) =>
-      (s ?? const TextStyle()).copyWith(fontFamily: Pisma.nadpisy, fontWeight: FontWeight.w600);
+      (s ?? const TextStyle()).copyWith(fontFamily: Pisma.nadpisy, fontWeight: FontWeight.w400);
 
   return zaklad.copyWith(
+    extensions: [stavy],
     scaffoldBackgroundColor: barvy.surface,
     // Texty rozhraní 15–17 px (manuál 16–18 px; menší kvůli hustotě obrazovek).
     textTheme: text.copyWith(

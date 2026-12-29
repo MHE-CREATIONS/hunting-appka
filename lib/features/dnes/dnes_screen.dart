@@ -5,46 +5,36 @@ import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../../core/astro/mesic.dart';
-import '../../core/astro/slunce.dart';
-import '../../core/poloha.dart';
-import '../../data/doby_lovu.dart';
-import '../../data/meteo/meteo_mista.dart';
-import '../../widgets/ikony_zvere.dart';
-import '../../widgets/spolecne.dart';
-import '../doby_lovu/doby_lovu_screen.dart' show LegendaKategorii, poDruzich;
-import '../doby_lovu/druh_radek.dart' show KonecLovu, textDnes;
-import 'astro_grafy.dart';
-import 'meteo_bloky.dart';
+import '../../core/cas.dart';
+import '../../core/svetlo.dart';
+import '../../data/kalendar_lovu.dart';
+import '../../data/meteo/meteo.dart';
+import '../../data/meteo/meteo_popisy.dart';
+import '../../theme/rozmery.dart';
+import '../../widgets/lucide.dart';
+import '../../widgets/obrazovka.dart';
+import 'datum_v_zahlavi.dart';
+import 'meteo_mista_vyber.dart';
+import 'meteo_prvky.dart';
+import 'slunecni_casy.dart';
+import 'vitr.dart';
 
-/// Přehled na dnešek: počasí a vítr, slunce a soumrak, měsíc a co se dnes
-/// smí lovit.
-///
-/// Slunce, měsíc a doby lovu se počítají v telefonu, takže jsou vidět hned.
-/// Počasí má vlastní data ([meteoProvider]) a doplní se, jakmile dorazí.
-class DnesScreen extends ConsumerStatefulWidget {
-  const DnesScreen({super.key});
-
-  @override
-  ConsumerState<DnesScreen> createState() => _DnesScreenState();
-}
-
-class _DnesScreenState extends ConsumerState<DnesScreen> {
+/// Hodiny obrazovky. Tikají po minutách, a když je otevřená jiná záložka
+/// ([TickerMode] je vypnutý), stojí, aby zbytečně nebraly baterii.
+mixin TikaPoMinutach<T extends ConsumerStatefulWidget> on ConsumerState<T> {
   Timer? _hodiny;
-  DateTime _ted = DateTime.now();
+  late DateTime ted;
 
-  /// Časy na obrazovce běží po minutách. Když je otevřená jiná záložka,
-  /// [TickerMode] je vypnutý a hodiny stojí, aby zbytečně nebraly baterii.
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
     _hodiny?.cancel();
     _hodiny = null;
+    ted = ref.read(hodinyProvider)();
     if (!TickerMode.valuesOf(context).enabled) return;
-    _ted = DateTime.now();
     _hodiny = Timer.periodic(const Duration(seconds: 10), (_) {
-      final ted = DateTime.now();
-      if (ted.minute != _ted.minute || ted.hour != _ted.hour) setState(() => _ted = ted);
+      final nyni = ref.read(hodinyProvider)();
+      if (nyni.minute != ted.minute || nyni.difference(ted).inMinutes != 0) setState(() => ted = nyni);
     });
   }
 
@@ -53,36 +43,127 @@ class _DnesScreenState extends ConsumerState<DnesScreen> {
     _hodiny?.cancel();
     super.dispose();
   }
+}
+
+/// Přehled na dnešek: kam jde pach, kdy se změní světlo a kolik druhů je
+/// v době lovu. Podrobnosti jsou o obrazovku dál.
+///
+/// Slunce a doby lovu se počítají v telefonu, takže jsou vidět hned. Počasí se
+/// doplní, jakmile dorazí.
+class DnesScreen extends ConsumerStatefulWidget {
+  const DnesScreen({super.key});
+
+  @override
+  ConsumerState<DnesScreen> createState() => _DnesScreenState();
+}
+
+class _DnesScreenState extends ConsumerState<DnesScreen> with TikaPoMinutach {
+  @override
+  Widget build(BuildContext context) {
+    final barvy = Theme.of(context).colorScheme;
+    final misto = sledujMisto(ref);
+    final p = predpovedKZobrazeni(ref.watch(meteoProvider));
+    final svetlo = svetloK(ted, misto.lat, misto.lon);
+    final datum = DateFormat('EEEE d. MMMM', 'cs').format(ceskyCas(ted));
+
+    return Obrazovka(
+      nadpis: 'Dnes',
+      vlevo: const MistoTlacitko(),
+      onInfo: () => ukazVysvetlivky(context),
+      onObnovit: () => obnovMeteo(ref),
+      children: [
+        Text(
+          datum[0].toUpperCase() + datum.substring(1),
+          style: Rozmery.polozka.copyWith(color: barvy.onSurfaceVariant),
+        ),
+        if (p != null) _RadekPocasi(p),
+        if (p == null) const SizedBox(height: 12),
+        const StavMeteo(),
+        if (p != null) _KartaVetru(p),
+        Dotyk(
+          onTap: () => context.go('/dnes/slunce-mesic'),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(vertical: 18),
+            child: Column(
+              children: [
+                NadpisSvetla(svetlo, sipka: true),
+                const SizedBox(height: 15),
+                SlunecniCasyRadek(svetlo: svetlo),
+              ],
+            ),
+          ),
+        ),
+        RadekOdkazu(
+          ikona: Lucide.calendarDays,
+          text: 'Doby lovu',
+          udaj: 'V době lovu ${druhuVDobe(ceskyDen(ted))} z ${druhyLovu.length}',
+          dulezity: true,
+          onTap: () => context.go('/dnes/doby-lovu'),
+        ),
+        RadekOdkazu(
+          ikona: Lucide.clock,
+          text: 'Předpověď',
+          udaj: '48 hodin',
+          onTap: () => context.go('/dnes/predpoved'),
+        ),
+        RadekOdkazu(ikona: Lucide.gauge, text: 'Podrobnosti počasí', onTap: () => context.go('/dnes/pocasi')),
+      ],
+    );
+  }
+}
+
+/// Ikona a odpočet k nejbližší změně světla.
+class NadpisSvetla extends StatelessWidget {
+  const NadpisSvetla(this.svetlo, {super.key, this.sipka = false});
+
+  final Svetlo svetlo;
+  final bool sipka;
 
   @override
   Widget build(BuildContext context) {
-    final vybrane = ref.watch(meteoMistaProvider.select((s) => s.vybrane));
-    final Souradnice misto = vybrane != null
-        ? (lat: vybrane.lat, lon: vybrane.lon)
-        : ref.watch(posledniPolohaProvider).value ?? stredCR;
-    const mezera = SizedBox(height: 12);
+    final barvy = Theme.of(context).colorScheme;
+    final r = Rozmery.of(context);
+    return Row(
+      children: [
+        Icon(Lucide.sunrise, size: r.ikona(20), color: barvy.primary),
+        const SizedBox(width: 8),
+        Expanded(
+          child: Text(svetlo.popis, style: Rozmery.polozka.copyWith(fontWeight: FontWeight.w700)),
+        ),
+        if (sipka) Icon(Lucide.chevronRight, size: r.ikona(16), color: barvy.onSurfaceVariant),
+      ],
+    );
+  }
+}
 
-    return Scaffold(
-      appBar: AppBar(
-        title: Text(DateFormat('EEEE d. MMMM', 'cs').format(_ted)),
-        actions: const [InfoTlacitko(nadpis: 'Počasí a vítr', texty: meteoVysvetlivky)],
-      ),
-      body: RefreshIndicator(
-        onRefresh: () => obnovMeteo(ref),
-        child: ListView(
-          padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
+class _RadekPocasi extends StatelessWidget {
+  const _RadekPocasi(this.p);
+
+  final MeteoPredpoved p;
+
+  @override
+  Widget build(BuildContext context) {
+    final barvy = Theme.of(context).colorScheme;
+    final r = Rozmery.of(context);
+    return Dotyk(
+      onTap: () => context.go('/dnes/pocasi'),
+      child: Padding(
+        padding: const EdgeInsets.only(top: 8, bottom: 15),
+        child: Row(
           children: [
-            const MeteoHlavicka(),
-            const SizedBox(height: 16),
-            const MeteoHodinyBlok(),
-            mezera,
-            const MeteoDlazdice(),
-            mezera,
-            _SlunceBlok(ted: _ted, misto: misto),
-            mezera,
-            _MesicBlok(ted: _ted, misto: misto),
-            mezera,
-            _LzeLovitBlok(den: _ted),
+            Icon(ikonaPocasi(p.aktualni.kod), size: r.ikona(28), color: barvy.onSurface),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Wrap(
+                spacing: 12,
+                crossAxisAlignment: WrapCrossAlignment.center,
+                children: [
+                  Text('${stupne(p.aktualni.teplota)} °C', style: Rozmery.hodnota),
+                  Text(popisPocasi(p.aktualni.kod), style: Rozmery.polozka.copyWith(fontSize: 17)),
+                ],
+              ),
+            ),
+            Icon(Lucide.chevronRight, size: r.ikona(16), color: barvy.onSurfaceVariant),
           ],
         ),
       ),
@@ -90,289 +171,63 @@ class _DnesScreenState extends ConsumerState<DnesScreen> {
   }
 }
 
-/// Čas ve dne, např. 7:58. Pomlčka = událost ten den nenastane.
-String _hodina(DateTime? d) => d == null ? '–' : DateFormat.Hm('cs').format(d.toLocal());
+/// Jediná výrazná karta obrazovky: kam jde pach a odkud fouká.
+class _KartaVetru extends StatelessWidget {
+  const _KartaVetru(this.p);
 
-class _SlunceBlok extends StatelessWidget {
-  const _SlunceBlok({required this.ted, required this.misto});
-
-  final DateTime ted;
-  final Souradnice misto;
+  final MeteoPredpoved p;
 
   @override
   Widget build(BuildContext context) {
     final barvy = Theme.of(context).colorScheme;
-    final slunce = vypoctiSlunce(ted, misto.lat, misto.lon);
-    final (popisHlavni, hlavniCas) = _dalsiUdalost(slunce);
-    final zbyva = hlavniCas?.toLocal().difference(ted);
-    return Blok(
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          NadpisBloku(
-            'Slunce',
-            Icons.wb_twilight,
-            vpravo: zbyva == null || zbyva.isNegative
-                ? null
-                : Text(
-                    '$popisHlavni za ${_delka(zbyva)}',
-                    style: TextStyle(fontSize: 14, color: barvy.primary, fontWeight: FontWeight.w700),
-                  ),
-          ),
-          const SizedBox(height: 12),
-          SlunecniKrivka(ted: ted, lat: misto.lat, lon: misto.lon, vychod: slunce.vychod, zapad: slunce.zapad),
-          const SizedBox(height: 12),
-          Row(
-            children: [
-              _Cas('Svítání', _hodina(slunce.obcanskyUsvit)),
-              _Cas('Východ', _hodina(slunce.vychod)),
-              _Cas('Západ', _hodina(slunce.zapad)),
-              _Cas('Soumrak', _hodina(slunce.obcanskySoumrak), zvyraznit: true),
-            ],
-          ),
-        ],
-      ),
-    );
-  }
-
-  /// Nejbližší důležitá událost: východ, západ nebo konec soumraku.
-  (String, DateTime?) _dalsiUdalost(SlunecniCasy s) {
-    final tedUtc = ted.toUtc();
-    for (final (nazev, cas) in [('Východ', s.vychod), ('Západ', s.zapad), ('Soumrak', s.obcanskySoumrak)]) {
-      if (cas != null && tedUtc.isBefore(cas)) return (nazev, cas);
-    }
-    return ('Východ', vypoctiSlunce(ted.add(const Duration(days: 1)), misto.lat, misto.lon).vychod);
-  }
-
-  static String _delka(Duration d) {
-    final h = d.inHours;
-    final m = d.inMinutes % 60;
-    return h > 0 ? '$h h $m min' : '$m min';
-  }
-}
-
-class _MesicBlok extends StatelessWidget {
-  const _MesicBlok({required this.ted, required this.misto});
-
-  final DateTime ted;
-  final Souradnice misto;
-
-  @override
-  Widget build(BuildContext context) {
-    final barvy = Theme.of(context).colorScheme;
-    final mesic = osvetleniMesice(ted);
-    final casyM = casyMesice(ted, misto.lat, misto.lon);
-    return Blok(
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          const NadpisBloku('Měsíc', Icons.nightlight_outlined),
-          const SizedBox(height: 12),
-          Row(
-            children: [
-              MesicniKotouc(osvetleni: mesic, velikost: 64),
-              const SizedBox(width: 16),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(mesic.nazevFaze.nazev, style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w600)),
-                    Text(
-                      'Osvětleno ${(mesic.osvetleno * 100).round()} %',
-                      style: TextStyle(fontSize: 15, color: barvy.onSurfaceVariant),
-                    ),
-                  ],
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 12),
-          if (casyM.staleNad)
-            Text('Celý den nad obzorem', style: TextStyle(fontSize: 15, color: barvy.onSurfaceVariant))
-          else if (casyM.stalePod)
-            Text('Celý den pod obzorem', style: TextStyle(fontSize: 15, color: barvy.onSurfaceVariant))
-          else
-            Row(
-              children: [
-                _Cas('Východ', _hodina(casyM.vychod)),
-                _Cas('Západ', _hodina(casyM.zapad)),
-                const Spacer(flex: 2),
-              ],
-            ),
-        ],
-      ),
-    );
-  }
-}
-
-/// Co se dnes smí lovit v běžné honitbě, po skupinách zvěře.
-class _LzeLovitBlok extends StatelessWidget {
-  const _LzeLovitBlok({required this.den});
-
-  final DateTime den;
-
-  @override
-  Widget build(BuildContext context) {
-    final barvy = Theme.of(context).colorScheme;
-    final druhyDnes = poDruzich(lzeLovitDnes(den));
-    return Blok(
-      onTap: () => context.go('/vice/doby-lovu'),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          NadpisBloku(
-            'Dnes lze lovit',
-            Icons.event_available,
-            vpravo: Icon(Icons.chevron_right, color: barvy.onSurfaceVariant),
-          ),
-          const SizedBox(height: 8),
-          const LegendaKategorii(),
-          const SizedBox(height: 12),
-          for (final s in SkupinaZvere.values)
-            if ({
-                  for (final e in druhyDnes.entries)
-                    if (e.value.first.skupina == s) e.key: e.value,
-                }
-                case final druhy when druhy.isNotEmpty)
-              _SkupinaDnes(key: ValueKey(s), skupina: s, druhy: druhy, den: den),
-        ],
-      ),
-    );
-  }
-}
-
-/// Skupina zvěře v bloku „Dnes lze lovit“, rozbalí se klepnutím.
-class _SkupinaDnes extends StatefulWidget {
-  const _SkupinaDnes({super.key, required this.skupina, required this.druhy, required this.den});
-
-  final SkupinaZvere skupina;
-  final Map<String, List<DobaLovu>> druhy;
-  final DateTime den;
-
-  @override
-  State<_SkupinaDnes> createState() => _SkupinaDnesState();
-}
-
-class _SkupinaDnesState extends State<_SkupinaDnes> {
-  late bool _otevrena = widget.skupina == SkupinaZvere.sparkata;
-
-  @override
-  Widget build(BuildContext context) {
-    final barvy = Theme.of(context).colorScheme;
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Divider(height: 1, color: barvy.outlineVariant),
-        Semantics(
-          button: true,
-          expanded: _otevrena,
-          child: InkWell(
-            onTap: () => setState(() => _otevrena = !_otevrena),
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(minHeight: 48),
-              child: Row(
-                children: [
-                  Expanded(
-                    child: Text(
-                      widget.skupina.nazev,
-                      style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700),
-                    ),
-                  ),
-                  Text('${widget.druhy.length}', style: TextStyle(fontSize: 15, color: barvy.onSurfaceVariant)),
-                  const SizedBox(width: 4),
-                  Icon(_otevrena ? Icons.expand_less : Icons.expand_more, color: barvy.onSurfaceVariant),
-                ],
-              ),
-            ),
-          ),
-        ),
-        if (_otevrena) ...[
-          for (final MapEntry(key: druh, value: pravidla) in widget.druhy.entries)
-            _DruhDnes(druh: druh, pravidla: pravidla, den: widget.den),
-          const SizedBox(height: 8),
-        ],
-      ],
-    );
-  }
-}
-
-/// Kompaktní řádek druhu: silueta, název a tři pevné sloupce ♂, ♀ a mládě.
-/// Svítí kategorie, které se dnes smí lovit. Bez kategorií je vpravo datum konce.
-class _DruhDnes extends StatelessWidget {
-  const _DruhDnes({required this.druh, required this.pravidla, required this.den});
-
-  final String druh;
-  final List<DobaLovu> pravidla;
-  final DateTime den;
-
-  @override
-  Widget build(BuildContext context) {
-    final barvy = Theme.of(context).colorScheme;
-    final kategorie = {for (final p in pravidla) ...p.ikonyKategorii};
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 6),
+    final r = Rozmery.of(context);
+    final a = p.aktualni;
+    final smer = smerSipky(a.vitr, a.smer);
+    return Panel(
+      onTap: () => context.go('/dnes/pocasi'),
+      padding: EdgeInsets.symmetric(vertical: r.uzke ? 12 : 16, horizontal: r.uzke ? 10 : 13),
       child: Row(
         children: [
-          IkonaDruhu(druh, velikost: 28),
-          const SizedBox(width: 12),
+          Kompas(smer: smer),
+          SizedBox(width: r.uzke ? 10 : 15),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(druh, style: const TextStyle(fontSize: 16)),
-                KonecLovu(pravidla: pravidla, den: den),
+                Text(
+                  nadpisPachu(a),
+                  style: Rozmery.polozka.copyWith(
+                    fontSize: r.uzke ? 15 : 17,
+                    height: 1.35,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+                const SizedBox(height: 7),
+                Text(
+                  popisVetru(a),
+                  style: Rozmery.poznamka.copyWith(fontSize: r.uzke ? 13 : 14, color: barvy.onSurfaceVariant),
+                ),
               ],
             ),
           ),
           const SizedBox(width: 8),
-          if (kategorie.isEmpty)
-            Text(
-              textDnes(pravidla.first, den),
-              style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: barvy.primary),
-            )
-          else
-            for (final k in [KategorieLovu.samec, KategorieLovu.samice, KategorieLovu.mlade])
-              SizedBox(
-                width: 28,
-                child: Icon(
-                  k.ikona,
-                  size: 22,
-                  color: kategorie.contains(k) ? barvy.primary : barvy.onSurfaceVariant.withValues(alpha: 0.3),
-                  semanticLabel: '${k.nazev}: ${kategorie.contains(k) ? 'lze lovit' : 'nelze lovit'}',
-                ),
-              ),
+          Icon(Lucide.chevronRight, size: r.ikona(16), color: barvy.onSurfaceVariant),
         ],
       ),
     );
   }
 }
 
-/// Čas s krátkým popiskem pod sebou, čtvrtina šířky řádku.
-class _Cas extends StatelessWidget {
-  const _Cas(this.popis, this.hodnota, {this.zvyraznit = false});
+/// „Pach na severovýchod“, nebo proč směr neznáme.
+String nadpisPachu(MeteoHodina h) {
+  if (h.vitr < bezvetri) return 'Bezvětří, pach se drží na místě';
+  final smer = smerSipky(h.vitr, h.smer);
+  return smer == null ? 'Směr větru není známý' : 'Pach ${kamNesePach(smer)}';
+}
 
-  final String popis;
-  final String hodnota;
-  final bool zvyraznit;
-
-  @override
-  Widget build(BuildContext context) {
-    final barvy = Theme.of(context).colorScheme;
-    return Expanded(
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(
-            hodnota,
-            style: TextStyle(
-              fontSize: 20,
-              fontWeight: FontWeight.w600,
-              color: zvyraznit ? barvy.primary : barvy.onSurface,
-            ),
-          ),
-          Text(popis, style: TextStyle(fontSize: 13, color: barvy.onSurfaceVariant)),
-        ],
-      ),
-    );
-  }
+/// „Vítr z JZ · 2,8 m/s“
+String popisVetru(MeteoHodina h) {
+  if (h.vitr.isNaN) return 'Údaj není dostupný';
+  final smer = smerSipky(h.vitr, h.smer);
+  return 'Vítr${smer == null ? '' : ' ${zeStranyZkratkou(smer)}'} · ${metryZaSekundu(h.vitr)} m/s';
 }
