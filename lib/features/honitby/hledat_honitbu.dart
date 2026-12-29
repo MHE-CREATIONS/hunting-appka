@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../data/nli/nli_klient.dart';
 import '../../data/providers.dart';
+import '../mapa/honitba_sheet.dart';
 import '../mapa/mapa_stav.dart';
 
 /// Vyhledání honitby v evidenci NLI podle názvu nebo kódu a její uložení.
@@ -74,7 +75,7 @@ class _HledatHonitbuState extends ConsumerState<_HledatHonitbu> {
       ref.read(cilMapyProvider.notifier).ukaz(d.tvar.obalka);
       Navigator.pop(context);
       GoRouter.of(context).go('/mapa');
-      zprava.showSnackBar(SnackBar(content: Text('Honitba ${d.nazev} je uložená a bude vidět i bez signálu.')));
+      zprava.showSnackBar(SnackBar(content: Text(zpravaOUlozeni(d))));
     } on Exception catch (e) {
       if (mounted) {
         setState(() {

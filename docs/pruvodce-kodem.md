@@ -35,7 +35,7 @@ Obrazovka nikdy nečeká na uložení, aby se překreslila: zapíše do databáz
 | Poslední předpověď | nastavení (SharedPreferences) | po uplynutí předpovědi nebo smazání místa |
 | Výškopis a předpověď pro vítr na mapě | složka `vitr/` | drží se 12 naposledy prohlížených území, asi 2,5 MB |
 | Stažené mapy | databáze MapLibre | tlačítkem v Offline mapách; stažení pod stejným názvem starou nahradí |
-| Hranice NLI k offline mapám | `nli_obrysy.json` | s mapou, ke které patří |
+| Hranice NLI k offline mapám | `nli_obrysy_2.json` | s mapou, ke které patří |
 | Naposledy prohlížené dlaždice mapy | mezipaměť MapLibre | sama, drží nejvýš 50 MB |
 | Objednávka pro SVÚ | dočasná složka | systém telefonu |
 

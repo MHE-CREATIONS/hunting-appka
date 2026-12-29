@@ -13,6 +13,7 @@ import '../../core/hranice.dart';
 import '../../data/barvy_honiteb.dart';
 import '../../core/poloha.dart';
 import '../../data/databaze.dart';
+import '../../data/nli/oprava_hranic.dart';
 import '../../data/providers.dart';
 import '../../data/teritoria.dart';
 import '../../data/vyskyt.dart';
@@ -557,6 +558,8 @@ class _MapaScreenState extends ConsumerState<MapaScreen> {
       if (pozadavek != _nliPozadavek || !mounted) return;
       _nliVyrez = vyrez;
       await _ukazObrysyNli(obrysy);
+      // NLI odpovídá, takže je čas opravit hranice ze starších verzí.
+      unawaited(opravHranice(ref.read(databazeProvider), ref.read(nliKlientProvider), ref.read(nliMezipametProvider)));
     } on Exception {
       // Bez signálu nebo výpadek NLI: zkusí se to znovu při dalším posunu mapy.
     }
