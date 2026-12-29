@@ -29,6 +29,7 @@ import 'teritorium_sheet.dart';
 import 'vitr_vrstva.dart';
 import 'vrstvy_sheet.dart';
 import 'vyskyt_vrstva.dart';
+import 'zdroje_mapy.dart';
 
 /// Hlavní obrazovka. Aplikace se otevírá rovnou na mapě.
 class MapaScreen extends ConsumerStatefulWidget {
@@ -124,7 +125,8 @@ class _MapaScreenState extends ConsumerState<MapaScreen> {
               compassEnabled: true,
               compassViewPosition: CompassViewPosition.topLeft,
               compassViewMargins: const Point(16, 120),
-              attributionButtonPosition: AttributionButtonPosition.bottomLeft,
+              // Autory mapy ukazuje vlastní popisek [ZdrojeMapy].
+              attributionEnabled: false,
               logoEnabled: false,
               trackCameraPosition: true,
               // Čárky větru se kreslí nad mapou zpříma, na nakloněné by neseděly.
@@ -188,6 +190,16 @@ class _MapaScreenState extends ConsumerState<MapaScreen> {
           if (kresli) const Positioned(left: 12, right: 12, bottom: 12, child: PanelKresleni()),
           if (vitr && !kresli) const Positioned(left: 12, right: 12, bottom: 12, child: PanelVetru()),
           Positioned(
+            left: 0,
+            right: 84,
+            bottom: kresli
+                ? PanelKresleni.vyska + 12
+                : vitr
+                ? PanelVetru.vyska + 12
+                : 0,
+            child: const Align(alignment: Alignment.bottomLeft, heightFactor: 1, child: ZdrojeMapy()),
+          ),
+          Positioned(
             right: 12,
             bottom: kresli
                 ? PanelKresleni.vyska + 24
@@ -209,7 +221,7 @@ class _MapaScreenState extends ConsumerState<MapaScreen> {
             Positioned(
               left: 12,
               right: 84,
-              bottom: 24,
+              bottom: ZdrojeMapy.vyska,
               child: IgnorePointer(
                 child: Text(
                   'Klepnutím vyberete honitbu, dlouhým stiskem přidáte místo',
