@@ -39,6 +39,23 @@ enum Podklad {
   /// Nejvyšší stažené přiblížení. Mapa se dál umí přiblížit, jen zvětšuje.
   double get maxZoomOffline => 15;
 
+  /// Krátké uvedení autorů přímo na mapě, vyžadují ho licence dat.
+  String get autori => switch (this) {
+    turisticka => '© OpenStreetMap, OpenMapTiles, ČÚZK',
+    zakladni => '© OpenStreetMap, OpenMapTiles',
+    topograficka || ortofoto => '© ČÚZK',
+  };
+
+  /// Úplné uvedení zdroje, ukáže se po klepnutí na [autori].
+  String get zdroj => switch (this) {
+    turisticka =>
+      'Turistická mapa HuntXP: © přispěvatelé OpenStreetMap (licence ODbL), © OpenMapTiles, dlaždice OpenFreeMap. '
+          'Výškopis © ČÚZK (DMR 5G, CC BY 4.0).',
+    zakladni => 'Mapa © přispěvatelé OpenStreetMap (licence ODbL), © OpenMapTiles, dlaždice OpenFreeMap.',
+    topograficka => 'Základní topografická mapa © ČÚZK (CC BY 4.0).',
+    ortofoto => 'Ortofoto © ČÚZK (CC BY 4.0).',
+  };
+
   bool get rastrovy => this == topograficka || this == ortofoto;
 
   /// Styl odkazuje na soubory přibalené v aplikaci. Musí se proto před použitím

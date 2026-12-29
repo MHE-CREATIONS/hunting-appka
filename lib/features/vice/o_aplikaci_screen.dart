@@ -31,7 +31,7 @@ class OAplikaciScreen extends StatelessWidget {
           Text('Zdroje dat', style: text.titleMedium),
           const SizedBox(height: 8),
           odstavec(
-            'Mapa © přispěvatelé OpenStreetMap (licence ODbL), dlaždice OpenFreeMap. '
+            'Mapa © přispěvatelé OpenStreetMap (licence ODbL), © OpenMapTiles, dlaždice OpenFreeMap. '
             'Turistická mapa HuntXP: OpenStreetMap a výškopis ČÚZK (DMR 5G).',
           ),
           odstavec('Ortofoto, Základní topografická mapa a katastrální mapa © ČÚZK (CC BY 4.0).'),
