@@ -9,7 +9,7 @@ import 'package:intl/date_symbol_data_local.dart';
 import 'package:lovecka_appka/data/meteo/meteo.dart';
 import 'package:lovecka_appka/data/meteo/meteo_mista.dart';
 import 'package:lovecka_appka/data/meteo/meteo_popisy.dart';
-import 'package:lovecka_appka/features/dnes/meteo_bloky.dart';
+import 'package:lovecka_appka/features/dnes/pocasi_screen.dart';
 import 'package:lovecka_appka/theme/motiv_controller.dart';
 import 'package:lovecka_appka/theme/motivy.dart';
 import 'package:material_ui/material_ui.dart';
@@ -116,32 +116,27 @@ void main() {
         nastaveniProvider.overrideWithValue(nastaveni),
         meteoKlientProvider.overrideWithValue(MeteoKlient(klient: klient)),
       ],
-      child: MaterialApp(
-        theme: motivPro(Motiv.tmavy),
-        home: const Scaffold(
-          body: SingleChildScrollView(child: Column(children: [MeteoHlavicka(), MeteoHodinyBlok(), MeteoDlazdice()])),
-        ),
-      ),
+      child: MaterialApp(theme: motivPro(Motiv.tmavy), home: const PocasiScreen()),
     );
 
     testWidgets('ukáže teplotu a vítr a uloží předpověď', (tester) async {
       await tester.pumpWidget(aplikace(MockClient((_) async => http.Response(odpoved(DateTime.now().toUtc()), 200))));
       await dokonci(tester);
-      expect(find.text('3°'), findsOneWidget);
+      expect(find.text('3 °C'), findsOneWidget);
       expect(find.text('Zataženo'), findsOneWidget);
       expect(find.textContaining('3,2 m/s', findRichText: true), findsOneWidget);
-      expect(find.text('Od severozápadu'), findsOneWidget);
+      expect(find.text('Slabý vítr ze severozápadu'), findsOneWidget);
       expect(find.text('Pach na jihovýchod'), findsOneWidget);
       expect(find.textContaining('Aktualizováno'), findsOneWidget);
       expect(nastaveni.getString('meteo_posledni'), isNotNull);
     });
 
     testWidgets('velké písmo nepřeteče', (tester) async {
-      tester.platformDispatcher.textScaleFactorTestValue = 1.4;
+      tester.platformDispatcher.textScaleFactorTestValue = 1.5;
       addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
       await tester.pumpWidget(aplikace(MockClient((_) async => http.Response(odpoved(DateTime.now().toUtc()), 200))));
       await dokonci(tester);
-      expect(find.byType(HodinovyPruh), findsOneWidget);
+      expect(find.text('Oblačnost'), findsOneWidget);
       expect(find.text('Tlak'), findsOneWidget);
       expect(tester.takeException(), isNull);
     });
@@ -151,8 +146,8 @@ void main() {
       await MeteoMezipamet(nastaveni).uloz(odpoved(stazeno.toUtc()), stazeno);
       await tester.pumpWidget(aplikace(MockClient((_) async => throw http.ClientException('offline'))));
       await dokonci(tester);
-      expect(find.textContaining('Bez spojení'), findsOneWidget);
-      expect(find.text('3°'), findsOneWidget);
+      expect(find.text('Údaje nejsou aktuální'), findsOneWidget);
+      expect(find.text('3 °C'), findsOneWidget);
     });
 
     testWidgets('uloženou předpověď ukáže hned a novou doplní', (tester) async {
@@ -161,7 +156,7 @@ void main() {
       final sit = Completer<http.Response>();
       await tester.pumpWidget(aplikace(MockClient((_) => sit.future)));
       await dokonci(tester);
-      expect(find.text('3°'), findsOneWidget);
+      expect(find.text('3 °C'), findsOneWidget);
       expect(find.textContaining('načítám novou'), findsOneWidget);
 
       sit.complete(http.Response(odpoved(DateTime.now().toUtc()), 200));
@@ -180,15 +175,15 @@ void main() {
         ),
       );
       await dokonci(tester);
-      expect(find.text('3°'), findsOneWidget);
-      final kontejner = ProviderScope.containerOf(tester.element(find.byType(MeteoHlavicka)));
+      expect(find.text('3 °C'), findsOneWidget);
+      final kontejner = ProviderScope.containerOf(tester.element(find.byType(PocasiScreen)));
       kontejner.read(meteoMistaProvider.notifier).pridej('Posed u buku', 50.1, 14.5);
       await dokonci(tester);
       expect(dotazu, 2);
-      expect(find.text('3°'), findsNothing);
+      expect(find.text('3 °C'), findsNothing);
       sit.complete(http.Response(odpoved(DateTime.now().toUtc()), 200));
       await dokonci(tester);
-      expect(find.text('3°'), findsOneWidget);
+      expect(find.text('3 °C'), findsOneWidget);
     });
 
     testWidgets('uložené místo: výběr, dotaz na jeho souřadnice, trvalost a smazání', (tester) async {
@@ -201,15 +196,15 @@ void main() {
       await dokonci(tester);
       expect(dotazy.last.queryParameters['latitude'], '49.800');
 
-      final kontejner = ProviderScope.containerOf(tester.element(find.byType(MeteoHlavicka)));
+      final kontejner = ProviderScope.containerOf(tester.element(find.byType(PocasiScreen)));
       final m = kontejner.read(meteoMistaProvider.notifier).pridej('Posed u buku', 50.1234, 14.5);
       await dokonci(tester);
-      expect(find.text('Posed u buku'), findsOneWidget);
+      expect(find.textContaining('Posed u buku'), findsOneWidget);
       expect(dotazy.last.queryParameters['latitude'], '50.123');
       expect(nastaveni.getString('meteo_vybrane'), m.id);
       expect(nastaveni.getString('meteo_posledni_${m.id}'), isNotNull);
 
-      expect(find.text('Moje poloha'), findsNothing);
+      expect(find.textContaining('Moje poloha'), findsNothing);
       kontejner.read(meteoMistaProvider.notifier).vyber(null);
       await dokonci(tester);
       expect(nastaveni.getString('meteo_vybrane'), isNull);
@@ -217,7 +212,7 @@ void main() {
 
       kontejner.read(meteoMistaProvider.notifier).smaz(m.id);
       await dokonci(tester);
-      expect(find.text('Posed u buku'), findsNothing);
+      expect(find.textContaining('Posed u buku'), findsNothing);
       expect(nastaveni.getString('meteo_posledni_${m.id}'), isNull);
     });
 

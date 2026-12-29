@@ -1,48 +1,53 @@
 import 'dart:math' as math;
 
-import 'package:intl/intl.dart' hide TextDirection;
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/astro/mesic.dart';
+import '../../core/astro/slunce.dart';
+import '../../core/cas.dart';
 
-/// Výška slunce během dne po 10 minutách od místní půlnoci (145 hodnot).
+/// Výška slunce během dne po 10 minutách od české půlnoci (145 hodnot).
 List<double> prubehVyskySlunce(DateTime den, double lat, double lon) {
-  final pulnoc = DateTime(den.year, den.month, den.day);
+  final pulnoc = zacatekDne(den);
   return [for (var i = 0; i <= 144; i++) vyskaSlunce(pulnoc.add(Duration(minutes: i * 10)), lat, lon)];
 }
 
-/// Křivka slunce nad obzorem během dne, s vyznačeným východem, západem a
-/// aktuálním časem (jako na sportovních hodinkách).
+/// Křivka slunce nad obzorem během dneška, s vyznačeným východem, západem a
+/// aktuálním časem. Přesné časy jsou pod grafem v [SlunecniCasyRadek].
 class SlunecniKrivka extends StatelessWidget {
-  const SlunecniKrivka({super.key, required this.ted, required this.lat, required this.lon, this.vychod, this.zapad});
+  const SlunecniKrivka({super.key, required this.ted, required this.lat, required this.lon});
 
   final DateTime ted;
   final double lat;
   final double lon;
-  final DateTime? vychod;
-  final DateTime? zapad;
 
   @override
   Widget build(BuildContext context) {
     final barvy = Theme.of(context).colorScheme;
     final text = Theme.of(context).textTheme;
-    final vysky = prubehVyskySlunce(ted, lat, lon);
+    final den = ceskyDen(ted);
+    final pulnoc = zacatekDne(den);
+    double hodin(DateTime d) => d.difference(pulnoc).inSeconds / 3600;
+    final slunce = vypoctiSlunce(den, lat, lon);
     return Semantics(
       label: 'Graf výšky slunce během dne',
       child: SizedBox(
-        height: 150,
+        height: 126 + 14 * MediaQuery.textScalerOf(context).scale(1),
         width: double.infinity,
         child: CustomPaint(
           painter: _KrivkaMalir(
-            vysky: vysky,
-            ted: ted,
-            vychod: vychod?.toLocal(),
-            zapad: zapad?.toLocal(),
+            vysky: prubehVyskySlunce(den, lat, lon),
+            ted: hodin(ted),
+            prechody: [
+              for (final d in [slunce.vychod, slunce.zapad])
+                if (d != null) hodin(d),
+            ],
+            skaler: MediaQuery.textScalerOf(context),
             slunce: barvy.primary,
             obzor: barvy.outline,
             noc: barvy.onSurfaceVariant,
+            bodTed: barvy.onSurface,
             popisky: text.labelMedium!.copyWith(color: barvy.onSurfaceVariant),
-            casy: text.titleSmall!.copyWith(color: barvy.onSurface, fontWeight: FontWeight.w700),
           ),
         ),
       ),
@@ -54,38 +59,41 @@ class _KrivkaMalir extends CustomPainter {
   _KrivkaMalir({
     required this.vysky,
     required this.ted,
-    required this.vychod,
-    required this.zapad,
+    required this.prechody,
+    required this.skaler,
     required this.slunce,
     required this.obzor,
     required this.noc,
+    required this.bodTed,
     required this.popisky,
-    required this.casy,
   });
 
   final List<double> vysky;
-  final DateTime ted;
-  final DateTime? vychod;
-  final DateTime? zapad;
+
+  /// Hodiny od začátku dne: teď a východ se západem.
+  final double ted;
+  final List<double> prechody;
+  final TextScaler skaler;
   final Color slunce;
   final Color obzor;
   final Color noc;
+  final Color bodTed;
   final TextStyle popisky;
-  final TextStyle casy;
-
-  static final _hm = DateFormat.Hm('cs');
 
   @override
   void paint(Canvas canvas, Size size) {
-    const dole = 22.0; // místo na hodiny
+    final radek = _text('0', popisky).height;
+    final dole = radek + 6; // místo na hodiny
+    // Nahoře místo na popisek „Teď“, který nesmí překrýt křivku.
+
     final vyskaGrafu = size.height - dole;
     final obzorY = vyskaGrafu * 0.62;
     final maxNad = math.max(15.0, vysky.reduce(math.max));
     final maxPod = math.max(15.0, -vysky.reduce(math.min));
     double x(double hodina) => size.width * hodina / 24;
-    double y(double vyska) =>
-        vyska >= 0 ? obzorY - vyska / maxNad * (obzorY - 6) : obzorY - vyska / maxPod * (vyskaGrafu - obzorY - 2);
-    double hodinaZ(DateTime d) => d.hour + d.minute / 60 + d.second / 3600;
+    double y(double vyska) => vyska >= 0
+        ? obzorY - vyska / maxNad * (obzorY - radek - 20)
+        : obzorY - vyska / maxPod * (vyskaGrafu - obzorY - 2);
 
     final body = [for (var i = 0; i < vysky.length; i++) Offset(x(i / 6), y(vysky[i]))];
     final cesta = Path()..addPolygon(body, false);
@@ -105,7 +113,7 @@ class _KrivkaMalir extends CustomPainter {
       Paint()
         ..color = slunce
         ..style = PaintingStyle.stroke
-        ..strokeWidth = 3,
+        ..strokeWidth = 2.5,
     );
     canvas.restore();
 
@@ -137,18 +145,12 @@ class _KrivkaMalir extends CustomPainter {
       tp.paint(canvas, Offset(px, size.height - tp.height));
     }
 
-    // Východ a západ: značka na obzoru a čas nad ní.
-    for (final d in [vychod, zapad]) {
-      if (d == null) continue;
-      final px = x(hodinaZ(d));
-      canvas.drawCircle(Offset(px, obzorY), 4, Paint()..color = slunce);
-      final tp = _text(_hm.format(d), casy);
-      final lx = (px - tp.width / 2).clamp(0.0, size.width - tp.width);
-      tp.paint(canvas, Offset(lx, obzorY + 6));
+    for (final h in prechody) {
+      canvas.drawCircle(Offset(x(h), obzorY), 3.5, Paint()..color = slunce);
     }
 
-    // Teď: svislá čára a slunce na křivce.
-    final hTed = hodinaZ(ted);
+    // Teď: přerušovaná čára s popiskem a bod na křivce.
+    final hTed = ted;
     final i = (hTed * 6).clamp(0, vysky.length - 1.0);
     final a = vysky[i.floor()];
     final b = vysky[math.min(i.floor() + 1, vysky.length - 1)];
@@ -157,26 +159,20 @@ class _KrivkaMalir extends CustomPainter {
     final cara = Paint()
       ..color = obzor
       ..strokeWidth = 1;
-    for (var yy = 0.0; yy < vyskaGrafu; yy += 6) {
+    final popisTed = _text('Teď', popisky);
+    // Ve dne je popisek nad bodem, v noci nad obzorem, aby nezakrýval křivku.
+    final nahore = math.max(0.0, math.min(bod.dy, obzorY) - 34 - popisTed.height);
+    popisTed.paint(canvas, Offset((bod.dx - popisTed.width / 2).clamp(0.0, size.width - popisTed.width), nahore));
+    for (var yy = nahore + popisTed.height + 3; yy < vyskaGrafu; yy += 7) {
       canvas.drawLine(Offset(bod.dx, yy), Offset(bod.dx, math.min(yy + 3, vyskaGrafu)), cara);
     }
-    final nadObzorem = vTed > -0.833;
-    canvas.drawCircle(bod, 8, Paint()..color = nadObzorem ? slunce : noc);
-    if (!nadObzorem) {
-      canvas.drawCircle(
-        bod,
-        8,
-        Paint()
-          ..color = slunce
-          ..style = PaintingStyle.stroke
-          ..strokeWidth = 2,
-      );
-    }
+    canvas.drawCircle(bod, 4.5, Paint()..color = bodTed);
   }
 
   TextPainter _text(String s, TextStyle styl) => TextPainter(
     text: TextSpan(text: s, style: styl),
     textDirection: TextDirection.ltr,
+    textScaler: skaler,
   )..layout();
 
   @override
@@ -194,6 +190,7 @@ class MesicniKotouc extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final barvy = Theme.of(context).colorScheme;
+    final denni = barvy.brightness == Brightness.light;
     return Semantics(
       label: '${osvetleni.nazevFaze.nazev}, osvětleno ${(osvetleni.osvetleno * 100).round()} %',
       child: SizedBox.square(
@@ -202,8 +199,9 @@ class MesicniKotouc extends StatelessWidget {
           painter: _MesicMalir(
             osvetleno: osvetleni.osvetleno,
             dorusta: osvetleni.dorusta,
-            svetla: barvy.onSurface,
-            tmava: barvy.surfaceContainerHighest,
+            // Osvětlená část je v každém motivu ta světlejší.
+            svetla: denni ? barvy.surface : barvy.onSurface,
+            tmava: denni ? barvy.onSurface : barvy.surfaceContainerHighest,
             okraj: barvy.outlineVariant,
           ),
         ),

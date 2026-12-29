@@ -23,7 +23,8 @@ Testovací verze z rozpracovaných změn (pull requestů) jsou v [seznamu vydán
 - **Zařízení a místa**: dlouhým stiskem na mapě přidáte posed, vnadiště, krmelec a další. U doplňovaných zařízení aplikace odhadne, kdy zásoba dojde.
 - **Teritoria spárkaté zvěře**: ve *Vrstvách mapy* zakreslíte, kde se který druh drží a v jakém období. Úlovky s polohou se ukážou jako tečky v barvě druhu.
 - **Orientační výskyt zvěře**: vrstva z veřejných nálezů (na Mělnicku i z lovu v honitbách) pro jelena, daňka, siku, muflona, kamzíka a jelence. U každé honitby přehled *Zvěř v okolí* s upozorněním na blízkou hranici výskytu.
-- **Dnes**: počasí a vítr (Open-Meteo), slunce, měsíc a co se dnes smí lovit.
+- **Dnes**: počasí, kam vítr nese pach, svítání a soumrak, předpověď na 48 hodin (Open-Meteo), slunce a měsíc.
+- **Doby lovu**: 29 druhů pro vybraný den s filtry, hledáním a přehledem, co brzy končí. Obecné termíny podle vyhlášky č. 245/2002 Sb., bez výjimek pro obory a bažantnice.
 - **Deník**: úlovky s plombou, prohlídkou, vyšetřením na svalovce a naložením, objednávka vyšetření pro SVÚ v PDF, plán lovu a jeho plnění, měsíční hlášení o plnění plánu (Mysl 8) v PDF.
 - **Evidence**: doklady s hlídáním platnosti a přílohami, plomby.
 
@@ -54,4 +55,4 @@ Aplikace se podepisuje testovacím klíčem `android/app/podpis/testovaci-podpis
 - Ortofoto © [ČÚZK](https://cuzk.gov.cz).
 - Hranice honiteb © [Národní lesnický institut](https://nli.gov.cz). Zakreslení není právně závazné.
 - Výskyt zvěře: [GBIF.org](https://doi.org/10.15468/dl.kbnnz3), část záznamů CC BY-NC (**jen nekomerčně**), a [ČSÚ](https://csu.gov.cz/myslivost) (CC BY 4.0), lov v honitbách Mělnicka OMS Mělník. Podrobnosti v [tool/vyskyt](tool/vyskyt/README.md).
-- Písma Noto Sans, Noto Serif Display a Inter, licence SIL Open Font License 1.1 (`assets/fonts/`).
+- Písma Noto Sans, Noto Serif Display a Inter, licence SIL Open Font License 1.1 (`assets/fonts/`). Ikony na obrazovkách Dnes a Doby lovu: [Lucide](https://lucide.dev), licence ISC.

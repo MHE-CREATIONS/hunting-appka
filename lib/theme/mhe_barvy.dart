@@ -12,10 +12,19 @@ abstract final class MheBarvy {
   static const slonovaKost = Color(0xFFFAF5EE);
   static const zlatyOker = Color(0xFFCE9240);
 
+  // Tmavý režim podle revize R7. Okr je světlejší než v manuálu, aby byl na
+  // tmavých plochách čitelný i drobný text.
+  static const pozadiTmave = Color(0xFF101E16);
+  static const plochaTlumena = Color(0xFF192D21);
+  static const plochaTmava = Color(0xFF1D3427);
+  static const zvyraznenaPlocha = Color(0xFF284333);
+  static const delici = Color(0xFF344E3E);
+  static const obrys = Color(0xFF6F8878);
+  static const textTmavy = Color(0xFFF9F4E9);
+  static const vedlejsiText = Color(0xFFBACABB);
+  static const okerSvetly = Color(0xFFEDBD74);
+
   // Odvozené odstíny (návrh v0.1)
-  static const pozadiTmave = Color(0xFF121F17);
-  static const zvyraznenaPlocha = Color(0xFF2B4A37);
-  static const vedlejsiText = Color(0xFFB9C2B5);
   static const okerTmavy = Color(0xFF8A5A1C);
 
   // Doplňkové odstíny pro světlý režim (odvozené, návrh)

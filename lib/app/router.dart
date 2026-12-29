@@ -9,6 +9,9 @@ import 'package:go_router/go_router.dart';
 
 import '../features/denik/denik_screen.dart';
 import '../features/dnes/dnes_screen.dart';
+import '../features/dnes/pocasi_screen.dart';
+import '../features/dnes/predpoved_screen.dart';
+import '../features/dnes/slunce_mesic_screen.dart';
 import '../features/doby_lovu/doby_lovu_screen.dart';
 import '../features/doklady/doklady_screen.dart';
 import '../features/honitby/honitby_screen.dart';
@@ -25,8 +28,9 @@ import '../features/vice/vice_screen.dart';
 import '../features/vice/vzhled_screen.dart';
 import 'shell.dart';
 
-GoRouter vytvorRouter() => GoRouter(
-  initialLocation: '/mapa',
+/// [vychozi] je první obrazovka, v aplikaci vždy mapa.
+GoRouter vytvorRouter({String vychozi = '/mapa'}) => GoRouter(
+  initialLocation: vychozi,
   routes: [
     StatefulShellRoute.indexedStack(
       builder: (context, state, navigace) => AppShell(navigace: navigace),
@@ -35,7 +39,18 @@ GoRouter vytvorRouter() => GoRouter(
           routes: [GoRoute(path: '/mapa', builder: (_, _) => const MapaScreen())],
         ),
         StatefulShellBranch(
-          routes: [GoRoute(path: '/dnes', builder: (_, _) => const DnesScreen())],
+          routes: [
+            GoRoute(
+              path: '/dnes',
+              builder: (_, _) => const DnesScreen(),
+              routes: [
+                GoRoute(path: 'pocasi', builder: (_, _) => const PocasiScreen()),
+                GoRoute(path: 'predpoved', builder: (_, _) => const PredpovedScreen()),
+                GoRoute(path: 'slunce-mesic', builder: (_, _) => const SlunceMesicScreen()),
+                GoRoute(path: 'doby-lovu', builder: (_, _) => const DobyLovuScreen()),
+              ],
+            ),
+          ],
         ),
         StatefulShellBranch(
           routes: [
@@ -71,7 +86,7 @@ GoRouter vytvorRouter() => GoRouter(
                 GoRoute(path: 'plan', builder: (_, _) => const PlanLovuScreen()),
                 GoRoute(path: 'doklady', builder: (_, _) => const DokladyScreen()),
                 GoRoute(path: 'plomby', builder: (_, _) => const PlombyScreen()),
-                GoRoute(path: 'doby-lovu', builder: (_, _) => const DobyLovuScreen()),
+                GoRoute(path: 'doby-lovu', builder: (_, _) => const DobyLovuScreen(zVice: true)),
               ],
             ),
           ],
